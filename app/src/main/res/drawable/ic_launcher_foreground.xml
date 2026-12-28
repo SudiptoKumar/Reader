@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reader icon: blue document, folded corner, three white lines. Original drawing. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#1E88E5"
+        android:pathData="M34,18 L62,18 L76,32 L76,90 Q76,94 72,94 L34,94 Q30,94 30,90 L30,22 Q30,18 34,18 Z" />
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M62,18 L76,32 L62,32 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,48 L66,48 L66,54 L40,54 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,61 L66,61 L66,67 L40,67 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,74 L58,74 L58,80 L40,80 Z" />
+</vector>

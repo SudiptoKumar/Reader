@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - name: Restore permanent signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.READER_KEYSTORE_BASE64 }}
@@ -21,18 +21,21 @@ jobs:
           KEY_ALIAS: ${{ secrets.READER_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.READER_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > reader-release.keystore
+          mkdir -p keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore/reader.jks
+          mkdir -p ~/.gradle
           {
-            echo "storeFile=reader-release.keystore"
-            echo "storePassword=$STORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
-          } > release.properties
+            echo "READER_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "READER_KEY_ALIAS=$KEY_ALIAS"
+            echo "READER_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> ~/.gradle/gradle.properties
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest
       - name: Build release APK
         run: ./gradlew :app:assembleRelease
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk Reader-1.0.1.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Reader-1.0.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Reader-1.0.1
-          path: Reader-1.0.1.apk
+          name: Reader-1.0.0
+          path: Reader-1.0.0.apk

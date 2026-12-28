@@ -1,151 +1,307 @@
-
-import java.util.Properties
-import java.io.FileInputStream
+import com.android.build.api.artifact.SingleArtifact
 
 plugins {
-    alias(libs.plugins.android.application)
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jlleitschuh.gradle.ktlint")
 }
-
-val keystorePropsFile = rootProject.file("release.properties")
-val keystoreProps = Properties()
-
-if (keystorePropsFile.exists()) {
-    keystoreProps.load(FileInputStream(keystorePropsFile))
-}
-
-val hasValidSigningProps = keystorePropsFile.exists().also { exists ->
-    if (exists) {
-        FileInputStream(keystorePropsFile).use { keystoreProps.load(it) }
-    }
-}.let {
-    listOf("storeFile", "storePassword", 
-            "keyAlias", "keyPassword").all { key ->
-        keystoreProps[key] != null
-    }
-}
-
 
 android {
     namespace = "io.github.sudiptokumar.reader"
-    compileSdk = 36 
-    
-    // disable linter
-    lint {
-        checkReleaseBuilds = false
-    }
-        
-    signingConfigs {
-        if (hasValidSigningProps) {
-            create("release") {
-                storeFile = rootProject.file(keystoreProps["storeFile"] as String)
-                storePassword = keystoreProps["storePassword"] as String
-                keyAlias = keystoreProps["keyAlias"] as String
-                keyPassword = keystoreProps["keyPassword"] as String
-                storeType = "PKCS12"
-            }
-        }
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.sudiptokumar.reader"
-        minSdk = 26 
-        targetSdk = 36  
-        versionCode = 2
-        versionName = "1.0.1"
-        
-        vectorDrawables { 
-            useSupportLibrary = true
-        }
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // A device test that hangs blocks the whole nightly run behind it, and
+        // an emulator gives no sign of the difference between slow and stuck.
+        // Three minutes is far longer than the slowest of these needs.
+        testInstrumentationRunnerArguments["timeout_msec"] = "180000"
     }
-    
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17 
-        targetCompatibility = JavaVersion.VERSION_17 
+
+    // The release keystore is intentionally not in the repo. Contributors without
+    // it get an unsigned release build; debug builds always work.
+    //
+    // The password is read from READER_STORE_PASSWORD / READER_KEY_PASSWORD, which
+    // belong in ~/.gradle/gradle.properties rather than here, because this file is
+    // public and a password committed to it is a password published. The fallback
+    // is the throwaway one the README tells contributors to generate their own key
+    // with, so cloning and building keeps working with no configuration at all.
+    val releaseKeystore = rootProject.file("keystore/reader.jks")
+    if (releaseKeystore.exists()) {
+        val storePass = (findProperty("READER_STORE_PASSWORD") as String?) ?: "reader-local"
+        val keyPass = (findProperty("READER_KEY_PASSWORD") as String?) ?: storePass
+        signingConfigs {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = storePass
+                keyAlias = (findProperty("READER_KEY_ALIAS") as String?) ?: "reader"
+                keyPassword = keyPass
+            }
+        }
     }
 
     buildTypes {
         release {
-            if (hasValidSigningProps) {
-                signingConfig = signingConfigs.getByName("release")
-            } else {
-                // No private release key configured: fall back to the debug key
-                // so CI/test APKs are installable. Configure release.properties
-                // with a private keystore for a production-signed build.
-                signingConfig = signingConfigs.getByName("debug")
-            }
+            // Most of the dex is library code nothing here calls, which R8 drops, as
+            // shrinkResources drops unused resources. Obfuscation buys no secrecy in an
+            // open repo; the shrinking is the point. proguard-rules.pro says why line
+            // numbers survive it.
             isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = signingConfigs.findByName("release")
         }
+        debug {
+            // So a debug build installs alongside an existing release install rather
+            // than being refused for having a different signing key, which would
+            // otherwise mean uninstalling and losing recents and folder grants.
+            applicationIdSuffix = ".debug"
+        }
+    }
+
+    // No per-ABI split: with PDF rendering moved off Pdfium the app ships no native
+    // code at all, so one APK serves every architecture.
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+        // A new warning fails the commit that adds it. An incremental build prints only the files
+        // it recompiles, so a warning left alone would otherwise scroll past once and be gone.
+        allWarningsAsErrors = true
     }
 
     buildFeatures {
-        viewBinding = true
-        
+        // IPdfRenderer.aidl is how Gander talks to the isolated PDF renderer, and AGP 8
+        // builds no AIDL unless asked.
+        aidl = true
     }
-    packaging {
-        resources {
-            resources.excludes.add("/META-INF/{AL2.0,LGPL2.1}")
-            resources.excludes.add("META-INF/kotlinx_coroutines_core.version")
 
-            // The part below is only needed for compose builds.
-            // This packaging block is required to solve interdependency conflicts.
-            // They arise only when using local maven repo, so I suppose online repos have some way of solving such issues.
+    // AGP signs an encrypted list of the dependencies into the APK, which only Google can read and
+    // F-Droid flags. The bundle keeps its copy, which Play Console reads to warn about an SDK.
+    dependenciesInfo {
+        includeInApk = false
+    }
 
-            // Caused by: com.android.builder.merge.DuplicateRelativeFileException: 4 files found with path 'commonMain/default/linkdata/module' from inputs:
-            // - AndroidIDE\libs_source\gradle\localMvnRepository\androidx\collection\collection\1.4.2\collection-1.4.2.jar
-            // - AndroidIDE\libs_source\gradle\localMvnRepository\androidx\lifecycle\lifecycle-common\2.8.7\lifecycle-common-2.8.7.jar
-            // - AndroidIDE\libs_source\gradle\localMvnRepository\androidx\annotation\annotation\1.8.1\annotation-1.8.1.jar
-            // - AndroidIDE\libs_source\gradle\localMvnRepository\org\jetbrains\kotlinx\kotlinx-coroutines-core\1.7.3\kotlinx-coroutines-core-1.7.3.jar
-            // And some others.
-            resources.pickFirsts.add("nonJvmMain/default/linkdata/package_androidx/0_androidx.knm")
-            resources.pickFirsts.add("nonJvmMain/default/linkdata/root_package/0_.knm")
-            resources.pickFirsts.add("nonJvmMain/default/linkdata/module")
+    lint {
+        // Warnings are frozen into the baseline below, so that a new one fails the
+        // build while the existing ones stay visible in the report rather than
+        // blocking every change until they are all fixed. Some are accessibility
+        // warnings, which is the category Play's pre-launch report reads, and
+        // frozen is not fixed: they are worth coming back to.
+        //
+        // The three "newer version available" checks are off because they cannot
+        // be baselined. Lint matches a baseline entry by its exact message, and
+        // theirs name whatever upstream published last, so a frozen one stops
+        // matching the day a dependency releases and turns the build red with no
+        // change here at all.
+        //
+        // OldTargetApi is off for a like reason: it fires once lint knows of an
+        // Android newer than targetSdk, which AGP 8.13 and the API 37 SDK brought
+        // with no change here. The target moves when Play requires it.
+        //
+        // Regenerate after fixing some: delete app/lint-baseline.xml, run
+        // ./gradlew lintDebug (it fails once, on purpose, having written a new
+        // baseline), and read the diff before committing it.
+        disable += setOf(
+            "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi"
+        )
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
+        // A lint failure should stop CI, not be buried in a report nobody opens
+        abortOnError = true
+    }
 
-            resources.pickFirsts.add("nativeMain/default/linkdata/root_package/0_.knm")
-            resources.pickFirsts.add("nativeMain/default/linkdata/module")
-
-            resources.pickFirsts.add("commonMain/default/linkdata/root_package/0_.knm")
-            resources.pickFirsts.add("commonMain/default/linkdata/module")
-            resources.pickFirsts.add("commonMain/default/linkdata/package_androidx/0_androidx.knm")
-
-            resources.pickFirsts.add("META-INF/kotlin-project-structure-metadata.json")
-
-            resources.merges.add("commonMain/default/manifest")
-            resources.merges.add("nonJvmMain/default/manifest")
-            resources.merges.add("nativeMain/default/manifest")
+    testOptions {
+        unitTests {
+            // Robolectric reads the merged manifest, the resource table and the
+            // assets directory. Without this it gets none of them, and every test
+            // that inflates a layout or reads viewer/ fails on a missing resource.
+            isIncludeAndroidResources = true
+            // Some tests read files straight off the disk, where Gradle cannot see
+            // them: ReleaseHygieneTest the changelog, the ProGuard rules, the store
+            // listing and this file, VendoredLibsTest docs/VENDORED.md and the fetch
+            // script, RangeParityTest the range cases. Declared as inputs, an edit to
+            // any of them on its own reruns the tests instead of leaving them up to
+            // date and unrun. The assets they read are inputs already.
+            all { test ->
+                test.inputs.files(
+                    rootProject.file("CHANGELOG.md"),
+                    file("proguard-rules.pro"),
+                    rootProject.fileTree("fastlane/metadata/android") { include("**/*.txt") },
+                    file("build.gradle.kts"),
+                    rootProject.file("docs/VENDORED.md"),
+                    rootProject.file("scripts/fetch-viewer-libs.sh"),
+                    rootProject.file("tests/fixtures/range-cases.json"),
+                ).withPropertyName("filesReadOffDisk")
+                // Every test class shares one JVM, and Gradle gives it 512 MB unless told
+                // otherwise. ZipReaderTest builds a 200,001-entry zip, and run near the end
+                // of the suite it found that heap nearly full: out of memory in two of three
+                // full runs on 2026-10-01, where on its own it takes half a second.
+                test.maxHeapSize = "1g"
+            }
         }
     }
-    
-    configurations.all {
-        resolutionStrategy {
-            // Force the use of Kotlin stdlib 1.9.22 for all modules
-            force("org.jetbrains.kotlin:kotlin-stdlib:2.3.21")
-            force("org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.3.21")
-            force("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.3.21")
-    
-            // Force specific AndroidX versions to avoid conflicts
-            force("androidx.collection:collection:1.4.2")
-            force("androidx.annotation:annotation:1.8.1")
-            force("androidx.core:core-ktx:1.8.0")
-            force("androidx.lifecycle:lifecycle-runtime-ktx:2.3.1")
-            force("androidx.collection:collection-ktx:1.4.2")
-        }
+
+    // The fixture documents live outside the module because three different test
+    // tiers read the same files: unit tests as resources, instrumented tests as
+    // assets in the test APK, and the Python viewer tests straight off disk.
+    // One directory, generated by tests/fixtures/make_fixtures.py.
+    sourceSets {
+        getByName("test") { resources.srcDir("../tests/fixtures/files") }
+        // The instrumented tests read the same files, but out of the test
+        // APK's assets, because a device has no access to the repo.
+        getByName("androidTest") { assets.srcDir("../tests/fixtures/files") }
     }
 }
 
-tasks.withType<JavaCompile> {
-    options.compilerArgs.add("-Xlint:deprecation")
+// Requesting nothing is the whole promise, but permissions arrive transitively: Media3 contributes
+// ACCESS_NETWORK_STATE, stripped in the manifest. Naming one permission there does not stop the next
+// dependency bump adding another, and that would surface in the store listing rather than the build.
+// So assert the invariant on the merged manifest instead of trusting the strip.
+//
+// Held as suffixes on the variant's own applicationId, since a debug build carries
+// one and would otherwise fail against a hardcoded package name.
+val permissionAllowlistSuffixes = setOf(
+    // androidx.core declares this so libraries can registerReceiver(..., RECEIVER_NOT_EXPORTED).
+    // Signature level and self-granted, so it is never shown to the user as a permission.
+    ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+)
+
+// The components other apps may start or send to, for the same reason: a dependency can export
+// one without a word, as androidx.profileinstaller did.
+val exportedAllowlist = setOf(
+    // The launcher's icon
+    "io.github.sudiptokumar.reader.MainActivity",
+    // Open with and Share from other apps, which take only a content URI: see INTERNAL_VIEWER
+    "io.github.sudiptokumar.reader.ViewerActivity",
+    // Only a sender holding android.permission.DUMP, the shell's, can reach it
+    "androidx.profileinstaller.ProfileInstallReceiver",
+    // Debug builds only, from src/debug: the PDF renderer's spike, which adb hands a document to
+    "io.github.sudiptokumar.reader.PdfSpikeActivity",
+)
+
+// The Kotlin style, as .editorconfig at the root sets it: ./gradlew ktlintCheck, or ktlintFormat
+ktlint {
+    version.set("1.8.0")
 }
 
- 
+androidComponents.onVariants { variant ->
+    val suffix = variant.name.replaceFirstChar { it.uppercase() }
+    val mergedManifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+    val appId = variant.applicationId
 
+    val checkPermissions = tasks.register("check${suffix}Permissions") {
+        description = "Fails if the merged manifest requests a permission or exports a component we did not sign off on."
+        val manifestFile = mergedManifest
+        val allowedSuffixes = permissionAllowlistSuffixes
+        val allowedExports = exportedAllowlist
+        val applicationId = appId
+        val stamp = layout.buildDirectory.file("reports/permissions/$suffix.txt")
+        inputs.file(manifestFile)
+        outputs.file(stamp)
+        doLast {
+            val android = "http://schemas.android.com/apk/res/android"
+            val manifest = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+                .apply { isNamespaceAware = true }
+                .newDocumentBuilder()
+                .parse(manifestFile.get().asFile)
+            fun elements(vararg tags: String) = tags.flatMap { tag ->
+                val found = manifest.getElementsByTagName(tag)
+                (0 until found.length).map { found.item(it) as org.w3c.dom.Element }
+            }
+            val requested = elements("uses-permission", "uses-permission-sdk-23")
+                .map { it.getAttributeNS(android, "name") }
+            val allowed = allowedSuffixes.map { applicationId.get() + it }.toSet()
+            val unexpected = requested.filterNot { it in allowed }
+            if (unexpected.isNotEmpty()) {
+                throw GradleException(
+                    buildString {
+                        appendLine("Gander ships with no permissions, but $suffix requests:")
+                        unexpected.forEach { appendLine("    $it") }
+                        appendLine()
+                        appendLine("A dependency added these. Either strip each one with")
+                        appendLine("tools:node=\"remove\" in AndroidManifest.xml, or add it to")
+                        append("permissionAllowlistSuffixes in app/build.gradle.kts with a reason.")
+                    }
+                )
+            }
+            val exported = elements("activity", "activity-alias", "service", "receiver", "provider")
+                .filter { it.getAttributeNS(android, "exported") == "true" }
+                .map { it.getAttributeNS(android, "name") }
+            val unexpectedExports = exported.filterNot { it in allowedExports }
+            if (unexpectedExports.isNotEmpty()) {
+                throw GradleException(
+                    buildString {
+                        appendLine("$suffix exports components other apps can reach that nobody signed off on:")
+                        unexpectedExports.forEach { appendLine("    $it") }
+                        appendLine()
+                        appendLine("A dependency added these. Either set android:exported=\"false\" on each")
+                        appendLine("with tools:replace=\"android:exported\" in AndroidManifest.xml, or add it")
+                        append("to exportedAllowlist in app/build.gradle.kts with a reason.")
+                    }
+                )
+            }
+            stamp.get().asFile.apply {
+                parentFile.mkdirs()
+                writeText((requested + exported).joinToString("\n"))
+            }
+        }
+    }
+
+    // Variant tasks are not registered yet while onVariants runs, so match lazily.
+    //
+    // Every output: assemble builds the APK that goes to GitHub releases, bundle the AAB that goes
+    // to Play, which doesn't depend on assemble, and package the APK that install puts on a phone,
+    // which doesn't either.
+    tasks.matching { it.name == "assemble$suffix" || it.name == "bundle$suffix" || it.name == "package$suffix" }
+        .configureEach { dependsOn(checkPermissions) }
+}
 
 dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
+    // Swiping between a folder's photos. Material already brings in 1.1.0-beta02.
+    implementation("androidx.viewpager2:viewpager2:1.1.0")
+    implementation("androidx.webkit:webkit:1.18.0")
+    // Zoomable image view that tiles huge bitmaps
+    implementation("com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0")
+    // EXIF orientation for photos opened via SAF content URIs
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    // Video and audio playback
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
 
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.google.truth:truth:1.4.5")
+    // 4.16.1 is the first to support SDK 36, which is why the toolchain has to be JDK 21.
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core-ktx:1.7.0")
+    testImplementation("androidx.test.ext:junit-ktx:1.3.0")
 
-    implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.android.material)
-    implementation(libs.androidx.startup.runtime)
-    implementation(libs.androidx.interpolator)
+    androidTestImplementation("com.google.truth:truth:1.4.5")
+    androidTestImplementation("androidx.test:core-ktx:1.7.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit-ktx:1.3.0")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    // The WebView matchers: the only way to assert on what a viewer page drew
+    androidTestImplementation("androidx.test.espresso:espresso-web:3.7.0")
+    androidTestImplementation("androidx.test.espresso:espresso-intents:3.7.0")
+    // Runs Google's accessibility checks on every Espresso action, which is
+    // the same scan Play's pre-launch report applies to the native views
+    androidTestImplementation("androidx.test.espresso:espresso-accessibility:3.7.0")
 }

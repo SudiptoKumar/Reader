@@ -1,25 +1,18 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# R8 keeps for the release build. Almost nothing is needed here: the app uses no
+# reflection, no serialisation and no addJavascriptInterface, and the libraries that
+# do reflect (androidx.webkit onto Chromium's boundary interfaces, Media3, and
+# subsampling-scale-image-view) each ship their own consumer rules inside the AAR,
+# which R8 merges in automatically.
+
+# Gander has no analytics and no crash reporting of its own, so a crash arrives as a
+# stack trace pasted into a GitHub issue, or in Play's Android vitals for a Play
+# install. Obfuscated line-free frames would make either useless. Keeping these two
+# attributes costs a few kB and leaves every frame resolvable through the mapping
+# file for that build.
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
-
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
-# Keep the WebView JavaScript bridge callable from viewer.js.
--keepclassmembers class io.github.sudiptokumar.decks.MainActivity$NativeBridge {
-    public *;
-}
+# The AAB carries its own mapping, so Play deobfuscates Android vitals with no
+# further work. The APK on GitHub does not, which is why the mapping.txt beside
+# it in build/outputs/mapping/release/ has to be kept per release: without the
+# file for that exact build, a trace from that build cannot be read.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
