@@ -2,7 +2,7 @@
 
 /*
  * prose.html: OpenDocument text, Rich Text and Word 97-2003, the word processor formats
- * Gander reads with readers of its own, and PowerPoint 97-2003 read as an outline. Each
+ * Reader reads with readers of its own, and PowerPoint 97-2003 read as an outline. Each
  * reader is a file beside this one and prose-draw.js is the half they share; this is only
  * the choosing between them.
  *
@@ -69,7 +69,7 @@ vwFetchDoc("buffer")
     if (!kind) {
       throw new Error("It does not begin the way an OpenDocument, Rich Text, Word " +
         "97-2003 or PowerPoint 97-2003 file does. If it was saved by an older Word, Word 2 " +
-        "say, Gander cannot read it; re-saving it in any of those formats will help.");
+        "say, Reader cannot read it; re-saving it in any of those formats will help.");
     }
     if (kind === "doc") kind = vwCompoundKind(new Uint8Array(buffer));
     return VW_PROSE_READERS[kind](buffer, document.getElementById("container"));

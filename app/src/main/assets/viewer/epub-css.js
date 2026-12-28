@@ -531,7 +531,7 @@ var vwBookCss = (function () {
           i++;
           continue;
         }
-        // The element the shadow tree hangs on is Gander's, and a book has no business with it
+        // The element the shadow tree hangs on is Reader's, and a book has no business with it
         if (called === "host" || (next.type === "function" && called === "host-context")) {
           text += ":not(*)";
           i = next.type === "function" ? closedAt(list, i + 1, to) - 1 : i + 1;

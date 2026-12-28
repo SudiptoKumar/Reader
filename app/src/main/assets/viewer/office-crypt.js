@@ -610,7 +610,7 @@ function vwOfficeLock(bytes) {
     };
   }
   if (!lock) {
-    var error = new Error("It is encrypted, but not in a way Gander can read, so its password would not help.");
+    var error = new Error("It is encrypted, but not in a way Reader can read, so its password would not help.");
     error.vwPlain = true;
     throw error;
   }

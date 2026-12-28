@@ -5,7 +5,7 @@
  *
  * A book is a zip of web pages. Each chapter is an XHTML file with its stylesheets, pictures
  * and fonts beside it, and a package file lists the chapters in reading order. So this is a
- * reader of Gander's own over two libraries the app already carried, JSZip to open the zip
+ * reader of Reader's own over two libraries the app already carried, JSZip to open the zip
  * and DOMPurify to clean a chapter. The libraries written for the job were looked at first:
  * epub.js last had a release in 2022 and is 224 KB before the JSZip it needs, and foliate-js
  * supports only the newest engines and has no stable release.
@@ -14,7 +14,7 @@
  * DOMPurify takes out script, handlers, forms and frames. Nothing in a chapter keeps an
  * address: a picture, font or stylesheet is read out of the zip here and handed over as an
  * object URL, and anything pointing outside the book is dropped. And the page's policy
- * (ViewerPolicy.kt) runs no script that is not Gander's own, whatever got past the first two.
+ * (ViewerPolicy.kt) runs no script that is not Reader's own, whatever got past the first two.
  *
  * One chapter is on the page at a time, in a shadow tree, so the book's stylesheets cannot
  * reach the page around it and the page's cannot reach the book. Inside it the chapter gets
@@ -498,7 +498,7 @@ var vwEpub = (function () {
   /*
    * Whether a language tag is for writing that runs right to left: by its script where it
    * names one, as Punjabi in Arabic letters does, or else by the language. Chinese and
-   * Japanese are left out, since Gander lays their columns out in rows read left to right.
+   * Japanese are left out, since Reader lays their columns out in rows read left to right.
    */
   function writtenRightToLeft(tag) {
     var m = /^([a-z]{2,3})(?:[-_]([a-z]{4}))?(?:[-_]|$)/i.exec(tag || "");
@@ -775,7 +775,7 @@ var vwEpub = (function () {
    * a data attribute for dress() to answer from the zip.
    *
    * It has to happen here, in the document the parser made, which fetches nothing. An img
-   * that arrived on this page with its src would be fetched from Gander's own host the moment
+   * that arrived on this page with its src would be fetched from Reader's own host the moment
    * it was copied in, as a path that is not there.
    */
   function disarm(doc) {
@@ -2063,7 +2063,7 @@ var vwEpub = (function () {
     var a = linkAt(e.target);
     if (!a) return;
     // First, and whatever the link says of itself, so that no tap in a book is ever the
-    // engine's to follow: it would follow one to Gander's own pages, which the app allows
+    // engine's to follow: it would follow one to Reader's own pages, which the app allows
     e.preventDefault();
     // Which also keeps the engine from opening a details the tap was on, so that is done here
     var details = detailsAt(e.target, a);

@@ -3,10 +3,10 @@
 /*
  * model.html: a 3D model, drawn with WebGL.
  *
- * Written for Gander rather than built on a library. three.js is the obvious one, and for
+ * Written for Reader rather than built on a library. three.js is the obvious one, and for
  * this it would be some six hundred kilobytes carried to draw one kind of file, where the
  * whole of what an STL needs is here: triangles into a buffer, one light, and a camera that
- * turns about the model. WebGL 1, which every WebView Gander runs on has, and nothing in
+ * turns about the model. WebGL 1, which every WebView Reader runs on has, and nothing in
  * the script newer than the Chromium 58 that Android 8 shipped with, so this page has no
  * floor of its own.
  *
@@ -190,7 +190,7 @@ function vwModelCount(n) {
 function vwModelTooLarge(triangles, most) {
   return vwModelProblem(
     "This model is too large to show",
-    "Gander draws up to " + vwModelCount(most) + " triangles on a phone with this much " +
+    "Reader draws up to " + vwModelCount(most) + " triangles on a phone with this much " +
     "memory, and this model has " + (triangles > 0 ? vwModelCount(triangles) : "more") + "."
   );
 }
@@ -934,7 +934,7 @@ function vwModelGroundColour() {
   if (!vwModelGl) {
     vwModelFail(
       "3D models cannot be shown on this phone",
-      "Gander draws them with WebGL, and Android System WebView has turned WebGL off on " +
+      "Reader draws them with WebGL, and Android System WebView has turned WebGL off on " +
       "this phone, which it does when the phone's graphics driver is known to misbehave. " +
       "An update to Android System WebView can turn it back on."
     );

@@ -35,7 +35,7 @@ function vwStatusDone() {
  * The card saying the file could not be shown, in place of the document. Unless [kept] says some
  * of the document is still on the page, the app is told, so that it takes away Search, Night mode,
  * Print and the rest that would now act on nothing, and the card offers the file to another app,
- * which may read what Gander could not. Both go over the app's channel, so a page given none says
+ * which may read what Reader could not. Both go over the app's channel, so a page given none says
  * neither and has no button.
  */
 function vwError(title, detail, kept) {
@@ -76,7 +76,7 @@ function vwOpenFailed(title, detail) {
  * Asks for the password of an encrypted file, on a card headed [heading], and hands what is typed
  * to [answer]. Called again with [wrong] when that password did not work.
  *
- * The prompt is drawn in the page rather than as a native dialog because Gander
+ * The prompt is drawn in the page rather than as a native dialog because Reader
  * has no JavascriptInterface in either direction, and that absence is most of
  * what keeps an untrusted document from reaching the app. GrapheneOS's PdfViewer
  * answers the same question over a bridge; this is the cheaper half of that
@@ -291,7 +291,7 @@ function vwNeedsNewerWebView(what, have, needs, locked) {
   }
   vwError(
     "Android System WebView is too old to show " + what,
-    "Gander opens " + what + " using Android System WebView, the browser engine built " +
+    "Reader opens " + what + " using Android System WebView, the browser engine built " +
     "into your phone. " +
     (have && needs
       ? what + " need version " + needs + " or newer, and this one is " + have + ". "
@@ -355,7 +355,7 @@ function vwFitHeight() {
 }
 
 /*
- * The room a document leaves at its top for the title bar Gander floats over it, which goes up
+ * The room a document leaves at its top for the title bar Reader floats over it, which goes up
  * out of sight as the reader scrolls down. Issue #40.
  *
  * top= on the URL, and "t" over the channel when it changes, give the bar's height in dp, and
@@ -501,7 +501,7 @@ function vwPrintSizes(sheets) {
  *
  * docx-preview copies a link's target out of the file into href without looking at it,
  * and PPTXjs and SheetJS write theirs into markup too, so a crafted document can carry
- * a javascript: link, or one to another of Gander's pages. The page's policy already
+ * a javascript: link, or one to another of Reader's pages. The page's policy already
  * refuses to run the first and ViewerActivity to open the second; this makes both
  * plain text, which is also what they look like to anyone who taps them. A list of
  * what may stay rather than of what must go, because browsers read "java\nscript:" as
@@ -593,7 +593,7 @@ var VW_NIGHT_MATRIX = [
 
 /*
  * A picture named by a path from the file's own folder is asked of DocumentServer, which finds it
- * when the file was opened from a folder added in Gander: see PicturesBeside.kt. For the Markdown
+ * when the file was opened from a folder added in Reader: see PicturesBeside.kt. For the Markdown
  * page and the HTML page alike.
  */
 function vwPointPicturesBeside(root) {
@@ -682,7 +682,7 @@ function vwShowBusy(doc, size) {
 function vwFetchDoc(kind, guessed) {
   return fetch(vwDocUrl() + (guessed ? "?encoding=guess" : "")).then(function (r) {
     if (!r.ok) throw new Error("Could not read the file (HTTP " + r.status + ")");
-    if (guessed) guessed(r.headers.get("X-Gander-Encoding"));
+    if (guessed) guessed(r.headers.get("X-Reader-Encoding"));
     return kind === "text" ? r.text() : r.arrayBuffer();
   }).then(function (doc) {
     return vwShowBusy(doc, kind === "text" ? doc.length : doc.byteLength);
@@ -716,7 +716,7 @@ function vwEscape(s) {
 var VW_TEXT_PAGE = 5 * 1024 * 1024;
 
 /* Encoding of a file from its byte order mark, if it has one, else the code page
-   Gander guessed it is in (TextEncoding.kt, issue #78, which never guesses for a
+   Reader guessed it is in (TextEncoding.kt, issue #78, which never guesses for a
    file with a mark), else UTF-8. The decoder strips the mark itself. */
 function vwEncodingOf(bytes, guessed) {
   if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) return "utf-16le";
@@ -751,7 +751,7 @@ function vwOpenText() {
 function vwOpenTextPages() {
   return fetch(vwDocUrl() + "?encoding=guess").then(function (r) {
     if (!r.ok) throw new Error("Could not read the file (HTTP " + r.status + ")");
-    var guessed = r.headers.get("X-Gander-Encoding");
+    var guessed = r.headers.get("X-Reader-Encoding");
 
     // One streaming decoder across every page, so a multi-byte character split
     // by a page boundary still comes out whole. Decoding stays lenient, so an

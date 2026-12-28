@@ -197,7 +197,7 @@ internal object ZipReader {
     private const val FLAG_ENCRYPTED = 1
     private const val FLAG_DESCRIPTOR = 8
 
-    /** PKWARE's Strong Encryption, which Gander does not read. */
+    /** PKWARE's Strong Encryption, which Reader does not read. */
     private const val FLAG_STRONG = 0x40
 
     /** The field WinZip's AES adds: its version, "AE", the key's strength, and the method inside. */
@@ -504,7 +504,7 @@ internal object ZipReader {
      * have been written as bytes; none of them opening it is [WrongPassword].
      */
     fun open(source: ZipSource, at: EntryLocation, password: String? = null): InputStream {
-        if (at.lock == Lock.UNSUPPORTED) throw ZipException("encrypted in a way Gander does not read")
+        if (at.lock == Lock.UNSUPPORTED) throw ZipException("encrypted in a way Reader does not read")
         if (at.method !in READABLE_METHODS) throw ZipException("method ${at.method} is not supported")
         val local = local(source, at)
         return when {

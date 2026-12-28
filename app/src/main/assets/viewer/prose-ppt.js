@@ -245,12 +245,12 @@ function pptOpen(bytes) {
   var doc = dual || file.stream("PowerPoint Document");
   var user = dual ? file.stream("PP97_DUALSTORAGE/Current User") : file.stream("Current User");
   if (!doc) {
-    if (file.stream("EncryptionInfo")) docFail("This presentation is protected by a password, and Gander cannot open password-protected presentations.");
-    if (file.stream("PP40") || file.stream("Header")) docFail("This is a PowerPoint 95 presentation or older, which Gander cannot read.");
+    if (file.stream("EncryptionInfo")) docFail("This presentation is protected by a password, and Reader cannot open password-protected presentations.");
+    if (file.stream("PP40") || file.stream("Header")) docFail("This is a PowerPoint 95 presentation or older, which Reader cannot read.");
     docFail("This is not a PowerPoint presentation.");
   }
   if (user && user.length >= 20 && docU32(user, 12) === 0xF3D1C4DF) {
-    docFail("This presentation is protected by a password, and Gander cannot open password-protected presentations.");
+    docFail("This presentation is protected by a password, and Reader cannot open password-protected presentations.");
   }
 
   // The last save, from Current User, or failing that the last one in the stream
