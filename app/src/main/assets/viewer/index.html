@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Reader</title><link rel="stylesheet" href="viewer.css"></head>
+<body>
+<header id="bar">
+ <div id="brand"><span id="logo">R</span><div><strong>Reader</strong><small id="subtitle">Offline office</small></div></div>
+ <div id="actions">
+  <button id="searchBtn" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+  <button id="themeBtn" title="Theme" aria-label="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+  <button id="printBtn" title="Export PDF" aria-label="Export PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+  <button id="openBtn" class="primary">Open</button>
+ </div>
+</header>
+<div id="searchBar" hidden><input id="searchInput" placeholder="Search in document" autocomplete="off"><span id="searchCount"></span><button id="searchClose">Close</button></div>
+<nav id="sheetTabs" hidden></nav>
+<main id="main">
+ <section id="home">
+  <h1>Open Word and Excel files.<br>Private, offline, small.</h1>
+  <p class="muted">No account. No upload. No internet permission. Files stay on your phone.</p>
+  <button id="openBig" class="big">Open a file</button>
+  <div class="chips"><span>DOCX</span><span>DOC</span><span>XLSX</span><span>XLS</span><span>CSV</span><span>ODT</span><span>ODS</span><span>RTF</span></div>
+  <h2>Recent</h2><div id="recent"><p class="muted">No recent files yet.</p></div>
+  <h2>How it works</h2>
+  <ul class="plain"><li>Tap Open, or tap a Word or Excel file in your file manager and choose Reader.</li>
+  <li>Excel sheet tabs appear at the top. Tables scroll sideways.</li>
+  <li>Search, zoom with pinch, light and dark theme.</li>
+  <li>Print button exports PDF through Android print.</li></ul>
+  <p class="muted small">Old DOC and XLS files open as plain text view. Layout may not match. Large files over 25 MB are refused with a clear message.</p>
+ </section>
+ <section id="doc" hidden></section>
+ <section id="status" hidden></section>
+</main>
+<footer id="foot" hidden><button id="zoomOut">A-</button><span id="zoomLabel">100%</span><button id="zoomIn">A+</button><span id="fileLabel"></span></footer>
+<script src="viewer.js"></script>
+</body></html>
