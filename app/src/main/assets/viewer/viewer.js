@@ -3,16 +3,50 @@ const $=id=>document.getElementById(id);
 let zoom=1,currentName='',sheets=[],activeSheet=0;
 const MAX=25*1024*1024;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setStatus(html){$('home').hidden=true;$('doc').hidden=true;$('status').hidden=false;$('status').innerHTML=html}
-function showDoc(html,name){$('home').hidden=true;$('status').hidden=true;const d=$('doc');d.hidden=false;d.innerHTML=html;$('foot').hidden=false;$('fileLabel').textContent=name;currentName=name;window.scrollTo(0,0);applyZoom()}
+const TYPE_LABEL={docx:'Word document',doc:'Word document',xlsx:'Excel workbook',xls:'Excel workbook',csv:'CSV sheet',odt:'OpenDocument text',ods:'OpenDocument sheet',rtf:'Rich text',txt:'Text file',md:'Markdown'};
+function setViewerHeader(name){
+ const ext=(name.split('.').pop()||'').toLowerCase();
+ $('fileTitle').textContent=name||'Reader';
+ $('fileSub').textContent=TYPE_LABEL[ext]||'Document';
+}
+function setStatus(html){
+ $('home').hidden=true;$('doc').hidden=true;$('status').hidden=false;$('status').innerHTML=html;
+ $('homeBar').hidden=true;$('viewerBar').hidden=false;$('foot').hidden=true;
+ setViewerHeader(currentName||'Reader');
+}
+function showDoc(html,name){
+ $('home').hidden=true;$('status').hidden=true;
+ const d=$('doc');d.hidden=false;d.innerHTML=html;
+ $('homeBar').hidden=true;$('viewerBar').hidden=false;$('foot').hidden=false;
+ currentName=name;setViewerHeader(name);zoom=1;window.scrollTo(0,0);applyZoom();
+}
+function showHome(){
+ $('doc').hidden=true;$('status').hidden=true;$('home').hidden=false;
+ $('viewerBar').hidden=true;$('homeBar').hidden=false;$('foot').hidden=true;
+ $('sheetTabs').hidden=true;$('searchBar').hidden=true;clearMarks();
+}
 function applyZoom(){$('doc').style.fontSize=(16*zoom)+'px';$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
 $('zoomIn').onclick=()=>{zoom=Math.min(2.2,zoom+.1);applyZoom()};
 $('zoomOut').onclick=()=>{zoom=Math.max(.6,zoom-.1);applyZoom()};
-$('themeBtn').onclick=()=>{document.body.classList.toggle('dark');try{localStorage.setItem('reader-theme',document.body.classList.contains('dark')?'dark':'light')}catch(e){}};
-try{if(localStorage.getItem('reader-theme')==='dark')document.body.classList.add('dark')}catch(e){}
+$('backBtn').onclick=showHome;
+function setTheme(t){
+ document.documentElement.dataset.theme=t;
+ $('sunIcon').hidden=t!=='dark';$('moonIcon').hidden=t==='dark';
+ $('themeLight').classList.toggle('selected',t==='light');
+ $('themeDark').classList.toggle('selected',t==='dark');
+ try{localStorage.setItem('reader-theme',t)}catch(e){}
+ if(window.ReaderBridge&&ReaderBridge.setTheme)ReaderBridge.setTheme(t==='dark');
+}
+$('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('themeLight').onclick=()=>setTheme('light');
+$('themeDark').onclick=()=>setTheme('dark');
+try{setTheme(localStorage.getItem('reader-theme')==='light'?'light':'dark')}catch(e){setTheme('dark')}
+$('settingsBtn').onclick=()=>{$('settingsPanel').hidden=false};
+$('settingsClose').onclick=()=>{$('settingsPanel').hidden=true};
+$('settingsPanel').addEventListener('click',e=>{if(e.target.id==='settingsPanel')$('settingsPanel').hidden=true});
 function openPicker(){if(window.ReaderBridge)ReaderBridge.openPicker();else setStatus('<h2>Open a file</h2><p>File picker is available inside the Android app.</p>')}
 $('openBtn').onclick=openPicker;$('openBig').onclick=openPicker;
-$('printBtn').onclick=()=>{if(window.ReaderBridge)ReaderBridge.printDoc(currentName||'Reader');else window.print()};
+$('exportBtn').onclick=()=>{if(window.ReaderBridge)ReaderBridge.printDoc(currentName||'Reader');else window.print()};
 $('searchBtn').onclick=()=>{$('searchBar').hidden=!$('searchBar').hidden;if(!$('searchBar').hidden)$('searchInput').focus()};
 $('searchClose').onclick=()=>{$('searchBar').hidden=true;clearMarks()};
 function clearMarks(){document.querySelectorAll('mark').forEach(m=>m.replaceWith(document.createTextNode(m.textContent)));$('searchCount').textContent=''}
@@ -231,10 +265,12 @@ window.ReaderApp={
  setRecent(json){
   let items=[];try{items=JSON.parse(json)}catch(e){}
   const box=$('recent');box.innerHTML='';
-  if(!items.length){box.innerHTML='<p class="muted">No recent files yet.</p>';return}
-  items.forEach((it,i)=>{const b=document.createElement('button');b.className='recentItem';
-   b.innerHTML='<span>'+esc(it.name)+'</span><small>'+esc(it.when||'')+'</small>';
+  if(!items.length){box.innerHTML='<p class="recent-empty">No recent files yet.</p>';return}
+  const LETTER={docx:'W',doc:'W',xlsx:'X',xls:'X',csv:'C',odt:'O',ods:'O',rtf:'R',txt:'T',md:'M'};
+  items.forEach((it,i)=>{const b=document.createElement('button');b.className='recent-item';
+   const ext=(it.name.split('.').pop()||'').toLowerCase();
+   b.innerHTML='<span class="recent-file-icon">'+(LETTER[ext]||'D')+'</span><span class="recent-detail"><strong>'+esc(it.name)+'</strong><small>'+esc(it.when||'')+'</small></span><span class="recent-chevron">\u203a</span>';
    b.onclick=()=>{if(window.ReaderBridge)ReaderBridge.openRecent(i)};box.appendChild(b)});
  },
- showHome(){$('doc').hidden=true;$('status').hidden=true;$('home').hidden=false;$('foot').hidden=true;$('sheetTabs').hidden=true}
+ showHome(){showHome()}
 };

@@ -14,6 +14,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.graphics.Color;
+import android.view.View;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -205,7 +207,21 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.ReaderApp && ReaderApp.showHome()", null);
     }
 
+    private void applyBars(boolean dark) {
+        int bg = Color.parseColor(dark ? "#191B17" : "#F2EFE5");
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+        int flags = getWindow().getDecorView().getSystemUiVisibility();
+        if (dark) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+        web.setBackgroundColor(bg);
+    }
+
     public class Bridge {
+        @JavascriptInterface public void setTheme(boolean dark) {
+            runOnUiThread(() -> applyBars(dark));
+        }
         @JavascriptInterface public void openPicker() { runOnUiThread(MainActivity.this::pickFile); }
         @JavascriptInterface public void openRecent(int index) {
             List<String[]> items = recentItems();

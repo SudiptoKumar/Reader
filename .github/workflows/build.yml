@@ -14,11 +14,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Restore permanent signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.READER_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.READER_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.READER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.READER_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > reader-release.keystore
+          {
+            echo "storeFile=reader-release.keystore"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > release.properties
       - name: Build release APK
         run: ./gradlew :app:assembleRelease
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk Reader-1.0.0.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Reader-1.0.1.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Reader-1.0.0
-          path: Reader-1.0.0.apk
+          name: Reader-1.0.1
+          path: Reader-1.0.1.apk

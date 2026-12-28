@@ -14,9 +14,9 @@ Reader is a lightweight Android viewer for local office documents. Open DOCX, XL
   <a href="https://github.com/SudiptoKumar/Reader/issues">Report a bug</a>
 </p>
 
-<img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge">
-<img alt="Platform: Android" src="https://img.shields.io/badge/Platform-Android-17211B?style=for-the-badge&logo=android&logoColor=white">
-<img alt="Offline" src="https://img.shields.io/badge/Offline-No%20internet%20permission-17211B?style=for-the-badge">
+<img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-B95230?style=for-the-badge">
+<img alt="Platform: Android" src="https://img.shields.io/badge/Platform-Android-191B17?style=for-the-badge&logo=android&logoColor=white">
+<img alt="Offline" src="https://img.shields.io/badge/Offline-No%20internet%20permission-191B17?style=for-the-badge">
 
 </div>
 
@@ -29,6 +29,7 @@ Reader is a lightweight Android viewer for local office documents. Open DOCX, XL
     <td align="center"><img src="screenshots/phone-home.png" alt="Reader home screen" width="100%"><br><sub>Home</sub></td>
     <td align="center"><img src="screenshots/phone-word.png" alt="Reader Word document view" width="100%"><br><sub>Word document</sub></td>
     <td align="center"><img src="screenshots/phone-excel.png" alt="Reader Excel sheet view" width="100%"><br><sub>Excel sheet</sub></td>
+    <td align="center"><img src="screenshots/phone-home-light.png" alt="Reader home screen, light theme" width="100%"><br><sub>Home, light</sub></td>
   </tr>
 </table>
 
@@ -43,14 +44,14 @@ Reader is a lightweight Android viewer for local office documents. Open DOCX, XL
 - **Open from anywhere** - pick a file in the app, or tap a Word or Excel file in your file manager and choose Reader.
 - **Recent files** - reopen recent documents while Android saved permission remains valid.
 - **Search inside** - find words in the open document with highlight and count.
-- **Zoom** - pinch zoom plus A- and A+ text size controls.
+- **Zoom** - pinch zoom plus - and + text size controls.
 - **Light and dark themes** - switch from the top bar, choice is remembered.
-- **Export PDF** - print button sends the document to Android print, save as PDF from there.
+- **Export PDF** - Export button sends the document to Android print, save as PDF from there.
 - **Offline by design** - no internet permission in the manifest, documents are processed on-device.
 
 ## How it works
 
-- Reader is a native Android Java app hosting a local WebView, following the same pattern as Decks.
+- Reader is a native Android Java app hosting a local WebView. Its interface reuses the same simple design framework as Decks: warm paper and ink, persimmon accent, square corners, brand row, one choose-file bar, recent list, viewer header and bottom zoom controls.
 - The WebView loads only bundled HTML, CSS and JavaScript from app assets. No CDN, no online converter.
 - Office parsers are own code in the bundled viewer: zip reading, DOCX and XLSX XML rendering, CSV, ODT, ODS and RTF handling.
 - Android Storage Access Framework provides access to the file you select. A temporary cache copy is used for rendering.
@@ -87,7 +88,7 @@ cd Reader
 bash gradlew :app:assembleRelease
 ```
 
-The APK is written to `app/build/outputs/apk/release/`. Without a private signing configuration the release build falls back to the debug key so test APKs stay installable. Keep your own keystore private, never commit it.
+The APK is written to `app/build/outputs/apk/release/`. Release builds are signed with the project permanent key, restored in GitHub Actions from repository secrets. Keep your own keystore private, never commit it.
 
 ## Project structure
 
