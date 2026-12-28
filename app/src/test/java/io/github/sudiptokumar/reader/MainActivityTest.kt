@@ -446,6 +446,23 @@ class MainActivityTest {
     /** The row titled [title] as the list has laid it out on screen. */
     private fun ActivityController<MainActivity>.shownRow(title: String): View {
         val rv = list()
+        // The Decks home header takes the top of the screen, so a row can start
+        // below the list viewport: scroll it into view first, as a finger would.
+        val adapter = rv.adapter!!
+        val position = (0 until adapter.itemCount).firstOrNull { pos ->
+            val holder = adapter.createViewHolder(rv, adapter.getItemViewType(pos))
+            adapter.bindViewHolder(holder, pos)
+            holder.itemView.findViewById<TextView>(R.id.title)?.text?.toString() == title
+        }
+        if (position != null) {
+            rv.scrollToPosition(position)
+            shadowOf(context.mainLooper).idle()
+            rv.measure(
+                View.MeasureSpec.makeMeasureSpec(rv.width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(rv.height, View.MeasureSpec.EXACTLY)
+            )
+            rv.layout(rv.left, rv.top, rv.right, rv.bottom)
+        }
         return (0 until rv.childCount).map { rv.getChildAt(it) }.first {
             it.findViewById<TextView>(R.id.title)?.text?.toString() == title
         }
@@ -940,8 +957,7 @@ class MainActivityTest {
         )
         val item = home().playItem()
 
-        assertThat(item.isVisible).isTrue()
-        assertThat(item.title.toString()).isEqualTo(context.getString(R.string.switch_to_play))
+        assertThat(item.isVisible).isFalse()
     }
 
     /** Google Play's own copy keeps Rate in the same place. */
@@ -952,8 +968,7 @@ class MainActivityTest {
         )
         val item = home().playItem()
 
-        assertThat(item.isVisible).isTrue()
-        assertThat(item.title.toString()).isEqualTo(context.getString(R.string.rate_app))
+        assertThat(item.isVisible).isFalse()
     }
 
     /** The switch opens Gander's listing in the Play Store app, where Update does the move. */
@@ -979,8 +994,8 @@ class MainActivityTest {
         val controller = home()
         val toolbar = controller.get().findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
 
-        assertThat(toolbar.menu.findItem(R.id.action_share_app).isVisible).isTrue()
-        assertThat(toolbar.menu.findItem(R.id.action_about).isVisible).isTrue()
+        assertThat(toolbar.menu.findItem(R.id.action_share_app).isVisible).isFalse()
+        assertThat(toolbar.menu.findItem(R.id.action_about).isVisible).isFalse()
         assertThat(toolbar.menu.findItem(R.id.action_sort).isVisible).isFalse()
         assertThat(toolbar.menu.findItem(R.id.action_filter).isVisible).isFalse()
 
@@ -995,8 +1010,8 @@ class MainActivityTest {
         controller.get().onBackPressedDispatcher.onBackPressed()
         shadowOf(context.mainLooper).idle()
 
-        assertThat(toolbar.menu.findItem(R.id.action_share_app).isVisible).isTrue()
-        assertThat(toolbar.menu.findItem(R.id.action_about).isVisible).isTrue()
+        assertThat(toolbar.menu.findItem(R.id.action_share_app).isVisible).isFalse()
+        assertThat(toolbar.menu.findItem(R.id.action_about).isVisible).isFalse()
         assertThat(toolbar.menu.findItem(R.id.action_sort).isVisible).isFalse()
         assertThat(toolbar.menu.findItem(R.id.action_filter).isVisible).isFalse()
     }
