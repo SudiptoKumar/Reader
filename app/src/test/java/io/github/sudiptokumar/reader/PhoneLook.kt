@@ -56,7 +56,7 @@ internal fun textColour(themed: Context): Int {
  * its own grey for android:textColorPrimary rather than pointing it at the role, so that is
  * what the toolbar's title and the search box already show on a dark phone.
  */
-internal fun Context.nightText(): Int = textColour(ContextThemeWrapper(atNight(), R.style.Theme_Gander))
+internal fun Context.nightText(): Int = textColour(ContextThemeWrapper(atNight(), R.style.Theme_Reader))
 
 internal fun MaterialToolbar.titleColour(): Int =
     children.filterIsInstance<TextView>().first { it.text == title }.currentTextColor

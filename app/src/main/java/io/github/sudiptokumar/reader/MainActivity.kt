@@ -232,7 +232,7 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_play -> { openPlayListing(); true }
-                R.id.action_share_app -> { shareGander(); true }
+                R.id.action_share_app -> { shareReader(); true }
                 R.id.action_about -> { showAbout(); true }
                 else -> false
             }
@@ -505,7 +505,7 @@ class MainActivity : AppCompatActivity() {
      * Gander leaves itself out of the sheet: it accepts shared text, and opening its own
      * link as a document helps nobody.
      */
-    private fun shareGander() {
+    private fun shareReader() {
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name))

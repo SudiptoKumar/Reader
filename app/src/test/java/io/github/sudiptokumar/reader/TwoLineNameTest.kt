@@ -59,7 +59,7 @@ class TwoLineNameTest {
     @Test
     fun aRowWrapsALongNameToTwoLinesAndCutsTheRest() {
         val context = ContextThemeWrapper(
-            ApplicationProvider.getApplicationContext(), R.style.Theme_Gander
+            ApplicationProvider.getApplicationContext(), R.style.Theme_Reader
         )
         val parent = FrameLayout(context)
         val row = LayoutInflater.from(context).inflate(R.layout.row_item, parent, false)

@@ -320,7 +320,7 @@ class NightChromeTest {
         val light = Seen(
             box = context.color(R.color.reader_surface_container_high),
             title = context.color(R.color.reader_on_surface),
-            field = textColour(ContextThemeWrapper(context, R.style.Theme_Gander)),
+            field = textColour(ContextThemeWrapper(context, R.style.Theme_Reader)),
         )
         assertThat(open("six-pages.pdf").openGoToPage().seen()).isEqualTo(light)
     }

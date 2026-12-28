@@ -56,7 +56,7 @@ internal class NightChrome(private val activity: AppCompatActivity) {
      * every colour role against. Dialogs are built on it whole, by a [DialogBuilder]; the parts
      * already on screen take their colours from it one at a time.
      */
-    val nightContext: Context = ContextThemeWrapper(activity, R.style.Theme_Gander).apply {
+    val nightContext: Context = ContextThemeWrapper(activity, R.style.Theme_Reader).apply {
         applyOverrideConfiguration(Configuration().apply {
             uiMode = (activity.resources.configuration.uiMode and
                 Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
@@ -91,7 +91,7 @@ internal class NightChrome(private val activity: AppCompatActivity) {
     private val menuTheme: Resources.Theme = toolbar.context.theme
     private val menuAsPhone: Resources.Theme = copyOf(menuTheme)
     private val menuAtNight: Resources.Theme =
-        copyOf(menuTheme).apply { applyStyle(R.style.ThemeOverlay_Gander_Menu_Night, true) }
+        copyOf(menuTheme).apply { applyStyle(R.style.ThemeOverlay_Reader_Menu_Night, true) }
 
     // MaterialToolbar turns its background colour into a shape tinted for its elevation. The
     // night one is a shape too, black and untinted, since a tint would lift it off the page.

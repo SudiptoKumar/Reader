@@ -55,7 +55,7 @@ internal object ContentsList {
         go: (Int) -> Unit,
     ): AppCompatDialog {
         val at = current(entries, here, firstOfTies = byChapter)
-        val dialog = AppCompatDialog(themed, R.style.Theme_Gander)
+        val dialog = AppCompatDialog(themed, R.style.Theme_Reader)
         // As DialogBuilder does, and for its reason: a dialog left to the process's night mode
         // turns the app's colours to day under a page in night mode on a light phone
         val night = themed.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
