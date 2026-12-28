@@ -58,12 +58,12 @@ main{flex:1;display:flex;flex-direction:column}
 #sheetTabs button+button{border-left:0}
 #sheetTabs button.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #doc{flex:none;margin:14px 0 18px;background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:24px 20px;line-height:1.65;overflow-wrap:break-word}
-#doc h1{font-size:26px;line-height:1.2;letter-spacing:-.5px}
-#doc h2{font-size:21px}
-#doc h3{font-size:18px}
+#doc h1{font-size:1.65em;line-height:1.2;letter-spacing:-.5px}
+#doc h2{font-size:1.32em}
+#doc h3{font-size:1.13em}
 #doc img{max-width:100%;height:auto}
 .tableWrap{overflow:auto;border:1px solid var(--line);border-radius:2px;margin:4px 0 14px;max-height:70vh}
-table{border-collapse:collapse;min-width:100%;font-size:14px}
+table{border-collapse:collapse;min-width:100%;font-size:.88em}
 th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top;white-space:nowrap}
 th{background:var(--panel-2);position:sticky;top:0}
 td.wrap{white-space:normal;min-width:150px}

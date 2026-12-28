@@ -12,18 +12,19 @@ function setViewerHeader(name){
 function setStatus(html){
  $('home').hidden=true;$('doc').hidden=true;$('status').hidden=false;$('status').innerHTML=html;
  $('homeBar').hidden=true;$('viewerBar').hidden=false;$('foot').hidden=true;
+ $('sheetTabs').hidden=true;$('searchBar').hidden=true;
  setViewerHeader(currentName||'Reader');
 }
-function showDoc(html,name){
+function showDoc(html,name,keepZoom){
  $('home').hidden=true;$('status').hidden=true;
  const d=$('doc');d.hidden=false;d.innerHTML=html;
  $('homeBar').hidden=true;$('viewerBar').hidden=false;$('foot').hidden=false;
- currentName=name;setViewerHeader(name);zoom=1;window.scrollTo(0,0);applyZoom();
+ currentName=name;setViewerHeader(name);if(!keepZoom)zoom=1;window.scrollTo(0,0);applyZoom();
 }
 function showHome(){
  $('doc').hidden=true;$('status').hidden=true;$('home').hidden=false;
  $('viewerBar').hidden=true;$('homeBar').hidden=false;$('foot').hidden=true;
- $('sheetTabs').hidden=true;$('searchBar').hidden=true;clearMarks();
+ $('sheetTabs').hidden=true;$('searchBar').hidden=true;$('searchInput').value='';clearMarks();
 }
 function applyZoom(){$('doc').style.fontSize=(16*zoom)+'px';$('zoomLabel').textContent=Math.round(zoom*100)+'%'}
 $('zoomIn').onclick=()=>{zoom=Math.min(2.2,zoom+.1);applyZoom()};
@@ -51,13 +52,18 @@ $('searchBtn').onclick=()=>{$('searchBar').hidden=!$('searchBar').hidden;if(!$('
 $('searchClose').onclick=()=>{$('searchBar').hidden=true;clearMarks()};
 function clearMarks(){document.querySelectorAll('mark').forEach(m=>m.replaceWith(document.createTextNode(m.textContent)));$('searchCount').textContent=''}
 $('searchInput').addEventListener('input',e=>{
- clearMarks();const q=e.target.value.trim().toLowerCase();if(q.length<2)return;let count=0;
+ clearMarks();const q=e.target.value.trim().toLowerCase();if(!q)return;let count=0;
  const walker=document.createTreeWalker($('doc'),NodeFilter.SHOW_TEXT);const nodes=[];
  while(walker.nextNode())nodes.push(walker.currentNode);
- for(const node of nodes){const text=node.nodeValue;const idx=text.toLowerCase().indexOf(q);if(idx<0)continue;
-  const mark=document.createElement('mark');mark.textContent=text.slice(idx,idx+q.length);
-  const after=document.createTextNode(text.slice(idx+q.length));node.nodeValue=text.slice(0,idx);
-  node.parentNode.insertBefore(after,node.nextSibling);node.parentNode.insertBefore(mark,after);count++;}
+ for(const node of nodes){let text=node.nodeValue;const lower=text.toLowerCase();
+  if(!lower.includes(q))continue;
+  const frag=document.createDocumentFragment();let pos=0,idx;
+  while((idx=lower.indexOf(q,pos))>=0){
+   frag.appendChild(document.createTextNode(text.slice(pos,idx)));
+   const mark=document.createElement('mark');mark.textContent=text.slice(idx,idx+q.length);
+   frag.appendChild(mark);pos=idx+q.length;count++;}
+  frag.appendChild(document.createTextNode(text.slice(pos)));
+  node.parentNode.replaceChild(frag,node);}
  $('searchCount').textContent=count?count+' found':'Not found';
  const first=document.querySelector('mark');if(first)first.scrollIntoView({block:'center'});
 });
@@ -126,7 +132,7 @@ async function renderDocx(buf,name){
    else if(child.localName==='smartTag'){for(const r of local(child,'r'))inner+=runHtml(r)}}
   let style='';const pPr=local(p,'pPr')[0];
   if(pPr){const st=local(pPr,'pStyle')[0];if(st)style=attr(st,'val')||''}
-  const m=/Heading\s*([1-6])/i.exec(style)||/Title/i.test(style)?[null,'1']:null;
+  const m=/Heading\s*([1-6])/i.exec(style)||(/Title/i.test(style)?[null,'1']:null);
   if(m)return '<h'+m[1]+'>'+inner+'</h'+m[1]+'>';
   if(/List/i.test(style))return '<li>'+inner+'</li>';
   return inner.trim()?'<p>'+inner+'</p>':'';
@@ -188,7 +194,7 @@ function renderSheet(name){
   const tag=i===0?'th':'td';h+='<'+tag+'>'+esc(r[c]??'')+'</'+tag+'>'}h+='</tr>'});
  h+='</table></div>';
  if(rows.length>2000)h+='<p class="muted">Showing first 2000 rows of '+rows.length+'.</p>';
- showDoc(h,name);
+ showDoc(h,name,true);
 }
 /* CSV */
 function parseCsv(text){
@@ -271,6 +277,12 @@ window.ReaderApp={
    const ext=(it.name.split('.').pop()||'').toLowerCase();
    b.innerHTML='<span class="recent-file-icon">'+(LETTER[ext]||'D')+'</span><span class="recent-detail"><strong>'+esc(it.name)+'</strong><small>'+esc(it.when||'')+'</small></span><span class="recent-chevron">\u203a</span>';
    b.onclick=()=>{if(window.ReaderBridge)ReaderBridge.openRecent(i)};box.appendChild(b)});
+ },
+ handleBack(){
+  if(!$('settingsPanel').hidden){$('settingsPanel').hidden=true;return true}
+  if(!$('searchBar').hidden){$('searchBar').hidden=true;clearMarks();return true}
+  if($('home').hidden){showHome();return true}
+  return false;
  },
  showHome(){showHome()}
 };

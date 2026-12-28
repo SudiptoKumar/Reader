@@ -204,7 +204,9 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        web.evaluateJavascript("window.ReaderApp && ReaderApp.showHome()", null);
+        web.evaluateJavascript("window.ReaderApp ? ReaderApp.handleBack() : false", value -> {
+            if (!"true".equals(value)) finish();
+        });
     }
 
     private void applyBars(boolean dark) {
@@ -212,8 +214,8 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
         int flags = getWindow().getDecorView().getSystemUiVisibility();
-        if (dark) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (dark) flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(flags);
         web.setBackgroundColor(bg);
     }
