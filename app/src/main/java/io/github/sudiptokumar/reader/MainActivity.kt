@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,7 +25,6 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import android.content.res.Configuration
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.Lifecycle
@@ -203,9 +203,11 @@ class MainActivity : AppCompatActivity() {
         homeTools = findViewById(R.id.homeTools)
         findViewById<View>(R.id.themeButton).setOnClickListener {
             val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            val dark = night != Configuration.UI_MODE_NIGHT_YES
+            Settings.setThemeMode(this, if (dark) 2 else 1)
             AppCompatDelegate.setDefaultNightMode(
-                if (night == Configuration.UI_MODE_NIGHT_YES) AppCompatDelegate.MODE_NIGHT_NO
-                else AppCompatDelegate.MODE_NIGHT_YES
+                if (dark) AppCompatDelegate.MODE_NIGHT_YES
+                else AppCompatDelegate.MODE_NIGHT_NO
             )
         }
         findViewById<View>(R.id.settingsButton).setOnClickListener { showAbout() }

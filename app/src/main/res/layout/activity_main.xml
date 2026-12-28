@@ -75,21 +75,21 @@
 
                 <ImageButton
                     android:id="@+id/themeButton"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:background="@drawable/home_tool_bg"
                     android:contentDescription="@string/toggle_theme"
-                    android:padding="9dp"
+                    android:padding="13dp"
                     android:src="@drawable/ic_theme" />
 
                 <ImageButton
                     android:id="@+id/settingsButton"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/home_tool_bg"
                     android:contentDescription="@string/about_reader"
-                    android:padding="9dp"
+                    android:padding="13dp"
                     android:src="@drawable/ic_settings" />
             </LinearLayout>
         </FrameLayout>

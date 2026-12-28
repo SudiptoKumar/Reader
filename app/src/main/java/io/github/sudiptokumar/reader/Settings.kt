@@ -23,6 +23,7 @@ object Settings {
     // Named for books, which had it first; renaming it would lose the size already chosen
     private const val KEY_TEXT_SIZE = "book_text_size"
     private const val KEY_DELETE_FOR_GOOD = "delete_for_good"
+    private const val KEY_THEME = "theme_mode"
 
     /**
      * The sizes the text of a book, a text file or a Markdown file can be set to, as a
@@ -79,6 +80,15 @@ object Settings {
     fun setDeleteForGood(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit { putBoolean(KEY_DELETE_FOR_GOOD, on) }
+    }
+
+    /** App theme: -1 follow system, 1 light, 2 dark. */
+    fun themeMode(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_THEME, -1)
+
+    fun setThemeMode(context: Context, mode: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putInt(KEY_THEME, mode) }
     }
 
     fun sortOrder(context: Context): SortOrder {

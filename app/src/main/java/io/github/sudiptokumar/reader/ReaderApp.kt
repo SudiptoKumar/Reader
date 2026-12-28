@@ -3,6 +3,7 @@ package io.github.sudiptokumar.reader
 import android.app.Application
 import android.os.Build
 import android.os.Process
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewOutcomeReceiver
 import androidx.webkit.WebViewStartUpConfig
@@ -21,6 +22,10 @@ class ReaderApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        when (Settings.themeMode(this)) {
+            1 -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+            2 -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+        }
         // PdfRenderService's isolated process starts here too. It never shows a WebView and
         // has no data directory to give one, so starting Chromium there would only cost memory.
         if (isIsolatedProcess()) return
