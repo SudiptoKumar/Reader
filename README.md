@@ -17,6 +17,8 @@ Reader opens your files on your phone. Nothing is uploaded. The app has no inter
 
 ## Screenshots
 
+Layout previews of the app screens. Real phone screenshots replace these after device testing.
+
 | Home | Word | Excel |
 | --- | --- | --- |
 | <img src="screenshots/phone-home.png" width="240" alt="Reader home" /> | <img src="screenshots/phone-word.png" width="240" alt="Word document" /> | <img src="screenshots/phone-excel.png" width="240" alt="Excel spreadsheet" /> |
