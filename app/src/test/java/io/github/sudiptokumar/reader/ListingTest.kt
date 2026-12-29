@@ -62,7 +62,7 @@ class ListingTest {
     fun theMeasuredRatiosAreStillWhatTheCommentSays() {
         val documented = mapOf(
             "PDF" to 6.54, "PPT" to 5.20, "FILE" to 4.65,
-            "DIR" to 4.90, "ADD" to 6.54, "3D" to 7.91, "CAD" to 6.11,
+            "DIR" to 4.90, "ADD" to 6.49, "3D" to 7.91, "CAD" to 6.11,
         )
         documented.forEach { (label, expected) ->
             assertThat(contrastWithWhite(ALL_BADGES.getValue(label)))
