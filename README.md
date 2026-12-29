@@ -25,7 +25,7 @@ Layout previews of the app screens. Real phone screenshots replace these after d
 
 | Word | Excel | About |
 | --- | --- | --- |
-| <img src="screenshots/phone-word.png" width="240" alt="Word document" /> | <img src="screenshots/phone-excel.png" width="240" alt="Excel spreadsheet" /> | <img src="screenshots/phone-about.png" width="240" alt="About Reader" /> |
+| <img src="screenshots/phone-word.png" width="240" alt="Word document" /> | <img src="screenshots/phone-excel.png" width="240" alt="Excel spreadsheet" /> | <img src="screenshots/phone-files.png" width="240" alt="Folder list with system file icons" /> |
 
 ## Features
 

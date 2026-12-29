@@ -18,7 +18,6 @@ import io.github.sudiptokumar.reader.FileKind.TEXT
 import io.github.sudiptokumar.reader.FileKind.UNSUPPORTED
 import io.github.sudiptokumar.reader.FileKind.XLSX
 import com.google.common.truth.Truth.assertThat
-import java.io.File
 import org.junit.Test
 
 /**
@@ -127,18 +126,6 @@ class FileKindTest {
         EXPECTED.forEach { (ext, kind) ->
             assertThat(FileKind.detect(ext, null)).isEqualTo(kind)
         }
-    }
-
-    /**
-     * About's File types page lists every extension in the table and no other, so it can't leave
-     * a format out or name one Gander turns away. Issue #61.
-     */
-    @Test
-    fun theFileTypesPageListsEveryExtensionInTheTableAndNoOther() {
-        val page = File("src/main/assets/file_types.md").readText()
-        // A dot that starts a word, as in ".docx", and not the full stop in "text."
-        val listed = Regex("""(?<![\w.])\.([a-z0-9]+)\b""").findAll(page).map { it.groupValues[1] }.toSet()
-        assertThat(listed).containsExactlyElementsIn(EXPECTED.keys)
     }
 
     /**

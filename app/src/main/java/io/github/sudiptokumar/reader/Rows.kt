@@ -55,7 +55,9 @@ internal sealed interface Row {
          * What the row goes by while rows are picked to delete together, issue #75: the address
          * of a photo, video or audio file. Null for a row that can't be picked.
          */
-        val pickKey: String? = null
+        val pickKey: String? = null,
+        /** The provider's type for the file, for its system icon. Null goes by the name. */
+        val mime: String? = null
     ) : Row
 
     /**
@@ -205,15 +207,31 @@ internal class RowAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 // A folder and Add a folder get a picture rather than letters: "DIR" is a word from
                 // a command line, and TalkBack read it out after every folder's name
                 val icon = BADGE_ICONS[row.badge]
-                badge.text = if (icon == null) row.badge else ""
-                badge.foreground = icon?.let { ContextCompat.getDrawable(holder.itemView.context, it) }
-                badge.foregroundGravity = Gravity.CENTER
-                badge.background.mutate().setTint(row.color)
-                badge.visibility = View.VISIBLE
+                val fileIcon = holder.itemView.findViewById<ImageView>(R.id.fileIcon)
                 thumb.visibility = View.GONE
                 thumb.setImageDrawable(null)
                 thumb.tag = null
-                row.thumb?.let { Thumbs.load(holder.itemView.context, it.uri, it.kind, it.modified, thumb, badge) }
+                if (icon != null) {
+                    // A folder and Add a folder keep their picture tile
+                    badge.text = ""
+                    badge.foreground = ContextCompat.getDrawable(holder.itemView.context, icon)
+                    badge.foregroundGravity = Gravity.CENTER
+                    badge.background.mutate().setTint(row.color)
+                    badge.visibility = View.VISIBLE
+                    fileIcon.visibility = View.GONE
+                    fileIcon.setImageDrawable(null)
+                } else {
+                    // A file shows the default system icon for its type, never a letter tile.
+                    // A real thumbnail, where one is made, still draws over it.
+                    badge.visibility = View.GONE
+                    fileIcon.setImageDrawable(
+                        FileIcons.iconFor(holder.itemView.context, row.title, row.mime)
+                    )
+                    fileIcon.visibility = View.VISIBLE
+                    row.thumb?.let {
+                        Thumbs.load(holder.itemView.context, it.uri, it.kind, it.modified, thumb, fileIcon)
+                    }
+                }
                 holder.itemView.findViewById<TextView>(R.id.title).text = row.title
                 val sub = holder.itemView.findViewById<TextView>(R.id.subtitle)
                 sub.text = row.subtitle

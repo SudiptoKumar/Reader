@@ -47,9 +47,11 @@ class FormatRegistryTest {
         /** Not a format but the lack of one, claimed for a file an app knows only as binary. */
         const val GENERIC_BINARY = "application/octet-stream"
 
-        /** Every mimeType the manifest claims, in declaration order with duplicates. */
+        /** Every mimeType the intent filters claim, in declaration order with duplicates.
+         *  The <queries> block asks about types rather than claiming them, so it is cut out. */
         fun claimedMimes(): List<String> =
-            Regex("""android:mimeType="([^"]+)"""").findAll(MANIFEST)
+            Regex("""android:mimeType="([^"]+)"""")
+                .findAll(MANIFEST.replace(Regex("<queries>.*?</queries>", RegexOption.DOT_MATCHES_ALL), ""))
                 .map { it.groupValues[1] }
                 .toList()
 
@@ -101,7 +103,7 @@ class FormatRegistryTest {
 
     @Test
     fun theViewerIsTheActivityThatAnswers() {
-        mimesFor("VIEW").forEach { mime ->
+        (mimesFor("VIEW") - "*/*").forEach { mime ->
             assertThat("$mime resolves to the viewer: ${resolves(Intent.ACTION_VIEW, mime)}")
                 .isEqualTo("$mime resolves to the viewer: true")
         }
@@ -109,7 +111,7 @@ class FormatRegistryTest {
 
     @Test
     fun theShareSheetOffersTheViewerForEveryClaimedFormat() {
-        mimesFor("SEND").forEach { mime ->
+        (mimesFor("SEND") - "*/*").forEach { mime ->
             assertThat("$mime resolves to the viewer: ${resolves(Intent.ACTION_SEND, mime)}")
                 .isEqualTo("$mime resolves to the viewer: true")
         }
@@ -131,7 +133,9 @@ class FormatRegistryTest {
      */
     @Test
     fun everyFormatTheManifestClaimsCanBeRoutedByMimeAlone() {
-        val claimed = mimesFor("VIEW") - GENERIC_BINARY
+        // */* is the universal claim, not a format: it is checked by the
+        // unknown-type test below, since no single type stands for it.
+        val claimed = mimesFor("VIEW") - GENERIC_BINARY - "*/*"
         val wildcards = claimed.filter { it.endsWith("/*") }
         val exact = claimed.filterNot { it.endsWith("/*") }
 
@@ -163,6 +167,28 @@ class FormatRegistryTest {
             assertWithMessage("$action offers the viewer for $GENERIC_BINARY")
                 .that(resolves(action, GENERIC_BINARY)).isTrue()
         }
+    }
+
+    /**
+     * Karn's .md that would not open: Markdown is claimed by name in both
+     * filters, and a file sent with a type Reader has no name for, or no
+     * useful type at all, still offers Reader. Universal means universal.
+     */
+    @Test
+    fun markdownAndUnknownTypesAreOffered() {
+        listOf(Intent.ACTION_VIEW, Intent.ACTION_SEND).forEach { action ->
+            listOf(
+                "text/markdown", "text/x-markdown", GENERIC_BINARY,
+                "application/x-no-such-format", "application/x-unknown-thing",
+            ).forEach { mime ->
+                assertWithMessage("$action offers the viewer for $mime")
+                    .that(resolves(action, mime)).isTrue()
+            }
+        }
+        assertThat(FileKind.detect("md", "application/octet-stream")).isEqualTo(FileKind.MD)
+        assertThat(FileKind.detect("markdown", null)).isEqualTo(FileKind.MD)
+        assertThat(FileKind.detect("", "text/markdown")).isEqualTo(FileKind.MD)
+        assertThat(FileKind.detect("", "text/x-markdown")).isEqualTo(FileKind.MD)
     }
 
     /**

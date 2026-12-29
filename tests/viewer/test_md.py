@@ -434,11 +434,9 @@ def test_a_file_without_formulas_never_loads_katex(viewer, page):
     assert page.locator("script[src*=katex], link[href*=katex]").count() == 0
 
 
-@pytest.mark.parametrize("name", ["file_types.md"])
-def test_the_pages_gander_ships_in_markdown_have_no_formulas(viewer, page, made, name):
-    """The About dialog opens this in this viewer, so a $ in it must stay a $."""
-    text = (Path(__file__).parents[2] / "app/src/main/assets" / name).read_text()
-    viewer("md.html", made(name, text))
+def test_a_markdown_page_without_formulas_never_loads_katex(viewer, page, made):
+    """A plain .md page must stay a $ page: no KaTeX for a price."""
+    viewer("md.html", made("notes.md", "# Notes\n\nIt costs $5 and $10.\n"))
     wait_until_done(page)
     assert page.locator("#content .vw-math").count() == 0
 

@@ -3,7 +3,6 @@ package io.github.sudiptokumar.reader
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
@@ -21,7 +20,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -38,7 +36,6 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
-import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
@@ -394,9 +391,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * The app's Settings and About surface, behind the gear. Carries the Show app
-     * icon switch, the version, who made it, and the permission list read back out
-     * of Android, plus the way in to the page of every file type Reader opens.
+     * The app's Settings and About surface, behind the gear: the version, one
+     * description line, the Show app icon switch, and who made it. The Made by
+     * row opens the author's page; no link text is shown.
      */
     private fun showAbout() {
         val view = layoutInflater.inflate(R.layout.dialog_about, null)
@@ -406,26 +403,6 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<TextView>(R.id.aboutVersion).text =
             getString(R.string.about_version, version)
 
-        val permissions = requestedPermissions()
-        val field = view.findViewById<TextView>(R.id.aboutPermissions)
-        when {
-            // Only when the package manager refused to answer. Printing "none"
-            // for a question we could not ask would be the one dishonest thing
-            // this dialog could do, so it says nothing at all instead.
-            permissions == null ->
-                view.findViewById<View>(R.id.aboutPermissionsCard).visibility = View.GONE
-            permissions.isEmpty() -> field.setText(R.string.about_permissions_none)
-            // Never expected: assembleRelease fails before a build can get here.
-            // Shown rather than swallowed, because a broken promise is the thing
-            // a reader of this dialog most needs to know.
-            else -> {
-                field.text = permissions.joinToString("\n")
-                field.setTextColor(
-                    MaterialColors.getColor(field, androidx.appcompat.R.attr.colorError)
-                )
-            }
-        }
-
         val iconSwitch = view.findViewById<MaterialSwitch>(R.id.showAppIconSwitch)
         iconSwitch.isChecked = Settings.appIconShown(this)
         iconSwitch.setOnCheckedChangeListener { _, show ->
@@ -434,61 +411,12 @@ class MainActivity : AppCompatActivity() {
 
         view.findViewById<View>(R.id.aboutAuthor)
             .setOnClickListener { openUrl(getString(R.string.url_author)) }
-        view.findViewById<View>(R.id.aboutSource)
-            .setOnClickListener { openUrl(getString(R.string.url_source)) }
 
-        val dialog = MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.about_reader)
             .setView(view)
             .setPositiveButton(R.string.about_close, null)
             .show()
-
-        view.findViewById<View>(R.id.aboutFileTypes).setOnClickListener {
-            dialog.dismiss()
-            openBundledPage(FILE_TYPES_ASSET, R.string.file_types_file_name, R.string.file_types_failed)
-        }
-    }
-
-    /**
-     * What Android says this install asks for, or null if it would not say.
-     *
-     * androidx.core declares DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION under our
-     * own package name so libraries can registerReceiver safely. It is signature
-     * level, self-granted and never shown to a user, which is why the permission
-     * check in build.gradle.kts allowlists it as well. Anything else carrying our
-     * package prefix is ours on the same reasoning, so drop those and report what
-     * is left, which is the list Android would actually confront someone with.
-     */
-    private fun requestedPermissions(): List<String>? = runCatching {
-        packageManager
-            .getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            .requestedPermissions
-            .orEmpty()
-            .filterNot { it.startsWith("$packageName.") }
-    }.getOrNull()
-
-    /**
-     * Shows a Markdown page that ships in the APK, the file types, in Reader's own
-     * viewer. The asset is copied into the cache and handed over as a plain path, so the bundled
-     * Markdown renderer draws it and there is no second document surface to keep alive.
-     *
-     * Copied on every open rather than once: the cache outlives an app update,
-     * and an update is exactly when the text changes. The viewer only records
-     * content:// URIs in Recents, so this cannot turn up there.
-     */
-    private fun openBundledPage(asset: String, @StringRes name: Int, @StringRes failed: Int) {
-        val file = File(ViewerActivity.shareableDir(this), getString(name))
-        val opened = runCatching {
-            assets.open(asset).use { input ->
-                file.outputStream().use { input.copyTo(it) }
-            }
-            startActivity(
-                Intent()
-                    .setClassName(this, ViewerActivity.INTERNAL_VIEWER)
-                    .putExtra(ViewerActivity.EXTRA_PATH, file.absolutePath)
-            )
-        }.isSuccess
-        if (!opened) Toast.makeText(this, failed, Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -953,7 +881,8 @@ class MainActivity : AppCompatActivity() {
                 onClick = { openInViewer(fileUri, crumb.docId) },
                 thumb = if (Thumbs.supported(kind, ext, f.mime)) Row.Thumb(fileUri, kind, f.modified) else null,
                 // A photo, video or audio file Android can move to its bin, which is what picking is for
-                pickKey = fileUri.toString().takeIf { binnedAs(f.name, f.mime) != null && mayTrash(fileUri) }
+                pickKey = fileUri.toString().takeIf { binnedAs(f.name, f.mime) != null && mayTrash(fileUri) },
+                mime = f.mime
             )
         }
         if (rows.isEmpty()) {
@@ -1133,8 +1062,6 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** Set by the viewer menu, so a hidden icon can be turned back on from a file. */
         const val EXTRA_OPEN_SETTINGS = "io.github.sudiptokumar.reader.OPEN_SETTINGS"
-        /** Every extension Gander opens, by kind. FileKindTest holds it to the extension table. */
-        const val FILE_TYPES_ASSET = "file_types.md"
 
         /** Google Play's package: the installer Rate depends on, and the app it opens. */
         const val PLAY_STORE = "com.android.vending"

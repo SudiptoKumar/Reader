@@ -119,7 +119,7 @@ C4_HERO = ("Opens everything.", "Takes nothing.")
 # CTA would also turn the film's last two seconds from evidence into advertisement.
 #
 # GitHub rather than the site, because it sits under "MIT" and is the proof of that claim.
-# `url_source` in strings.xml and the Play description both use this form.
+# The source link in the repository and the Play description both use this form.
 #
 # Set on its own line and one size down, not joined to the credential by fg7's coral middot.
 # That separator is for a run of equal clauses; a claim and a pointer to where you check it
