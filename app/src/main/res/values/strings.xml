@@ -142,6 +142,38 @@
     <string name="contents_page">%1$d</string>
     <string name="contents_page_spoken">Page %1$d</string>
     <string name="contents_here">You are here</string>
+    <!-- A PDF outline entry with entries under it: the chevron beside it opens that level -->
+    <string name="contents_open_level">Show entries under %1$s</string>
+    <!-- A PDF's reading mode, rotation, zoom and properties, in the viewer's menu.
+         100% zoom is the fitted width the document opens at. -->
+    <string name="pdf_one_page">One page at a time</string>
+    <string name="pdf_rotate_cw">Rotate clockwise</string>
+    <string name="pdf_rotate_ccw">Rotate counter-clockwise</string>
+    <string name="pdf_zoom">Zoom</string>
+    <string name="pdf_zoom_at">Zoom: %1$d%%</string>
+    <string name="pdf_zoom_custom">Custom zoom</string>
+    <string name="pdf_zoom_range">%1$d%% to %2$d%% of the fitted width</string>
+    <string name="pdf_zoom_out_of_range">Enter a zoom between %1$d%% and %2$d%%</string>
+    <string name="pdf_properties">Document properties</string>
+    <string name="pdf_property_file">File</string>
+    <string name="pdf_property_size">File size</string>
+    <string name="pdf_property_pages">Pages</string>
+    <string name="pdf_property_title">Title</string>
+    <string name="pdf_property_author">Author</string>
+    <string name="pdf_property_subject">Subject</string>
+    <string name="pdf_property_keywords">Keywords</string>
+    <string name="pdf_property_creator">Creator</string>
+    <string name="pdf_property_producer">Producer</string>
+    <string name="pdf_property_created">Created</string>
+    <string name="pdf_property_modified">Modified</string>
+    <string name="pdf_property_version">PDF version</string>
+    <string name="pdf_properties_none">This PDF carries no document information.</string>
+    <!-- The bar over a PDF while text is selected in it -->
+    <string name="selection_title">Select text</string>
+    <string name="selection_copy">Copy</string>
+    <string name="selection_copied">Copied</string>
+    <string name="selection_close">Clear selection</string>
+    <string name="selection_truncated">Long selection: Copy takes the first part. Long-press Copy takes all of it.</string>
     <string name="text_size">Text size</string>
     <!-- The two buttons show a small and a large letter. A screen reader says these. -->
     <string name="text_smaller">Smaller text</string>
@@ -316,6 +348,9 @@
     <string name="last_page">Last page</string>
     <string name="copy_all">Copy all text</string>
     <string name="open_in_browser">Open in browser</string>
-    <string name="export_slide_image">Export slide as image</string>
+    <string name="export_slide_image">Export slides</string>
+    <string name="prev_slide">Previous slide</string>
+    <string name="next_slide">Next slide</string>
+    <string name="zoom_percent">Zoom</string>
     <string name="copied_all">Copied all text</string>
 </resources>

@@ -141,12 +141,32 @@ function vwAskPassword(heading, wrong, answer) {
   input.setAttribute("autocorrect", "off");
   input.spellcheck = false;
 
+  /* Show or hide what was typed, for a long password on a small keyboard. The field
+     keeps its value and focus; only its type changes, and it starts hidden again on
+     every ask, since the card is built from nothing each time. */
+  var show = document.createElement("button");
+  show.type = "button";
+  show.className = "vw-ask-show";
+  show.textContent = "Show";
+  show.setAttribute("aria-pressed", "false");
+  show.setAttribute("aria-label", "Show password");
+  show.addEventListener("click", function () {
+    var shown = input.type === "password";
+    input.type = shown ? "text" : "password";
+    show.textContent = shown ? "Hide" : "Show";
+    show.setAttribute("aria-pressed", shown ? "true" : "false");
+    show.setAttribute("aria-label", shown ? "Hide password" : "Show password");
+    input.focus();
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+  });
+
   var btn = document.createElement("button");
   btn.type = "submit";
   btn.className = "vw-ask-btn";
   btn.textContent = "Open";
 
   row.appendChild(input);
+  row.appendChild(show);
   row.appendChild(btn);
   el.appendChild(row);
 

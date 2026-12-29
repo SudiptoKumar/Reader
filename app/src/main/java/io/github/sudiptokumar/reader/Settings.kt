@@ -26,6 +26,8 @@ object Settings {
     private const val KEY_TEXT_SIZE = "book_text_size"
     private const val KEY_DELETE_FOR_GOOD = "delete_for_good"
     private const val KEY_THEME = "theme_mode"
+    private const val KEY_PDF_ONE_PAGE = "pdf_one_page"
+    private const val KEY_PDF_ROTATION = "pdf_rotation"
 
     /**
      * The sizes the text of a book, a text file or a Markdown file can be set to, as a
@@ -55,6 +57,37 @@ object Settings {
     fun setNight(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit { putBoolean(KEY_NIGHT, on) }
+    }
+
+    /**
+     * Whether a PDF shows one page at a time, turned by a horizontal drag, rather than
+     * the continuous column. Global, as night mode is: it is how the reader reads, and
+     * the next document opens the way the last was left. The page itself is still kept
+     * per document by [Positions].
+     */
+    fun pdfOnePage(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PDF_ONE_PAGE, false)
+
+    fun setPdfOnePage(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putBoolean(KEY_PDF_ONE_PAGE, on) }
+    }
+
+    /**
+     * The quarter turns a PDF is rotated by, 0, 90, 180 or 270, on top of each page's
+     * own rotation. Kept with the one-page choice, for the same reason: a sideways
+     * scan is usually a run of them from one source, and the menu turns it back.
+     */
+    fun pdfRotation(context: Context): Int =
+        PdfFeatures.normaliseRotation(
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_PDF_ROTATION, 0)
+        )
+
+    fun setPdfRotation(context: Context, degrees: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putInt(KEY_PDF_ROTATION, PdfFeatures.normaliseRotation(degrees)) }
     }
 
     /**

@@ -52,6 +52,7 @@ internal object ContentsList {
         here: Int,
         last: Int,
         byChapter: Boolean,
+        drillDown: Boolean = false,
         go: (Int) -> Unit,
     ): AppCompatDialog {
         val at = current(entries, here, firstOfTies = byChapter)
@@ -85,14 +86,59 @@ internal object ContentsList {
             WindowInsetsCompat.CONSUMED
         }
 
-        bar.setNavigationOnClickListener { dialog.dismiss() }
-        list.adapter = Rows(dialog.context, entries, at, last, byChapter)
-        list.setOnItemClickListener { _, _, position, _ ->
-            dialog.dismiss()
-            go(position)
+        // A PDF outline with levels opens one level at a time: the chevron beside an
+        // entry opens the level under it, the title bar names that entry, and Back
+        // (the arrow or the phone's) climbs back out. Tapping the entry itself still
+        // goes to its page, so a chapter heading is never a dead end. A list with no
+        // levels, a book's and a Word document's, stays the flat list it was.
+        val levels = drillDown && PdfFeatures.outlineHasLevels(entries)
+        val stack = mutableListOf(-1)
+        fun visible(): List<Int> =
+            if (levels) PdfFeatures.outlineChildren(entries, stack.last())
+            else entries.indices.toList()
+        fun render() {
+            val shown = visible()
+            // The entry the reader is in, or the ancestor of it on this level
+            val marked = if (at in shown) at else shown.firstOrNull {
+                at >= 0 && PdfFeatures.outlineContains(entries, it, at)
+            } ?: -1
+            bar.title = if (stack.last() < 0) {
+                dialog.context.getString(R.string.contents)
+            } else {
+                entries[stack.last()].title
+            }
+            list.adapter = Rows(
+                dialog.context, entries, shown, marked, last, byChapter,
+                flat = !levels,
+                drill = if (levels) { entry ->
+                    stack += entry
+                    render()
+                } else null,
+            )
+            val markedAt = shown.indexOf(marked)
+            if (markedAt >= 0) {
+                list.post { list.setSelectionFromTop(markedAt, list.height / 3) }
+            }
         }
+        fun back(): Boolean {
+            if (stack.size <= 1) return false
+            stack.removeAt(stack.lastIndex)
+            render()
+            return true
+        }
+        bar.setNavigationOnClickListener { if (!back()) dialog.dismiss() }
+        dialog.setOnKeyListener { _, key, event ->
+            key == android.view.KeyEvent.KEYCODE_BACK &&
+                event.action == android.view.KeyEvent.ACTION_UP && back()
+        }
+        list.setOnItemClickListener { _, _, position, _ ->
+            val entry = visible().getOrNull(position) ?: return@setOnItemClickListener
+            dialog.dismiss()
+            go(entry)
+        }
+        render()
         dialog.show()
-        if (at >= 0) {
+        if (at >= 0 && !levels) {
             // A third of the way down, so the entries before it show as well. After layout,
             // which is when the list has a height to take a third of.
             list.post { list.setSelectionFromTop(at, list.height / 3) }
@@ -126,9 +172,14 @@ internal object ContentsList {
     private class Rows(
         private val context: Context,
         private val entries: List<ContentsEntry>,
+        /** The entries on show, by index in [entries]: all of them flat, or one level. */
+        private val shown: List<Int>,
+        /** The entry on show the reader is in, by index in [entries], or -1. */
         private val here: Int,
         private val last: Int,
         private val byChapter: Boolean,
+        private val flat: Boolean,
+        private val drill: ((Int) -> Unit)?,
     ) : BaseAdapter() {
 
         private val density = context.resources.displayMetrics.density
@@ -136,22 +187,26 @@ internal object ContentsList {
         private val plain = color(context, com.google.android.material.R.attr.colorOnSurface)
         private val quiet = color(context, com.google.android.material.R.attr.colorOnSurfaceVariant)
 
-        override fun getCount() = entries.size
+        override fun getCount() = shown.size
 
-        override fun getItem(position: Int) = entries[position]
+        override fun getItem(position: Int) = entries[shown[position]]
 
-        override fun getItemId(position: Int) = position.toLong()
+        override fun getItemId(position: Int) = shown[position].toLong()
 
         override fun areAllItemsEnabled() = false
 
-        override fun isEnabled(position: Int) = goesSomewhere(entries[position])
+        override fun isEnabled(position: Int) = goesSomewhere(entries[shown[position]])
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val row = convertView ?: LayoutInflater.from(context).inflate(R.layout.row_contents, parent, false)
-            val e = entries[position]
+            val entry = shown[position]
+            val e = entries[entry]
             val title = row.findViewById<TextView>(R.id.contents_title)
             val page = row.findViewById<TextView>(R.id.contents_page)
-            val start = ((EDGE_DP + STEP_DP * e.depth.coerceAtMost(DEEPEST_SHOWN)) * density).toInt()
+            val chevron = row.findViewById<TextView>(R.id.contents_drill)
+            // One level at a time needs no indent: the level is the screen
+            val depth = if (flat) e.depth.coerceAtMost(DEEPEST_SHOWN) else 0
+            val start = ((EDGE_DP + STEP_DP * depth) * density).toInt()
             row.setPaddingRelative(start, row.paddingTop, row.paddingEnd, row.paddingBottom)
 
             title.text = e.title
@@ -167,8 +222,8 @@ internal object ContentsList {
                 else -> View.TEXT_DIRECTION_FIRST_STRONG
             }
             title.textLocale = if (e.lang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(e.lang)
-            val isHere = position == here
-            title.setTypeface(null, if (isHere) Typeface.BOLD else Typeface.NORMAL)
+            val isHere = entry == here
+            title.typeface = if (isHere) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             title.setTextColor(if (isHere) accent else if (goesSomewhere(e)) plain else quiet)
             ViewCompat.setStateDescription(row, if (isHere) context.getString(R.string.contents_here) else null)
 
@@ -179,6 +234,15 @@ internal object ContentsList {
                 page.visibility = View.VISIBLE
             } else {
                 page.visibility = View.GONE
+            }
+            if (drill != null && PdfFeatures.outlineHasChildren(entries, entry)) {
+                chevron.visibility = View.VISIBLE
+                chevron.contentDescription =
+                    context.getString(R.string.contents_open_level, e.title)
+                chevron.setOnClickListener { drill(entry) }
+            } else {
+                chevron.visibility = View.GONE
+                chevron.setOnClickListener(null)
             }
             return row
         }

@@ -178,6 +178,52 @@ class ViewerActivityTest {
         assertThat(url).contains("ext=pdf")
     }
 
+    /** One page, rotation, zoom and properties are a PDF's, kept and restored. */
+    @Test
+    fun aPdfOffersItsOwnActionsAndRestoresModeAndRotation() {
+        Settings.setPdfOnePage(context, true)
+        Settings.setPdfRotation(context, 90)
+        try {
+            val viewer = open("six-pages.pdf")
+            assertThat(viewer.loadedUrl()).contains("&pdfmode=one")
+            assertThat(viewer.loadedUrl()).contains("&pdfrot=90")
+            val menu = viewer.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+            for (id in listOf(
+                R.id.action_pdf_one_page, R.id.action_pdf_rotate_cw,
+                R.id.action_pdf_rotate_ccw, R.id.action_pdf_zoom, R.id.action_pdf_properties
+            )) {
+                assertThat(menu.findItem(id).isVisible).isTrue()
+            }
+            assertThat(menu.findItem(R.id.action_pdf_one_page).isChecked).isTrue()
+            assertThat(menu.findItem(R.id.action_pdf_zoom).title.toString())
+                .isEqualTo(context.getString(R.string.pdf_zoom_at, 100))
+
+            // The page reports its zoom and a selection; the bar and readout follow
+            viewer.pageSays("zoom 150")
+            assertThat(menu.findItem(R.id.action_pdf_zoom).title.toString())
+                .isEqualTo(context.getString(R.string.pdf_zoom_at, 150))
+            viewer.pageSays("sel 0\nselected words")
+            val bar = viewer.get().findViewById<android.view.View>(R.id.selectionBar)
+            assertThat(bar.visibility).isEqualTo(android.view.View.VISIBLE)
+            viewer.pageSays("sel 0\n")
+            assertThat(bar.visibility).isEqualTo(android.view.View.GONE)
+
+            // Turning clockwise from 90 is kept for the next document
+            menu.performIdentifierAction(R.id.action_pdf_rotate_cw, 0)
+            assertThat(Settings.pdfRotation(context)).isEqualTo(180)
+            menu.performIdentifierAction(R.id.action_pdf_one_page, 0)
+            assertThat(Settings.pdfOnePage(context)).isFalse()
+        } finally {
+            Settings.setPdfOnePage(context, false)
+            Settings.setPdfRotation(context, 0)
+        }
+        // And none of it is offered for another format
+        val text = open("plain.txt")
+        val textMenu = text.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+        assertThat(textMenu.findItem(R.id.action_pdf_one_page).isVisible).isFalse()
+        assertThat(textMenu.findItem(R.id.action_pdf_zoom).isVisible).isFalse()
+    }
+
     @Test
     fun eachWebFormatGetsItsOwnPage() {
         mapOf(

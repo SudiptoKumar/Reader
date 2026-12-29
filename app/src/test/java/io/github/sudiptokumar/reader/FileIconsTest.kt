@@ -13,17 +13,17 @@ class FileIconsTest {
     @Test
     fun mainTypesMapToTheirPackIcons() {
         val cases = mapOf(
-            "book.pdf" to "pdf",
-            "report.docx" to "word",
-            "report.doc" to "word",
-            "budget.xlsx" to "table",
-            "budget.xls" to "table",
-            "data.csv" to "table",
-            "slides.pptx" to "powerpoint",
-            "slides.ppt" to "powerpoint",
-            "notes.md" to "markdown",
-            "page.html" to "html",
-            "notes.txt" to "document",
+            "book.pdf" to "fmt-pdf",
+            "report.docx" to "fmt-word",
+            "report.doc" to "fmt-word",
+            "budget.xlsx" to "fmt-xlsx",
+            "budget.xls" to "fmt-xls",
+            "data.csv" to "fmt-csv",
+            "slides.pptx" to "fmt-pptx",
+            "slides.ppt" to "fmt-ppt",
+            "notes.md" to "fmt-md",
+            "page.html" to "fmt-html",
+            "notes.txt" to "fmt-txt",
             "app.py" to "python",
             "app.js" to "javascript",
             "app.ts" to "typescript",
@@ -36,17 +36,17 @@ class FileIconsTest {
             "photo.jpg" to "image",
             "clip.mp4" to "video",
             "song.mp3" to "audio",
-            "book.epub" to "epub",
-            "pack.zip" to "zip",
+            "book.epub" to "fmt-epub",
+            "pack.zip" to "fmt-zip",
             "model.stl" to "3d",
             "plan.dxf" to "drawio",
-            "README.md" to "readme",
+            "README.md" to "fmt-md",
             "LICENSE" to "license",
             "thing.zzzqq" to "document",
         )
         for ((name, icon) in cases) {
             assertThat(FileIcons.iconNameFor(name, null)).isEqualTo(icon)
-            assertThat(icon).isIn(ICON_PACK_NAMES)
+            if (!icon.startsWith("fmt-")) assertThat(icon).isIn(ICON_PACK_NAMES)
         }
     }
 
@@ -72,10 +72,24 @@ class FileIconsTest {
 
     @Test
     fun mimeIsTheFallbackWhenTheNameSaysNothing() {
-        assertThat(FileIcons.iconNameFor("attachment", "application/pdf")).isEqualTo("pdf")
-        assertThat(FileIcons.iconNameFor("attachment", "text/markdown")).isEqualTo("markdown")
+        assertThat(FileIcons.iconNameFor("attachment", "application/pdf")).isEqualTo("fmt-pdf")
+        assertThat(FileIcons.iconNameFor("attachment", "text/markdown")).isEqualTo("fmt-md")
         assertThat(FileIcons.iconNameFor("attachment", "image/png")).isEqualTo("image")
         assertThat(FileIcons.iconNameFor("attachment", null)).isEqualTo("document")
+    }
+
+    @Test
+    fun referenceFormatIconsExistAndRender() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val names = context.assets.list("format-icons")!!.toSet()
+        for (icon in listOf("pdf", "word", "pptx", "md", "xlsx", "txt", "html", "csv", "epub",
+            "odt", "ods", "odp", "rtf", "zip")) {
+            assertThat(names).contains("$icon.svg")
+        }
+        for (name in listOf("a.pdf", "a.docx", "a.pptx", "a.md", "a.xlsx", "a.txt",
+            "a.html", "a.csv", "a.epub", "a.odt", "a.ods", "a.odp", "a.rtf", "a.zip")) {
+            assertThat(FileIcons.iconFor(context, name, null)).isNotNull()
+        }
     }
 
     @Test

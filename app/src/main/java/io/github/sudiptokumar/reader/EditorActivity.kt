@@ -35,6 +35,10 @@ class EditorActivity : ComponentActivity() {
 
     private lateinit var editor: EditText
     private lateinit var status: TextView
+    private lateinit var gutter: TextView
+    private var wrapOn = true
+    private var fontIndex = 0
+    private var loadedHash = 0
     private var uri: Uri? = null
     private var name: String = "file.txt"
     private var ext: String = "txt"
@@ -73,6 +77,11 @@ class EditorActivity : ComponentActivity() {
             "Undo" to { undo() },
             "Redo" to { redo() },
             "Find" to { findReplace() },
+            "Lines" to { toggleLines() },
+            "Wrap" to { toggleWrap() },
+            "Font" to { cycleFont() },
+            "AMOLED" to { toggleAmoled() },
+            "PDF" to { exportPdf() },
         )))
         if (ext in setOf("md", "markdown", "mdx", "txt")) {
             root.addView(bar(listOf(
@@ -119,12 +128,22 @@ class EditorActivity : ComponentActivity() {
             minHeight = 600
         }
         editor.isEnabled = false
+        gutter = TextView(this).apply {
+            typeface = Typeface.MONOSPACE; textSize = 14f
+            setPadding(16, 16, 8, 16); visibility = android.view.View.GONE
+        }
+        val editRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(gutter)
+            addView(editor, LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
         root.addView(ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
             )
             isFillViewport = true
-            addView(editor)
+            addView(editRow)
         })
         setContentView(root)
         onBackPressedDispatcher.addCallback(
@@ -134,6 +153,10 @@ class EditorActivity : ComponentActivity() {
             }
         )
         load()
+        if (getSharedPreferences("editor", MODE_PRIVATE).getBoolean("amoled", false)) {
+            editor.setBackgroundColor(Color.BLACK); gutter.setBackgroundColor(Color.BLACK)
+            editor.setTextColor(Color.WHITE)
+        }
         savedInstanceState?.getString("editor_text")?.let { restored ->
             editor.post {
                 if (loaded && !tooLarge) {
@@ -163,6 +186,9 @@ class EditorActivity : ComponentActivity() {
                     lastSnapshot = now
                 }
                 colourise()
+                updateGutter()
+                saveDraft(now)
+                continueList(now)
             }
         })
     }
@@ -186,7 +212,12 @@ class EditorActivity : ComponentActivity() {
     }
 
     private fun load() {
-        val target = uri ?: return
+        val target = uri ?: run {
+            loaded = true; cleanUtf8 = false
+            editor.isEnabled = true
+            status.text = "$name  •  new file, Save copy to keep"
+            return
+        }
         status.text = "$name  •  loading"
         Thread {
             val bytes = runCatching {
@@ -226,7 +257,9 @@ class EditorActivity : ComponentActivity() {
                 applyingHistory = false
                 editor.isEnabled = true
                 lastSnapshot = text
+                loadedHash = text.hashCode()
                 dirty = false
+                offerDraft(text)
                 status.text = if (cleanUtf8) name else
                     "$name  •  not UTF-8, Save copy only"
                 colourise()
@@ -258,6 +291,11 @@ class EditorActivity : ComponentActivity() {
             runOnUiThread {
                 if (ok) {
                     dirty = false
+                    if (!copy) {
+                        loadedHash = text.hashCode(); lastSnapshot = text
+                        getSharedPreferences("editor", MODE_PRIVATE).edit()
+                            .remove(draftKey()).apply()
+                    }
                     status.text = name
                     Toast.makeText(
                         this, if (copy) "Copy saved" else "Saved", Toast.LENGTH_SHORT
@@ -326,11 +364,32 @@ class EditorActivity : ComponentActivity() {
     private fun findReplace() {
         val find = EditText(this).apply { hint = "Find" }
         val replace = EditText(this).apply { hint = "Replace with" }
+        val matchCase = android.widget.CheckBox(this).apply { text = "Match case" }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 16, 48, 0)
             addView(find)
             addView(replace)
+            addView(matchCase)
+            addView(Button(this@EditorActivity).apply {
+                text = "Replace one"
+                setOnClickListener {
+                    val from = find.text.toString()
+                    if (from.isEmpty()) return@setOnClickListener
+                    val whole = editor.text.toString()
+                    var at = whole.indexOf(from, editor.selectionStart.coerceAtLeast(0),
+                        ignoreCase = !matchCase.isChecked)
+                    if (at < 0) at = whole.indexOf(from,
+                        ignoreCase = !matchCase.isChecked)
+                    if (at >= 0) {
+                        snapshot()
+                        editor.text.replace(at, at + from.length, replace.text.toString())
+                        editor.setSelection(at + replace.text.length)
+                        dirty = true
+                    } else Toast.makeText(this@EditorActivity, "Not found",
+                        Toast.LENGTH_SHORT).show()
+                }
+            })
         }
         AlertDialog.Builder(this)
             .setTitle("Find and replace")
@@ -340,9 +399,14 @@ class EditorActivity : ComponentActivity() {
                 if (from.isEmpty()) return@setPositiveButton
                 snapshot()
                 val whole = editor.text.toString()
-                val count = whole.split(from).size - 1
+                val count = if (matchCase.isChecked) whole.split(from).size - 1
+                    else Regex(Regex.escape(from), RegexOption.IGNORE_CASE)
+                        .findAll(whole).count()
                 applyingHistory = true
-                editor.setText(whole.replace(from, replace.text.toString()))
+                editor.setText(
+                    if (matchCase.isChecked) whole.replace(from, replace.text.toString())
+                    else Regex(Regex.escape(from), RegexOption.IGNORE_CASE)
+                        .replace(whole) { replace.text.toString() })
                 applyingHistory = false
                 dirty = true
                 Toast.makeText(this, "Replaced $count", Toast.LENGTH_SHORT).show()
@@ -352,8 +416,9 @@ class EditorActivity : ComponentActivity() {
                 val from = find.text.toString()
                 if (from.isEmpty()) return@setNeutralButton
                 val whole = editor.text.toString()
-                var at = whole.indexOf(from, editor.selectionEnd.coerceAtLeast(0))
-                if (at < 0) at = whole.indexOf(from)
+                var at = whole.indexOf(from, editor.selectionEnd.coerceAtLeast(0),
+                    ignoreCase = !matchCase.isChecked)
+                if (at < 0) at = whole.indexOf(from, ignoreCase = !matchCase.isChecked)
                 if (at >= 0) {
                     editor.requestFocus()
                     editor.setSelection(at, at + from.length)
@@ -364,6 +429,153 @@ class EditorActivity : ComponentActivity() {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
+
+
+    private fun updateGutter() {
+        if (!::gutter.isInitialized || gutter.visibility != android.view.View.VISIBLE) return
+        val count = editor.text.count { it == '\n' } + 1
+        gutter.text = (1..count).joinToString("\n")
+    }
+    private fun toggleLines() {
+        gutter.visibility = if (gutter.visibility == android.view.View.VISIBLE)
+            android.view.View.GONE else android.view.View.VISIBLE
+        updateGutter()
+    }
+    private fun toggleWrap() {
+        wrapOn = !wrapOn
+        editor.setHorizontallyScrolling(!wrapOn)
+        Toast.makeText(this, if (wrapOn) "Wrap on" else "Wrap off",
+            Toast.LENGTH_SHORT).show()
+    }
+    private fun cycleFont() {
+        fontIndex = (fontIndex + 1) % 3
+        editor.typeface = when (fontIndex) {
+            1 -> Typeface.SANS_SERIF; 2 -> Typeface.SERIF; else -> Typeface.MONOSPACE
+        }
+        gutter.typeface = editor.typeface
+    }
+    private fun toggleAmoled() {
+        val prefs = getSharedPreferences("editor", MODE_PRIVATE)
+        val on = !prefs.getBoolean("amoled", false)
+        prefs.edit().putBoolean("amoled", on).apply()
+        val bg = if (on) Color.BLACK else Color.TRANSPARENT
+        editor.setBackgroundColor(bg); gutter.setBackgroundColor(bg)
+        editor.setTextColor(if (on) Color.WHITE else Color.rgb(32,32,32))
+        Toast.makeText(this, if (on) "AMOLED on" else "AMOLED off",
+            Toast.LENGTH_SHORT).show()
+    }
+    private fun draftKey(): String {
+        val raw = (uri?.toString() ?: name).toByteArray(Charsets.UTF_8)
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(raw)
+        return "draft_" + digest.joinToString("") { "%02x".format(it) }.take(32)
+    }
+    private fun saveDraft(text: String) {
+        if (text.length > 200_000) return
+        getSharedPreferences("editor", MODE_PRIVATE).edit()
+            .putString(draftKey(), text).apply()
+    }
+    private fun offerDraft(loadedText: String) {
+        val draft = getSharedPreferences("editor", MODE_PRIVATE)
+            .getString(draftKey(), null) ?: return
+        if (draft == loadedText || draft.isBlank()) return
+        AlertDialog.Builder(this).setTitle("Draft found")
+            .setMessage("Restore unsaved draft?")
+            .setPositiveButton("Restore") { _, _ ->
+                applyingHistory = true; editor.setText(draft); applyingHistory = false
+                dirty = true; status.text = "$name  •  draft restored"; colourise()
+            }
+            .setNegativeButton("Discard") { _, _ ->
+                getSharedPreferences("editor", MODE_PRIVATE).edit()
+                    .remove(draftKey()).apply()
+            }.show()
+    }
+    override fun onResume() {
+        super.onResume()
+        val target = uri ?: return
+        if (!loaded || dirty || loadedHash == 0) return
+        Thread {
+            val text = runCatching {
+                contentResolver.openInputStream(target)?.use {
+                    String(it.readBytes(), Charsets.UTF_8)
+                }
+            }.getOrNull() ?: return@Thread
+            if (text.hashCode() != loadedHash && !dirty) runOnUiThread {
+                if (dirty) return@runOnUiThread
+                AlertDialog.Builder(this).setTitle("File changed")
+                    .setMessage("This file changed outside Reader. Reload it?")
+                    .setPositiveButton("Reload") { _, _ ->
+                        applyingHistory = true; editor.setText(text)
+                        applyingHistory = false; loadedHash = text.hashCode()
+                        lastSnapshot = text; colourise()
+                    }
+                    .setNegativeButton("Keep mine", null).show()
+            }
+        }.start()
+    }
+    private var continuingList = false
+    private fun continueList(now: String) {
+        if (continuingList || !now.endsWith("\n")) return
+        val lines = now.dropLast(1).split("\n")
+        val prev = lines.lastOrNull() ?: return
+        val prefix = when {
+            prev.trimStart().startsWith("- [ ] ") || prev.trimStart().startsWith("- [x] ") ->
+                prev.takeWhile { it == ' ' } + "- [ ] "
+            prev.trimStart().startsWith("- ") -> prev.takeWhile { it == ' ' } + "- "
+            Regex("^\\s*\\d+\\. ").containsMatchIn(prev) -> {
+                val n = Regex("(\\d+)\\.").find(prev)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                prev.takeWhile { it == ' ' } + "${n + 1}. "
+            }
+            else -> return
+        }
+        if (prev.trim() in setOf("-", "- [ ]")) return
+        continuingList = true
+        editor.post {
+            val at = editor.selectionStart.coerceAtLeast(0)
+            editor.text.insert(at, prefix)
+            editor.setSelection(at + prefix.length)
+            continuingList = false
+        }
+    }
+    private fun exportPdf() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+            Toast.makeText(this, "PDF export needs Android 10 or newer",
+                Toast.LENGTH_LONG).show(); return
+        }
+        val text = editor.text.toString()
+        Thread {
+            val ok = runCatching {
+                val doc = android.graphics.pdf.PdfDocument()
+                val paint = android.graphics.Paint().apply { textSize = 12f }
+                val lines = text.lines().flatMap { it.chunked(95).ifEmpty { listOf("") } }
+                lines.chunked(48).forEachIndexed { pageIndex, chunk ->
+                    val page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo
+                        .Builder(595, 842, pageIndex + 1).create())
+                    chunk.forEachIndexed { i, line ->
+                        page.canvas.drawText(line, 40f, 50f + i * 16f, paint)
+                    }
+                    doc.finishPage(page)
+                }
+                val fileName = name.substringBeforeLast('.') + ".pdf"
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                    put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "Download/Reader")
+                }
+                val target = contentResolver.insert(
+                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: error("no target")
+                contentResolver.openOutputStream(target)?.use { doc.writeTo(it) }
+                    ?: error("no stream")
+                doc.close(); true
+            }.getOrDefault(false)
+            runOnUiThread {
+                Toast.makeText(this,
+                    if (ok) "PDF saved to Downloads/Reader" else "PDF export failed",
+                    Toast.LENGTH_LONG).show()
+            }
+        }.start()
+    }
+    fun replaceOneForTest() = Unit
 
     /** Live colours: headings, keywords, strings and comments, capped for size. */
     private fun colourise() {

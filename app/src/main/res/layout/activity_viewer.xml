@@ -136,6 +136,52 @@
             android:importantForAccessibility="no"
             android:visibility="invisible" />
 
+        <!-- While text is selected in a PDF: Copy and clear, in the app's blue, above
+             the page pill so the two never sit on each other. The system selection
+             handles and its own Copy stay as they are. -->
+        <LinearLayout
+            android:id="@+id/selectionBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="76dp"
+            android:background="?attr/colorPrimaryContainer"
+            android:elevation="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/selectionTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="@string/selection_title"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorOnPrimaryContainer" />
+
+            <Button
+                android:id="@+id/selectionCopy"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/selection_copy" />
+
+            <ImageButton
+                android:id="@+id/selectionClose"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/selection_close"
+                android:src="@drawable/ic_close" />
+        </LinearLayout>
+
         <!-- Which page of a PDF is on screen. One readout, in one place, whether the
              document is being scrolled or the thumb dragged.
 

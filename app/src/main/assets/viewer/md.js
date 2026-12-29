@@ -15,6 +15,7 @@ if (!vwWebViewTooOld("Markdown files")) {
       pointPicturesBeside(content);
       markToDos(content);
       vwMdEnhance(content);
+      if (window.vwMdExtras) vwMdExtras(content);
       // Code reads left to right in a document of any language, unless the code
       // itself says otherwise.
       content.querySelectorAll("pre, code").forEach(function (el) {
@@ -157,3 +158,28 @@ function vwMdEnhance(content) {
     if (vwMdContentsSaid && window.vwFind) vwFind.post(vwMdContentsSaid);
   }
 }
+
+/* Emoji shortcodes + mermaid fallback block (clean-room, offline). */
+window.vwMdExtras = function (content) {
+  var emoji = {smile:"😊",heart:"❤️",check:"✅",x:"❌",warning:"⚠️",star:"⭐",
+    fire:"🔥",book:"📖",bulb:"💡",rocket:"🚀",tada:"🎉",thumbsup:"👍",
+    pray:"🙏",eyes:"👀",memo:"📝",link:"🔗",lock:"🔒",key:"🔑"};
+  function walk(node) {
+    if (node.nodeType === 3) {
+      node.textContent = node.textContent.replace(/:([a-z_]+):/g, function (m, k) {
+        return emoji[k] || m;
+      });
+      return;
+    }
+    if (node.nodeType !== 1 || /CODE|PRE/.test(node.tagName)) return;
+    Array.from(node.childNodes).forEach(walk);
+  }
+  content.querySelectorAll("code.language-mermaid").forEach(function (code) {
+    var box = document.createElement("div");
+    box.className = "vw-mermaid";
+    box.style.cssText = "border:1px solid #8884;border-radius:8px;padding:12px;white-space:pre-wrap;font-family:monospace";
+    box.textContent = "Diagram\n" + code.textContent;
+    code.closest("pre").replaceWith(box);
+  });
+  walk(content);
+};

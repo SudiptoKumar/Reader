@@ -355,7 +355,7 @@ class FileKindTest {
         assertThat(FileKind.detect("stl", "application/octet-stream")).isEqualTo(MODEL)
         assertThat(FileKind.detect("", "Model/STL")).isEqualTo(MODEL)
         assertThat(FileKind.detect("", "model/obj")).isEqualTo(UNSUPPORTED)
-        assertThat(FileKind.detect("obj", null)).isEqualTo(UNSUPPORTED)
+        assertThat(FileKind.detect("obj", null)).isEqualTo(TEXT)
         assertThat(FileKind.detect("3mf", null)).isEqualTo(UNSUPPORTED)
     }
 

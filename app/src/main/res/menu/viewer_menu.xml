@@ -36,6 +36,35 @@
         android:title="@string/night_mode"
         android:visible="false"
         app:showAsAction="never" />
+    <!-- A PDF's own: one page at a time (turned by a horizontal drag), quarter turns,
+         zoom presets with the current percentage in the title, and document properties.
+         Hidden for every other format, and in the simple view, whose page is pictures. -->
+    <item
+        android:id="@+id/action_pdf_one_page"
+        android:checkable="true"
+        android:title="@string/pdf_one_page"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_rotate_cw"
+        android:title="@string/pdf_rotate_cw"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_rotate_ccw"
+        android:title="@string/pdf_rotate_ccw"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_zoom"
+        android:title="@string/pdf_zoom"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_properties"
+        android:title="@string/pdf_properties"
+        android:visible="false"
+        app:showAsAction="never" />
     <!-- A Markdown file or a web page, shown as the text it is written in, and back. -->
     <item
         android:id="@+id/action_show_as_text"
@@ -158,6 +187,21 @@
     <item
         android:id="@+id/action_export_image"
         android:title="@string/export_slide_image"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_prev_slide"
+        android:title="@string/prev_slide"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_next_slide"
+        android:title="@string/next_slide"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_zoom_percent"
+        android:title="@string/zoom_percent"
         android:visible="false"
         app:showAsAction="never" />
 </menu>

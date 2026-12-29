@@ -59,6 +59,8 @@ open class ViewerActivity : AppCompatActivity() {
             R.id.action_go_to_page, R.id.action_contents, R.id.action_text_size,
             R.id.action_present, R.id.action_export_image, R.id.action_first_page,
             R.id.action_last_page, R.id.action_copy_all,
+            R.id.action_pdf_one_page, R.id.action_pdf_rotate_cw, R.id.action_pdf_rotate_ccw,
+            R.id.action_pdf_zoom, R.id.action_pdf_properties,
         )
 
         const val EXTRA_PATH = "path"
@@ -188,6 +190,19 @@ open class ViewerActivity : AppCompatActivity() {
 
     /** Hands the file on show to another app, for that card's button. */
     private var openElsewhere: (() -> Unit)? = null
+
+    /** A PDF's zoom as last reported by its page, percent of the fitted width. */
+    private var pdfZoomPercent = 100
+    private var pdfZoomItem: android.view.MenuItem? = null
+
+    /** The text selected in a PDF, for the selection copy bar. */
+    private var selectionText = ""
+    private var selectionTruncated = false
+
+    /** The PDF on show, for its properties dialog: name, and size once known. */
+    private var pdfName = ""
+    private var pdfSizeBytes = -1L
+    private var propertiesAsked = false
 
     /** The simple view's renderer and the pages it serves, while a PDF is shown there. */
     @Volatile
@@ -536,6 +551,7 @@ open class ViewerActivity : AppCompatActivity() {
             isVisible = kind.sizesText && webView != null && !underFloorCard
         }
         photos.setUpRotate(toolbar)
+        setUpPdfActions(toolbar, kind, uri, name)
         setUpPrint(toolbar, kind, uri, name)
         setUpUnionActions(toolbar, kind, uri, name, ext)
         pointActionsAt(toolbar, uri, name, ext, mime)
@@ -618,6 +634,211 @@ open class ViewerActivity : AppCompatActivity() {
 
 
     /**
+     * A PDF's own actions: one page at a time, quarter turns, zoom presets and
+     * document properties. The mode and rotation are kept in [Settings] and go on the
+     * URL at load, so a document reopens as it was left; a tap before the channel
+     * exists is replayed when it opens, as night mode's is. The simple view's page is
+     * pictures with no text or metadata, so none of this is offered there.
+     */
+    private fun setUpPdfActions(toolbar: MaterialToolbar, kind: FileKind, uri: Uri, name: String) {
+        readout.contentsDrillDown = kind == FileKind.PDF
+        val ids = listOf(
+            R.id.action_pdf_one_page, R.id.action_pdf_rotate_cw, R.id.action_pdf_rotate_ccw,
+            R.id.action_pdf_zoom, R.id.action_pdf_properties,
+        )
+        if (kind != FileKind.PDF || webView == null || underFloorCard) {
+            ids.forEach { toolbar.menu.findItem(it)?.isVisible = false }
+            hideSelectionBar()
+            return
+        }
+        pdfName = name
+        toolbar.menu.findItem(R.id.action_pdf_one_page).apply {
+            isVisible = true
+            isChecked = Settings.pdfOnePage(this@ViewerActivity)
+            setOnMenuItemClickListener {
+                val on = !it.isChecked
+                it.isChecked = on
+                Settings.setPdfOnePage(this@ViewerActivity, on)
+                loadedPdfOnePage = on
+                channel.tell(PortCommand.pdfOnePage(on))
+                true
+            }
+        }
+        for ((id, clockwise) in listOf(
+            R.id.action_pdf_rotate_cw to true, R.id.action_pdf_rotate_ccw to false
+        )) {
+            toolbar.menu.findItem(id).apply {
+                isVisible = true
+                setOnMenuItemClickListener {
+                    val turned = PdfFeatures.turned(Settings.pdfRotation(this@ViewerActivity), clockwise)
+                    Settings.setPdfRotation(this@ViewerActivity, turned)
+                    loadedPdfRotation = turned
+                    channel.tell(PortCommand.pdfRotation(turned))
+                    true
+                }
+            }
+        }
+        pdfZoomItem = toolbar.menu.findItem(R.id.action_pdf_zoom).apply {
+            isVisible = true
+            title = getString(R.string.pdf_zoom_at, pdfZoomPercent)
+            setOnMenuItemClickListener { askForPdfZoom(); true }
+        }
+        toolbar.menu.findItem(R.id.action_pdf_properties).apply {
+            isVisible = true
+            setOnMenuItemClickListener {
+                propertiesAsked = true
+                if (pdfSizeBytes < 0) {
+                    offMain({ total: Long -> pdfSizeBytes = total }) { app ->
+                        documentLength(app, uri)
+                    }
+                }
+                channel.tell(PortCommand.pdfProperties())
+                true
+            }
+        }
+        setUpSelectionBar()
+    }
+
+    /** Zoom presets, the current percentage marked, and a custom percentage. */
+    private fun askForPdfZoom() {
+        val presets = PdfFeatures.ZOOM_PRESETS
+        val labels = presets.map { getString(R.string.scroll_position, it) } +
+            getString(R.string.pdf_zoom_custom)
+        val checked = presets.indexOfFirst { it == pdfZoomPercent }
+        DialogBuilder(nightChrome.dialogs)
+            .setTitle(getString(R.string.pdf_zoom_at, pdfZoomPercent))
+            .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which ->
+                dialog.dismiss()
+                if (which < presets.size) {
+                    channel.tell(PortCommand.pdfZoom(presets[which]))
+                } else {
+                    askForCustomPdfZoom()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun askForCustomPdfZoom() {
+        val themed = nightChrome.dialogs
+        val entry = android.widget.EditText(themed).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
+            hint = getString(R.string.pdf_zoom)
+            minHeight = (48 * resources.displayMetrics.density).toInt()
+            setText(pdfZoomPercent.toString())
+            setSelection(text.length)
+            requestFocus()
+        }
+        val inset = resources.getDimensionPixelSize(R.dimen.field_box_inset)
+        val dialog = DialogBuilder(themed)
+            .setTitle(R.string.pdf_zoom_custom)
+            .setMessage(
+                getString(R.string.pdf_zoom_range, PdfFeatures.ZOOM_LEAST, PdfFeatures.ZOOM_MOST)
+            )
+            .setView(fieldHolder(themed, entry))
+            .setBackgroundInsetTop(inset)
+            .setBackgroundInsetBottom(inset)
+            .setPositiveButton(R.string.go, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.window?.setSoftInputMode(
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+        )
+        dialog.show()
+        val go = {
+            val percent = PdfFeatures.typedZoom(entry.text.toString())
+            if (percent == null) {
+                entry.error = getString(
+                    R.string.pdf_zoom_out_of_range, PdfFeatures.ZOOM_LEAST, PdfFeatures.ZOOM_MOST
+                )
+            } else {
+                channel.tell(PortCommand.pdfZoom(percent))
+                dialog.dismiss()
+            }
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { go() }
+        entry.setOnEditorActionListener { _, _, _ -> go(); true }
+    }
+
+    /** The properties the page sent, with the file's name, size and page count. */
+    private fun showPdfProperties(fields: List<Pair<String, String>>) {
+        val byKey = fields.toMap()
+        val rows = ArrayList<Pair<String, String>>()
+        if (pdfName.isNotEmpty()) rows += getString(R.string.pdf_property_file) to pdfName
+        if (pdfSizeBytes > 0) {
+            rows += getString(R.string.pdf_property_size) to PdfFeatures.sizeWords(pdfSizeBytes)
+        }
+        val pages = if (readout.pageTotal > 0) readout.pageTotal
+            else byKey["Pages"]?.toIntOrNull() ?: 0
+        if (pages > 0) {
+            rows += getString(R.string.pdf_property_pages) to pages.toString()
+        }
+        val named = listOf(
+            "Title" to R.string.pdf_property_title,
+            "Author" to R.string.pdf_property_author,
+            "Subject" to R.string.pdf_property_subject,
+            "Keywords" to R.string.pdf_property_keywords,
+            "Creator" to R.string.pdf_property_creator,
+            "Producer" to R.string.pdf_property_producer,
+            "CreationDate" to R.string.pdf_property_created,
+            "ModDate" to R.string.pdf_property_modified,
+            "PDFFormatVersion" to R.string.pdf_property_version,
+        )
+        for ((key, label) in named) {
+            val value = byKey[key]?.takeIf { it.isNotBlank() } ?: continue
+            val shown = if (key.endsWith("Date")) PdfFeatures.pdfDateWords(value) else value
+            rows += getString(label) to shown
+        }
+        val body = if (rows.isEmpty()) {
+            getString(R.string.pdf_properties_none)
+        } else {
+            rows.joinToString("\n\n") { "${it.first}\n${it.second}" }
+        }
+        DialogBuilder(nightChrome.dialogs)
+            .setTitle(R.string.pdf_properties)
+            .setMessage(body)
+            .setPositiveButton(R.string.done, null)
+            .show()
+    }
+
+    private fun setUpSelectionBar() {
+        findViewById<View>(R.id.selectionCopy)?.setOnClickListener {
+            if (selectionText.isEmpty()) return@setOnClickListener
+            val clipboard = getSystemService(ClipboardManager::class.java)
+            val copied = runCatching {
+                clipboard?.setPrimaryClip(ClipData.newPlainText("Reader", selectionText))
+                clipboard != null
+            }.getOrDefault(false)
+            if (copied) {
+                Toast.makeText(
+                    this,
+                    if (selectionTruncated) R.string.selection_truncated else R.string.selection_copied,
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+        findViewById<View>(R.id.selectionClose)?.setOnClickListener {
+            channel.tell(PortCommand.clearSelection())
+            hideSelectionBar()
+        }
+    }
+
+    private fun showSelectionBar() {
+        val bar = findViewById<View>(R.id.selectionBar) ?: return
+        findViewById<TextView>(R.id.selectionTitle)?.text =
+            if (selectionTruncated) getString(R.string.selection_truncated)
+            else getString(R.string.selection_title)
+        bar.visibility = View.VISIBLE
+    }
+
+    private fun hideSelectionBar() {
+        selectionText = ""
+        selectionTruncated = false
+        findViewById<View>(R.id.selectionBar)?.visibility = View.GONE
+    }
+
+    /**
      * The union-app actions Karn asked for: Edit for text kinds (read.me),
      * Present for slides and PDF (Decks and PDF Viewer), First and Last page,
      * Copy all text, Open in browser for HTML, Export slide as image.
@@ -647,7 +868,9 @@ open class ViewerActivity : AppCompatActivity() {
                     requestedOrientation =
                         android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 }
-                webView?.evaluateJavascript("window.vwPresent && vwPresent(0)", null)
+                val start = if (kind == FileKind.PDF)
+                    (readout.pageAt - 1).coerceAtLeast(0) else -1
+                webView?.evaluateJavascript("window.vwPresent && vwPresent($start)", null)
                 watchPresentExit(before)
                 true
             }
@@ -655,7 +878,27 @@ open class ViewerActivity : AppCompatActivity() {
         toolbar.menu.findItem(R.id.action_export_image).apply {
             isVisible = kind == FileKind.PPTX && webView != null &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-            setOnMenuItemClickListener { exportSlideImage(name); true }
+            setOnMenuItemClickListener { exportSlidesDialog(name); true }
+        }
+        toolbar.menu.findItem(R.id.action_prev_slide).apply {
+            isVisible = kind == FileKind.PPTX && webView != null
+            setOnMenuItemClickListener {
+                webView?.evaluateJavascript(
+                    "window.vwGoSlide && vwGoSlide(vwCurrentSlide()-1)", null)
+                true
+            }
+        }
+        toolbar.menu.findItem(R.id.action_next_slide).apply {
+            isVisible = kind == FileKind.PPTX && webView != null
+            setOnMenuItemClickListener {
+                webView?.evaluateJavascript(
+                    "window.vwGoSlide && vwGoSlide(vwCurrentSlide()+1)", null)
+                true
+            }
+        }
+        toolbar.menu.findItem(R.id.action_zoom_percent).apply {
+            isVisible = kind == FileKind.PPTX && webView != null
+            setOnMenuItemClickListener { zoomDialog(); true }
         }
         val paged = kind == FileKind.PDF || kind == FileKind.DOCX || kind == FileKind.PPTX
         toolbar.menu.findItem(R.id.action_first_page).apply {
@@ -741,45 +984,221 @@ open class ViewerActivity : AppCompatActivity() {
         }
     }
 
-    /** Export the slide on screen as a PNG into Downloads/Reader, no permission. */
-    private fun exportSlideImage(name: String) {
+    private var zoomPct = 100
+    private fun zoomDialog() {
+        val options = arrayOf("50%", "75%", "100%", "125%", "150%", "200%", "300%")
+        android.app.AlertDialog.Builder(this).setTitle("Zoom $zoomPct%")
+            .setItems(options) { _, which ->
+                zoomPct = options[which].removeSuffix("%").toInt()
+                webView?.evaluateJavascript("window.vwZoom && vwZoom($zoomPct)", null)
+                Toast.makeText(this, "Zoom $zoomPct%", Toast.LENGTH_SHORT).show()
+            }.show()
+    }
+
+    /** Decks export: format + slide selection, progress with cancel. */
+    private fun exportSlidesDialog(name: String) {
         val view = webView ?: return
-        if (view.width == 0 || view.height == 0) return
-        val bitmap = android.graphics.Bitmap.createBitmap(
-            view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888
-        )
-        view.draw(android.graphics.Canvas(bitmap))
-        val fileName = name.substringBeforeLast('.') + "-slide.png"
-        Thread {
-            val ok = runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val values = android.content.ContentValues().apply {
-                        put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
-                        put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/png")
-                        put(
-                            android.provider.MediaStore.Downloads.RELATIVE_PATH,
-                            "Download/Reader"
-                        )
-                    }
-                    val target = contentResolver.insert(
-                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
-                    ) ?: error("no target")
-                    contentResolver.openOutputStream(target)?.use {
-                        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-                    } ?: error("no stream")
-                } else {
-                    error("needs Android 10")
-                }
-                true
-            }.getOrDefault(false)
-            runOnUiThread {
-                Toast.makeText(
-                    this,
-                    if (ok) "Saved to Downloads/Reader" else "Export failed",
-                    Toast.LENGTH_LONG
-                ).show()
+        view.evaluateJavascript("window.vwSlideCount ? vwSlideCount() : 0") { raw ->
+            val total = raw?.toIntOrNull() ?: 0
+            if (total <= 0) {
+                Toast.makeText(this, "No slides found", Toast.LENGTH_SHORT).show()
+                return@evaluateJavascript
             }
-        }.start()
+            val formats = arrayOf("PNG images", "JPG images", "PDF (selectable text)")
+            android.app.AlertDialog.Builder(this).setTitle("Export slides")
+                .setItems(formats) { _, fmt ->
+                    val scopes = arrayOf("All $total slides", "Current slide", "Choose range")
+                    android.app.AlertDialog.Builder(this).setTitle(formats[fmt])
+                        .setItems(scopes) { _, scope ->
+                            when (scope) {
+                                0 -> runExport(name, fmt, (0 until total).toList())
+                                1 -> view.evaluateJavascript(
+                                    "window.vwCurrentSlide ? vwCurrentSlide() : 0"
+                                ) { cur ->
+                                    runExport(name, fmt, listOf(cur?.toIntOrNull() ?: 0))
+                                }
+                                else -> {
+                                    val input = android.widget.EditText(this).apply {
+                                        hint = "Example 1-3,5"
+                                        setText("1-$total")
+                                    }
+                                    android.app.AlertDialog.Builder(this)
+                                        .setTitle("Slides").setView(input)
+                                        .setPositiveButton("Export") { _, _ ->
+                                            val picked = parseSlideRange(
+                                                input.text.toString(), total)
+                                            if (picked.isEmpty()) Toast.makeText(
+                                                this, "No slides selected",
+                                                Toast.LENGTH_SHORT).show()
+                                            else runExport(name, fmt, picked)
+                                        }
+                                        .setNegativeButton("Cancel", null).show()
+                                }
+                            }
+                        }.show()
+                }.show()
+        }
+    }
+
+    internal fun parseSlideRange(spec: String, total: Int): List<Int> {
+        val out = sortedSetOf<Int>()
+        for (part in spec.split(',')) {
+            val bits = part.trim().split('-')
+            val a = bits.getOrNull(0)?.trim()?.toIntOrNull() ?: continue
+            val b = bits.getOrNull(1)?.trim()?.toIntOrNull() ?: a
+            val lo = minOf(a, b).coerceIn(1, total); val hi = maxOf(a, b).coerceIn(1, total)
+            for (n in lo..hi) out.add(n - 1)
+        }
+        return out.toList()
+    }
+
+    private fun runExport(name: String, fmt: Int, slides: List<Int>) {
+        val view = webView ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, "Export needs Android 10 or newer",
+                Toast.LENGTH_LONG).show(); return
+        }
+        var cancelled = false
+        val bar = android.widget.ProgressBar(
+            this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = slides.size; progress = 0
+        }
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("Exporting slides").setView(bar)
+            .setNegativeButton("Cancel") { _, _ -> cancelled = true }
+            .setCancelable(false).show()
+        val pdf = if (fmt == 2) android.graphics.pdf.PdfDocument() else null
+        val base = name.substringBeforeLast('.')
+        var done = 0
+        fun finish(ok: Boolean, message: String) {
+            view.evaluateJavascript("window.vwExportDone && vwExportDone()", null)
+            dialog.dismiss()
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        }
+        fun step(index: Int) {
+            if (cancelled) { pdf?.close(); finish(false, "Export cancelled"); return }
+            if (index >= slides.size) {
+                if (pdf != null) {
+                    Thread {
+                        val ok = runCatching {
+                            saveDownload("$base.pdf", "application/pdf") { out ->
+                                pdf.writeTo(out)
+                            }
+                        }.getOrDefault(false)
+                        pdf.close()
+                        runOnUiThread {
+                            finish(ok, if (ok) "Saved to Downloads/Reader"
+                                else "Export failed")
+                        }
+                    }.start()
+                } else finish(done > 0, if (done > 0) "Saved $done file(s) to Downloads/Reader" else "Export failed")
+                return
+            }
+            val slide = slides[index]
+            view.evaluateJavascript("window.vwExportShow && vwExportShow($slide)") {
+                view.postDelayed({
+                    if (cancelled) { step(index); return@postDelayed }
+                    val full = android.graphics.Bitmap.createBitmap(
+                        view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    view.draw(android.graphics.Canvas(full))
+                    view.evaluateJavascript(
+                        "(window.vwSlideRect ? vwSlideRect($slide) : '') + '|' +" +
+                            "(window.vwSlideText ? vwSlideText($slide) : '[]')"
+                    ) { combined ->
+                        val parts = (combined ?: "").trim('"').split("|", limit = 2)
+                        val rawText = parts.getOrNull(1)?.let { "\"$it\"" }
+                        val rect = parts.getOrNull(0)?.split(",")
+                            ?.mapNotNull { it.toDoubleOrNull() }
+                        val bitmap = if (rect != null && rect.size == 6 && rect[4] > 0) {
+                            val sx = view.width / rect[4]; val sy = view.height / rect[5]
+                            val x = (rect[0] * sx).toInt().coerceIn(0, view.width - 1)
+                            val y = (rect[1] * sy).toInt().coerceIn(0, view.height - 1)
+                            val w = (rect[2] * sx).toInt().coerceIn(1, view.width - x)
+                            val h = (rect[3] * sy).toInt().coerceIn(1, view.height - y)
+                            android.graphics.Bitmap.createBitmap(full, x, y, w, h)
+                        } else full
+                        Thread {
+                            val ok = runCatching {
+                                when (fmt) {
+                                    0 -> saveDownload(
+                                        "$base-slide-${slide + 1}.png", "image/png"
+                                    ) { out ->
+                                        bitmap.compress(
+                                            android.graphics.Bitmap.CompressFormat.PNG,
+                                            100, out)
+                                    }
+                                    1 -> saveDownload(
+                                        "$base-slide-${slide + 1}.jpg", "image/jpeg"
+                                    ) { out ->
+                                        bitmap.compress(
+                                            android.graphics.Bitmap.CompressFormat.JPEG,
+                                            92, out)
+                                    }
+                                    else -> {
+                                        val page = pdf!!.startPage(
+                                            android.graphics.pdf.PdfDocument.PageInfo
+                                                .Builder(bitmap.width, bitmap.height,
+                                                    slide + 1).create())
+                                        page.canvas.drawBitmap(bitmap, 0f, 0f, null)
+                                        drawSelectableText(page.canvas, bitmap, rawText)
+                                        pdf.finishPage(page)
+                                        true
+                                    }
+                                }
+                            }.getOrDefault(false)
+                            runOnUiThread {
+                                if (ok) done++
+                                bar.progress = index + 1
+                                dialog.setTitle(
+                                    "Exporting slide ${index + 1} of ${slides.size}")
+                                step(index + 1)
+                            }
+                        }.start()
+                    }
+                }, 400)
+            }
+        }
+        step(0)
+    }
+
+    private fun drawSelectableText(
+        canvas: android.graphics.Canvas,
+        bitmap: android.graphics.Bitmap,
+        rawText: String?
+    ) {
+        val json = runCatching {
+            org.json.JSONArray("[$rawText]").getString(0)
+        }.getOrDefault("[]")
+        val lines = runCatching { org.json.JSONArray(json) }.getOrNull() ?: return
+        val paint = android.graphics.Paint().apply {
+            color = android.graphics.Color.argb(1, 0, 0, 0)
+        }
+        for (i in 0 until lines.length()) {
+            val line = lines.optJSONObject(i) ?: continue
+            val text = line.optString("t"); if (text.isBlank()) continue
+            val x = (line.optDouble("x") * bitmap.width).toFloat()
+            val y = (line.optDouble("y") * bitmap.height).toFloat()
+            val h = (line.optDouble("h") * bitmap.height).toFloat()
+            paint.textSize = h.coerceIn(8f, 72f)
+            canvas.drawText(text, x, y + h, paint)
+        }
+    }
+
+    private fun saveDownload(
+        fileName: String,
+        mime: String,
+        write: (java.io.OutputStream) -> Unit
+    ): Boolean {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(android.provider.MediaStore.Downloads.MIME_TYPE, mime)
+            put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "Download/Reader")
+        }
+        val target = contentResolver.insert(
+            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: return false
+        return contentResolver.openOutputStream(target)?.use { write(it); true }
+            ?: false
     }
 
     /** Print, through Android's own print screen. Issue #45. */
@@ -890,6 +1309,7 @@ open class ViewerActivity : AppCompatActivity() {
         for (id in DOCUMENT_ONLY_ACTIONS) menu.findItem(id)?.isVisible = false
         readout.pageAt = 0
         readout.pageTotal = 0
+        hideSelectionBar()
         readout.fader.hideNow()
         fastScroll.turnOff()
     }
@@ -992,6 +1412,10 @@ open class ViewerActivity : AppCompatActivity() {
      */
     private var loadedNight = false
 
+    /** The PDF mode and rotation the page was loaded with, replayed as night mode is. */
+    private var loadedPdfOnePage = false
+    private var loadedPdfRotation = 0
+
     /**
      * Back while a book's page has something for it to do first: the place the reader was at
      * before a link took them to a note. And while a sheet has a cell selected, whose bar Back puts away before it leaves.
@@ -1050,6 +1474,16 @@ open class ViewerActivity : AppCompatActivity() {
             loadedNight = Settings.night(this)
             channel.tell(PortCommand.nightMode(loadedNight))
         }
+        if (kind == FileKind.PDF) {
+            if (Settings.pdfOnePage(this) != loadedPdfOnePage) {
+                loadedPdfOnePage = Settings.pdfOnePage(this)
+                channel.tell(PortCommand.pdfOnePage(loadedPdfOnePage))
+            }
+            if (Settings.pdfRotation(this) != loadedPdfRotation) {
+                loadedPdfRotation = Settings.pdfRotation(this)
+                channel.tell(PortCommand.pdfRotation(loadedPdfRotation))
+            }
+        }
         // And the title bar as it is now, which may not be as the URL had it
         documentChrome?.replay()
     }
@@ -1102,6 +1536,23 @@ open class ViewerActivity : AppCompatActivity() {
             PortMessage.SimpleView -> if (kind == FileKind.PDF && cardOffersSimple) askForSimpleView()
             // Only a PDF shrinks its pages, and zooms its own double tap while they are
             is PortMessage.Shrunk -> if (kind == FileKind.PDF) doubleTapZoom?.leftToPage = said.on
+            // A PDF's zoom readout, and the WebView half of a preset zoom it asked for
+            is PortMessage.Zoom -> if (kind == FileKind.PDF) {
+                pdfZoomPercent = said.percent
+                pdfZoomItem?.title = getString(R.string.pdf_zoom_at, said.percent)
+            }
+            is PortMessage.ZoomBy -> if (kind == FileKind.PDF) {
+                webView?.zoomBy(said.permille / 1000f)
+            }
+            is PortMessage.Selection -> if (kind == FileKind.PDF) {
+                selectionText = said.text
+                selectionTruncated = said.truncated
+                if (said.text.isEmpty()) hideSelectionBar() else showSelectionBar()
+            }
+            is PortMessage.Properties -> if (kind == FileKind.PDF && propertiesAsked) {
+                propertiesAsked = false
+                showPdfProperties(said.fields)
+            }
             PortMessage.Failed -> onDocumentFailed()
             // The outline of a PowerPoint 97-2003 file has the button too. The prose page runs no
             // script of the file's, so only Gander's own code there can have said "outline"
@@ -1416,6 +1867,10 @@ open class ViewerActivity : AppCompatActivity() {
         // leaves a port to send anything down.
         val night = if (kind.turnsOver && Settings.night(this)) 1 else 0
         loadedNight = night == 1
+        // A PDF's mode and rotation go the same way, so it opens one page at a time or
+        // turned as it was left, rather than drawing the column and then changing
+        loadedPdfOnePage = kind == FileKind.PDF && Settings.pdfOnePage(this)
+        loadedPdfRotation = if (kind == FileKind.PDF) Settings.pdfRotation(this) else 0
         // The page a PDF or a Word document was left at, or the place a book or any other
         // document was, goes the same way, for the same two reasons and one more: a document
         // that opened at the top and then jumped would spend its opening drawing a page nobody
@@ -1439,6 +1894,7 @@ open class ViewerActivity : AppCompatActivity() {
         offMain({ (total, key, placeAt, resumeAt): Opening ->
             if (webView !== web) return@offMain
             server.total = total
+            if (kind == FileKind.PDF && total > 0) pdfSizeBytes = total
             readout.positionKey = key
             // The load strategy is decided here, not in the page, so the headers we serve
             // and the loader the page picks cannot disagree
@@ -1455,6 +1911,8 @@ open class ViewerActivity : AppCompatActivity() {
                     "?name=${Uri.encode(name)}&ext=${Uri.encode(ext)}&ranged=$ranged" +
                     (if (total > 0) "&length=$total" else "") +
                     "&night=$night" +
+                    (if (loadedPdfOnePage) "&pdfmode=one" else "") +
+                    (if (loadedPdfRotation != 0) "&pdfrot=$loadedPdfRotation" else "") +
                     (if (resumeAt > 1) "&resume=$resumeAt" else "") +
                     (placeAt?.let { "&at=${it.chapter}.${it.past}" } ?: "") +
                     // The zoom the phone itself asks for, which a book's page keeps its

@@ -153,7 +153,7 @@ enum class FileKind(val page: String) {
             "erl", "hrl", "ex", "exs", "jl", "asm", "s", "ps1", "bat", "cmd", "fish",
             "jsonc", "json5", "geojson", "xsd", "plist", "rss", "atom", "opml", "env",
             "gitignore", "gitattributes", "dockerfile", "makefile", "cmake", "ass", "ssa",
-            "eml", "mbox", "ics", "vcf", "url", "webloc", "reg", "inf", "diff", "patch"
+            "obj", "gltf", "eml", "mbox", "ics", "vcf", "url", "webloc", "reg", "inf", "diff", "patch"
         )
 
         private const val MIME_DOCX =

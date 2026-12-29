@@ -65,6 +65,9 @@ internal class PageReadout(
     /** Markdown headings: entries are heading numbers, not pages. */
     var contentsByHeading = false
 
+    /** A PDF outline opens one level at a time; other lists stay flat. */
+    var contentsDrillDown = false
+
     /** The text zoom the WebView came with, which is the phone's own font size setting. */
     var phoneTextZoom = 100
 
@@ -161,7 +164,8 @@ internal class PageReadout(
         // Dark over a document in night mode, like Go to page
         ContentsList.show(
             nightChrome.dialogs, listedContents, here, last,
-            byChapter = book || contentsByHeading
+            byChapter = book || contentsByHeading,
+            drillDown = contentsDrillDown,
         ) {
             channel.tell(PortCommand.contentsEntry(it))
         }
