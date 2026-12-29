@@ -9,8 +9,8 @@ import org.junit.Test
 /**
  * The vendored viewer libraries, and the three places that describe them.
  *
- * Gander ships every renderer inside the APK and fetches nothing, so the
- * licence notice it displays and the provenance file in the repo are the whole
+ * Reader ships every renderer inside the APK and fetches nothing, so the
+ * licence notice and the provenance file in the repo are the whole
  * of its answer to "what is in this binary". Those two and the fetch script
  * are maintained by hand and have already drifted once, which is what this
  * catches.
@@ -27,7 +27,7 @@ class VendoredLibsTest {
 
         val FETCH_SCRIPT = File(REPO, "scripts/fetch-viewer-libs.sh").readText()
         val VENDORED_MD = File(REPO, "docs/VENDORED.md").readText()
-        val LICENCES_MD = File(REPO, "app/src/main/assets/licences.md").readText()
+        val LICENCES_MD = File(REPO, "docs/licences.md").readText()
 
         /**
          * VENDORED.md's table as each file it lists, relative to the lib
@@ -97,7 +97,7 @@ class VendoredLibsTest {
 
     /**
      * Every shipped library is named in both the provenance file and the
-     * licence notice the app displays. Shipping a library the notice does not
+     * licence notice in the repository. Shipping a library the notice does not
      * mention is the licence problem; naming one that is not there is the
      * smaller half of the same drift.
      *

@@ -6,12 +6,9 @@ vendored (not fetched at runtime) because the app has no network access at all.
 
 `scripts/fetch-viewer-libs.sh` re-downloads every file below from its upstream.
 
-This table is the provenance record. The *shipped* notice is
-`app/src/main/assets/licences.md`, reachable from the app's About dialog, and it
-carries the full licence texts because Apache-2.0 §4(a) and the MIT and BSD
-notice clauses require them to travel with the binary rather than sit in a repo.
-Adding, dropping or upgrading a library here means editing that file in the same
-commit.
+This table is the provenance record. The licence notice is `docs/licences.md`
+in this repository, and it carries the full licence texts. Adding, dropping or
+upgrading a library here means editing that file in the same commit.
 
 | File | Project | Version | License | Upstream |
 | --- | --- | --- | --- | --- |
@@ -84,8 +81,7 @@ not from Artifex's jbig2dec as the name suggests, and `LICENSE_JBIG2` carries
 PDFium's BSD-3-Clause notice followed by the Apache-2.0 text. Mozilla's own
 wrapper notices are the two `LICENSE_PDFJS_*` files. All four are attribution
 licences whose notices have to travel with the binaries, which is why they are
-fetched into `wasm/` beside them and repeated in
-`app/src/main/assets/licences.md`.
+fetched into `wasm/` beside them and repeated in `docs/licences.md`.
 
 ## The Word and Markdown floors
 

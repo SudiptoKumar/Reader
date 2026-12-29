@@ -434,9 +434,9 @@ def test_a_file_without_formulas_never_loads_katex(viewer, page):
     assert page.locator("script[src*=katex], link[href*=katex]").count() == 0
 
 
-@pytest.mark.parametrize("name", ["licences.md", "file_types.md"])
+@pytest.mark.parametrize("name", ["file_types.md"])
 def test_the_pages_gander_ships_in_markdown_have_no_formulas(viewer, page, made, name):
-    """The About dialog opens these in this viewer, so a $ in them must stay a $."""
+    """The About dialog opens this in this viewer, so a $ in it must stay a $."""
     text = (Path(__file__).parents[2] / "app/src/main/assets" / name).read_text()
     viewer("md.html", made(name, text))
     wait_until_done(page)

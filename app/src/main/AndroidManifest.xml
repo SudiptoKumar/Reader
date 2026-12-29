@@ -23,6 +23,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Reader"
@@ -54,14 +55,29 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- The home screen. Exported so the launcher alias below can reach it and so
+             the viewer can open Settings from a file; it carries no intent filter of
+             its own, so hiding the alias hides only the app list entry. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true" />
+
+        <!-- The app list entry, and the only thing the Show app icon setting toggles.
+             The VIEW and SEND filters stay on ViewerActivity, so files still open
+             with Reader while this alias is disabled. -->
+        <activity-alias
+            android:name=".LauncherAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <!-- Each file another app opens gets a card of its own in the recent apps screen, rather
              than opening inside that app's card (#46). The card goes when the file is closed,

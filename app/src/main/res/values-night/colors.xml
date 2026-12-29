@@ -1,36 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Reader colours: Decks framework tokens, dark. -->
+<!-- Reader colours: Decks framework tokens, dark. Deep blue-ink ground, logo blue lead. -->
 <resources>
     <color name="reader_primary">@color/reader_night_primary</color>
     <color name="reader_on_primary">@color/reader_night_on_primary</color>
-    <color name="reader_primary_container">#38281F</color>
-    <color name="reader_on_primary_container">#F0DED2</color>
-    <color name="reader_secondary">#B4B5A8</color>
-    <color name="reader_on_secondary">#22251F</color>
-    <color name="reader_secondary_container">#2B2E27</color>
-    <color name="reader_on_secondary_container">#F1EEE4</color>
-    <color name="reader_tertiary">#777C6C</color>
-    <color name="reader_on_tertiary">#191B17</color>
-    <color name="reader_tertiary_container">#34382F</color>
-    <color name="reader_on_tertiary_container">#F1EEE4</color>
+    <color name="reader_primary_container">#123B73</color>
+    <color name="reader_on_primary_container">#DCEBFA</color>
+    <color name="reader_secondary">#A9BCD0</color>
+    <color name="reader_on_secondary">#10151B</color>
+    <color name="reader_secondary_container">#22344A</color>
+    <color name="reader_on_secondary_container">#EDF3FA</color>
+    <color name="reader_tertiary">#7FB8EF</color>
+    <color name="reader_on_tertiary">#0A1F3D</color>
+    <color name="reader_tertiary_container">#173F6E</color>
+    <color name="reader_on_tertiary_container">#DCEBFA</color>
     <color name="reader_error">#F3A18C</color>
     <color name="reader_on_error">#410E0B</color>
     <color name="reader_error_container">#8C1D18</color>
     <color name="reader_on_error_container">#F9DEDC</color>
-    <color name="reader_surface">#191B17</color>
+    <color name="reader_surface">#10151B</color>
     <color name="reader_on_surface">@color/reader_night_on_surface</color>
-    <color name="reader_surface_variant">#2B2E27</color>
+    <color name="reader_surface_variant">#1C2733</color>
     <color name="reader_on_surface_variant">@color/reader_night_on_surface_variant</color>
-    <color name="reader_surface_container_lowest">#141612</color>
-    <color name="reader_surface_container_low">#1E211C</color>
+    <color name="reader_surface_container_lowest">#0B0F14</color>
+    <color name="reader_surface_container_low">#141C25</color>
     <color name="reader_surface_container">@color/reader_night_surface_container</color>
-    <color name="reader_surface_container_high">#2B2E27</color>
-    <color name="reader_surface_container_highest">#34382F</color>
-    <color name="reader_surface_dim">#191B17</color>
-    <color name="reader_surface_bright">#34382F</color>
-    <color name="reader_outline">#777C6C</color>
-    <color name="reader_outline_variant">#41463B</color>
-    <color name="reader_inverse_surface">#F1EEE4</color>
-    <color name="reader_inverse_on_surface">#272920</color>
-    <color name="reader_inverse_primary">#B95230</color>
+    <color name="reader_surface_container_high">#1F2C3D</color>
+    <color name="reader_surface_container_highest">#28394F</color>
+    <color name="reader_surface_dim">#10151B</color>
+    <color name="reader_surface_bright">#28394F</color>
+    <color name="reader_outline">#7E93A9</color>
+    <color name="reader_outline_variant">#33465C</color>
+    <color name="reader_inverse_surface">#EDF3FA</color>
+    <color name="reader_inverse_on_surface">#17212E</color>
+    <color name="reader_inverse_primary">#185ABD</color>
 </resources>

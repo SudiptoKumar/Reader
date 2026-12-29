@@ -9,7 +9,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Kotlin-native-7F52FF" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/Offline-no%20internet%20permission-E8835A" alt="Offline" />
+  <img src="https://img.shields.io/badge/Offline-no%20internet%20permission-185ABD" alt="Offline" />
   <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT" />
 </p>
 
@@ -19,9 +19,13 @@ Reader opens your files on your phone. Nothing is uploaded. The app has no inter
 
 Layout previews of the app screens. Real phone screenshots replace these after device testing.
 
-| Home | Word | Excel |
+| Home, dark | Home, light | Settings |
 | --- | --- | --- |
-| <img src="screenshots/phone-home.png" width="240" alt="Reader home" /> | <img src="screenshots/phone-word.png" width="240" alt="Word document" /> | <img src="screenshots/phone-excel.png" width="240" alt="Excel spreadsheet" /> |
+| <img src="screenshots/phone-home.png" width="240" alt="Reader home, dark theme" /> | <img src="screenshots/phone-home-light.png" width="240" alt="Reader home, light theme" /> | <img src="screenshots/phone-settings.png" width="240" alt="Reader settings with Show app icon" /> |
+
+| Word | Excel | About |
+| --- | --- | --- |
+| <img src="screenshots/phone-word.png" width="240" alt="Word document" /> | <img src="screenshots/phone-excel.png" width="240" alt="Excel spreadsheet" /> | <img src="screenshots/phone-about.png" width="240" alt="About Reader" /> |
 
 ## Features
 
@@ -31,7 +35,8 @@ Layout previews of the app screens. Real phone screenshots replace these after d
 - Open With from any file manager, plus a built-in file picker
 - Recently opened files and granted folders, kept on the device
 - Find in document, pinch zoom, night mode, resume where you left off
-- Light and dark theme in the Decks design framework
+- Light and dark theme in the Decks design framework, led by the logo blue
+- Optional hidden app icon: turn off Show app icon in Settings and files still open with Reader
 
 ## How it works
 
@@ -69,7 +74,7 @@ Build with JDK 21 and the Android SDK (platform 36):
 
 ## Credits
 
-Reader is based on [Gander](https://github.com/mokshablr/gander) by Arjun Maniyani, used under the MIT licence. The original copyright and licence notices are kept in this repository and inside the app. Bundled viewer libraries keep their own licences, listed in the app under About.
+Reader is based on [Gander](https://github.com/mokshablr/gander) by Arjun Maniyani, used under the MIT licence. The original copyright and licence notices are kept in this repository: see [LICENSE](LICENSE) and [docs/licences.md](docs/licences.md) for the bundled viewer libraries.
 
 ## Author
 

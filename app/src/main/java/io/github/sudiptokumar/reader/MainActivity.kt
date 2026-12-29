@@ -35,6 +35,7 @@ import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
@@ -281,6 +282,13 @@ class MainActivity : AppCompatActivity() {
         adapter.pick(picked)
         bin.restore(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, backCallback)
+        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) showAbout()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) showAbout()
     }
 
     /**
@@ -371,9 +379,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * The app's only About surface. Carries the version, who made it, and the permission list
-     * read back out of Android, plus the way in to the page of every file type Gander opens and
-     * to the licence text the bundled libraries require to travel with the binary.
+     * The app's Settings and About surface, behind the gear. Carries the Show app
+     * icon switch, the version, who made it, and the permission list read back out
+     * of Android, plus the way in to the page of every file type Reader opens.
      */
     private fun showAbout() {
         val view = layoutInflater.inflate(R.layout.dialog_about, null)
@@ -403,6 +411,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val iconSwitch = view.findViewById<MaterialSwitch>(R.id.showAppIconSwitch)
+        iconSwitch.isChecked = Settings.appIconShown(this)
+        iconSwitch.setOnCheckedChangeListener { _, show ->
+            Settings.setShowAppIcon(this, show)
+        }
+
         view.findViewById<View>(R.id.aboutAuthor)
             .setOnClickListener { openUrl(getString(R.string.url_author)) }
         view.findViewById<View>(R.id.aboutSource)
@@ -417,10 +431,6 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<View>(R.id.aboutFileTypes).setOnClickListener {
             dialog.dismiss()
             openBundledPage(FILE_TYPES_ASSET, R.string.file_types_file_name, R.string.file_types_failed)
-        }
-        view.findViewById<View>(R.id.aboutLicences).setOnClickListener {
-            dialog.dismiss()
-            openBundledPage(LICENCES_ASSET, R.string.licences_file_name, R.string.licences_failed)
         }
     }
 
@@ -443,7 +453,7 @@ class MainActivity : AppCompatActivity() {
     }.getOrNull()
 
     /**
-     * Shows a Markdown page that ships in the APK, the licences or the file types, in Gander's own
+     * Shows a Markdown page that ships in the APK, the file types, in Reader's own
      * viewer. The asset is copied into the cache and handed over as a plain path, so the bundled
      * Markdown renderer draws it and there is no second document surface to keep alive.
      *
@@ -1105,9 +1115,9 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val LICENCES_ASSET = "licences.md"
-
+    companion object {
+        /** Set by the viewer menu, so a hidden icon can be turned back on from a file. */
+        const val EXTRA_OPEN_SETTINGS = "io.github.sudiptokumar.reader.OPEN_SETTINGS"
         /** Every extension Gander opens, by kind. FileKindTest holds it to the extension table. */
         const val FILE_TYPES_ASSET = "file_types.md"
 

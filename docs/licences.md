@@ -2,11 +2,8 @@
 
 Reader is free software, based on Gander by Arjun Maniyani (MIT). It also renders your documents with open source
 JavaScript libraries that are bundled into the app rather than fetched, because
-Reader has no network access at all. Their licences ask that the notices travel
-with the software, so they are reproduced in full below and this page ships
-inside the APK.
-
-You are reading this in Reader's own Markdown viewer.
+Reader has no network access at all. Their notices are reproduced in full below and kept with the source
+in this repository.
 
 ## Reader and Gander
 

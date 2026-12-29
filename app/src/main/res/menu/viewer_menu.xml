@@ -114,6 +114,12 @@
         android:visible="false"
         app:showAsAction="never" />
 
+    <!-- The way back to Settings, and to the Show app icon switch, for a copy
+         whose app list entry is hidden: a file still opens here. -->
+    <item
+        android:id="@+id/action_reader_settings"
+        android:title="@string/settings_title"
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_open_folder"
         android:title="@string/show_in_file_manager"

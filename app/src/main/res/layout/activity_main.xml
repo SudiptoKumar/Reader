@@ -42,16 +42,13 @@
                 android:orientation="horizontal"
                 android:visibility="gone">
 
-                <!-- The adaptive icon itself, so this is the same object that was tapped
-                     to get here and there is no second copy of the art to drift. It
-                     carries the device's own icon mask, which is the shape the launcher
-                     drew it in a moment ago, and the debug variant's own icon in a debug
-                     build. -->
+                <!-- Logo 6 at full size: the launcher foreground is zoomed out for
+                     the circle mask, which would leave this mark too small. -->
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:importantForAccessibility="no"
-                    android:src="@mipmap/ic_launcher" />
+                    android:src="@drawable/ic_brand" />
 
                 <!-- Filled white in the drawable and tinted here, because a ?attr colour
                      resolved inside vector XML depends on the inflation path. -->
@@ -88,7 +85,7 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/home_tool_bg"
-                    android:contentDescription="@string/about_reader"
+                    android:contentDescription="@string/settings_title"
                     android:padding="13dp"
                     android:src="@drawable/ic_settings" />
             </LinearLayout>

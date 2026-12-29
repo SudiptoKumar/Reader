@@ -2404,7 +2404,7 @@ class ViewerActivityTest {
         val web = open("six-pages.pdf").webView()!!
         listOf(
             "https://appassets.androidplatform.net/doc/file.pdf",
-            "https://appassets.androidplatform.net/assets/licences.md",
+            "https://appassets.androidplatform.net/assets/file_types.md",
             "https://appassets.androidplatform.net/assets/viewer/app.js",
             "https://appassets.androidplatform.net/assets/viewer/../../doc/file.html",
             "http://appassets.androidplatform.net/assets/viewer/text.html",
@@ -2528,7 +2528,7 @@ class ViewerActivityTest {
     fun theFileProviderReachesOnlyTheFilesTheViewerShares() {
         forgetFileProviderRoots()
         val authority = "${context.packageName}.fileprovider"
-        val page = File(ViewerActivity.shareableDir(context), "Open source licences.md").apply { writeText("x") }
+        val page = File(ViewerActivity.shareableDir(context), "File types.md").apply { writeText("x") }
         assertThat(FileProvider.getUriForFile(context, authority, page)).isNotNull()
         val thumb = File(context.cacheDir, "thumbs/x.png").apply { parentFile!!.mkdirs(); writeText("x") }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
@@ -2546,7 +2546,7 @@ class ViewerActivityTest {
         assertThat(controller.loadedUrl()).contains("viewer/pdf.html")
     }
 
-    /** The path extra, which only the bundled licence viewer uses, from inside Gander. */
+    /** The path extra, which only the bundled file types page uses, from inside Reader. */
     @Test
     fun aPlainPathFromGanderIsOpenedAsAFile() {
         val intent = Intent()

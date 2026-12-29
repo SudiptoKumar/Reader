@@ -1,23 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Reader icon: blue document, folded corner, three white lines. Original drawing. -->
+<!-- Reader logo 6: white page, blue lines, blue gradient tile. Drawn at 65 percent of
+     the concept size so the whole tile sits inside the circle mask safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#1E88E5"
-        android:pathData="M34,18 L62,18 L76,32 L76,90 Q76,94 72,94 L34,94 Q30,94 30,90 L30,22 Q30,18 34,18 Z" />
-    <path
-        android:fillColor="#1565C0"
-        android:pathData="M62,18 L76,32 L62,32 Z" />
+    <path android:pathData="M39.47,27.95 L68.53,27.95 A11.52,11.52 0 0,1 80.05,39.47 L80.05,68.53 A11.52,11.52 0 0,1 68.53,80.05 L39.47,80.05 A11.52,11.52 0 0,1 27.95,68.53 L27.95,39.47 A11.52,11.52 0 0,1 39.47,27.95 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="27.95"
+                android:startY="27.95"
+                android:endX="80.05"
+                android:endY="80.05"
+                android:type="linear">
+                <item android:offset="0" android:color="#185ABD" />
+                <item android:offset="1" android:color="#2E9BE6" />
+            </gradient>
+        </aapt:attr>
+    </path>
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M40,48 L66,48 L66,54 L40,54 Z" />
+        android:pathData="M45.5,34.81 L57.84,34.81 L64.97,41.94 L64.97,70.73 Q64.97,73.06 62.5,73.06 L45.5,73.06 Q43.03,73.06 43.03,70.73 L43.03,37.28 Q43.03,34.81 45.5,34.81 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M40,61 L66,61 L66,67 L40,67 Z" />
+        android:fillColor="#BFE3FB"
+        android:pathData="M57.84,34.81 L57.84,41.94 L64.97,41.94 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M40,74 L58,74 L58,80 L40,80 Z" />
+        android:fillColor="#185ABD"
+        android:pathData="M48.38,48.51 L59.61,48.51 A1.24,1.24 0 0,1 60.85,49.75 A1.24,1.24 0 0,1 59.61,50.98 L48.38,50.98 A1.24,1.24 0 0,1 47.14,49.75 A1.24,1.24 0 0,1 48.38,48.51 Z" />
+    <path
+        android:fillColor="#185ABD"
+        android:pathData="M48.38,54.55 L59.61,54.55 A1.24,1.24 0 0,1 60.85,55.78 A1.24,1.24 0 0,1 59.61,57.02 L48.38,57.02 A1.24,1.24 0 0,1 47.14,55.78 A1.24,1.24 0 0,1 48.38,54.55 Z" />
+    <path
+        android:fillColor="#185ABD"
+        android:pathData="M48.38,60.58 L54.41,60.58 A1.24,1.24 0 0,1 55.64,61.82 A1.24,1.24 0 0,1 54.41,63.05 L48.38,63.05 A1.24,1.24 0 0,1 47.14,61.82 A1.24,1.24 0 0,1 48.38,60.58 Z" />
 </vector>

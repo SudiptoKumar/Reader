@@ -540,6 +540,13 @@ open class ViewerActivity : AppCompatActivity() {
             true
         }
         openElsewhere = { openInAnotherApp(uri, ext, mime) }
+        toolbar.menu.findItem(R.id.action_reader_settings).setOnMenuItemClickListener {
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true)
+            )
+            true
+        }
         toolbar.menu.findItem(R.id.action_save_copy).setOnMenuItemClickListener {
             copySource = uri
             createDocument.type = mime

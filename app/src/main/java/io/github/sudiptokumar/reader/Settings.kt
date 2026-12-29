@@ -1,6 +1,8 @@
 package io.github.sudiptokumar.reader
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.core.content.edit
 
 /**
@@ -24,6 +26,7 @@ object Settings {
     private const val KEY_TEXT_SIZE = "book_text_size"
     private const val KEY_DELETE_FOR_GOOD = "delete_for_good"
     private const val KEY_THEME = "theme_mode"
+    private const val KEY_SHOW_APP_ICON = "show_app_icon"
 
     /**
      * The sizes the text of a book, a text file or a Markdown file can be set to, as a
@@ -98,8 +101,57 @@ object Settings {
             .getOrDefault(SortOrder.NAME_AZ)
     }
 
+    /**
+     * Whether Reader shows in the app list. On unless turned off in Settings.
+     * The stored choice and the alias state are kept in step by [setShowAppIcon];
+     * the alias state alone is the truth Android acts on, so the switch reads
+     * that back through [appIconShown] rather than trusting the preference.
+     */
+    fun showAppIcon(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SHOW_APP_ICON, true)
+
+    fun setShowAppIcon(context: Context, show: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putBoolean(KEY_SHOW_APP_ICON, show) }
+        context.packageManager.setComponentEnabledSetting(
+            launcherAlias(context),
+            launcherState(show),
+            PackageManager.DONT_KILL_APP,
+        )
+    }
+
+    /** What the app list actually shows now, for the switch to open on. */
+    fun appIconShown(context: Context): Boolean =
+        isShown(
+            context.packageManager.getComponentEnabledSetting(launcherAlias(context)),
+        )
+
+    private fun launcherAlias(context: Context): ComponentName =
+        ComponentName(context, LAUNCHER_ALIAS)
+
     fun setSortOrder(context: Context, order: SortOrder) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit { putString(KEY_SORT_ORDER, order.name) }
     }
+
+    /** The manifest alias that carries the LAUNCHER entry, and nothing else. */
+    const val LAUNCHER_ALIAS = "io.github.sudiptokumar.reader.LauncherAlias"
+
+    /** The component state a Show app icon choice asks Android for. */
+    fun launcherState(show: Boolean): Int =
+        if (show) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+
+    /**
+     * Whether a component state leaves the icon in the app list. The default
+     * state is the manifest one, enabled, so a fresh install shows the icon.
+     */
+    fun isShown(state: Int): Boolean =
+        state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED &&
+            state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER &&
+            state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
 }
