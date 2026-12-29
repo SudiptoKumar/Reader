@@ -183,8 +183,10 @@ val permissionAllowlistSuffixes = setOf(
 // The components other apps may start or send to, for the same reason: a dependency can export
 // one without a word, as androidx.profileinstaller did.
 val exportedAllowlist = setOf(
-    // The launcher's icon
+    // The home screen, reached through the launcher alias below
     "io.github.sudiptokumar.reader.MainActivity",
+    // The launcher's icon, and the only entry the Show app icon setting toggles
+    "io.github.sudiptokumar.reader.LauncherAlias",
     // Open with and Share from other apps, which take only a content URI: see INTERNAL_VIEWER
     "io.github.sudiptokumar.reader.ViewerActivity",
     // Only a sender holding android.permission.DUMP, the shell's, can reach it
