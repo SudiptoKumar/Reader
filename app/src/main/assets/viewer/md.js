@@ -93,11 +93,11 @@ function vwMdPrepare(txt) {
     if (!notes[id]) return "[^" + id + "]";
     if (order.indexOf(id) < 0) order.push(id);
     var n = order.indexOf(id) + 1;
-    return '<sup><a href="#vw-fn-' + n + '">' + n + "</a></sup>";
+    return '<sup><a href="#fn-' + n + '">' + n + "</a></sup>";
   });
   if (order.length) {
     txt += "\n\n---\n\n" + order.map(function (id, i) {
-      return '<p id="vw-fn-' + (i + 1) + '"><small>' + (i + 1) + ". " + notes[id] + "</small></p>";
+      return '<p id="fn-' + (i + 1) + '"><small>' + (i + 1) + ". " + notes[id] + "</small></p>";
     }).join("\n");
   }
   return { text: txt, front: front };
