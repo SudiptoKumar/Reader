@@ -19,6 +19,8 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlin.math.max
 
 /**
@@ -271,6 +273,13 @@ internal class ExportSheet(
         ).apply { topMargin = dp(16) })
 
         val scroll = ScrollView(activity).apply { addView(sheet) }
+        // Decks pads its sheet by the safe-area inset at the foot, so
+        // the Export button never sits under the navigation bar
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { _, insets ->
+            val foot = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            sheet.setPadding(dp(18), dp(20), dp(18), dp(18) + foot)
+            insets
+        }
         dialog.setContentView(scroll)
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)

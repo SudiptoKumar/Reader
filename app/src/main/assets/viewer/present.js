@@ -520,10 +520,22 @@
   var zoom = 100;
   window.vwZoomValue = function () { return zoom; };
   function applyZoom(next) {
+    var was = zoom;
     zoom = Math.max(100, Math.min(250, next));
     var r = document.querySelector("#result") || document.body;
-    r.style.transformOrigin = "top center";
+    /* From the top left, not the top centre: scaling about the centre
+       pushes the left half of a zoomed slide to negative x, where no
+       scroll can reach it. The scroll is then moved by the same ratio
+       about the middle of the screen, so the place being read stays
+       put and every part of the slide can be panned to. */
+    r.style.transformOrigin = "0 0";
     r.style.transform = zoom === 100 ? "" : "scale(" + zoom / 100 + ")";
+    if (was !== zoom && was > 0) {
+      var ratio = zoom / was;
+      window.scrollTo(
+        (window.scrollX + window.innerWidth / 2) * ratio - window.innerWidth / 2,
+        (window.scrollY + window.innerHeight / 2) * ratio - window.innerHeight / 2);
+    }
     if (window.vwZoomLabel) window.vwZoomLabel(Math.round(zoom));
     return zoom;
   }
@@ -546,10 +558,18 @@
   /* Everything the native control bar and header read, in one poll. */
   window.vwDeckState = function () {
     var list = slides();
+    /* The label speaks for both zooms: the buttons' transform and a
+       pinch, which the WebView owns and which narrows the visual
+       viewport below the layout width. Decks' label went stale after
+       a pinch; this one does not. zoom stays the buttons' own value,
+       which is what Present and Export restore. */
+    var vv = window.visualViewport;
+    var pinch = vv && vv.width > 0 ? window.innerWidth / vv.width : 1;
     return JSON.stringify({
       at: list.length ? window.vwCurrentSlide() : 0,
       count: list.length,
       zoom: Math.round(zoom),
+      label: Math.round(zoom * pinch),
       missing: document.querySelectorAll(".vw-missing").length
     });
   };

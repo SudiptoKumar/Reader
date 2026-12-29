@@ -1431,7 +1431,10 @@ open class ViewerActivity : AppCompatActivity() {
                         zoomPct = zoom
                         findViewById<TextView>(R.id.deckIndicator)?.text =
                             "${minOf(at + 1, maxOf(count, 1))} / $count"
-                        findViewById<TextView>(R.id.deckZoomLabel)?.text = "$zoom%"
+                        // The label counts a pinch too; zoomPct stays
+                        // the buttons' value Present and Export restore
+                        val label = state.optInt("label", zoom)
+                        findViewById<TextView>(R.id.deckZoomLabel)?.text = "$label%"
                         val prevOn = at > 0
                         val nextOn = count > 0 && at < count - 1
                         findViewById<View>(R.id.deckPrev)?.isEnabled = prevOn
@@ -1947,12 +1950,27 @@ open class ViewerActivity : AppCompatActivity() {
                 put(android.provider.MediaStore.Downloads.DISPLAY_NAME, safeName)
                 put(android.provider.MediaStore.Downloads.MIME_TYPE, mime)
                 put(android.provider.MediaStore.Downloads.RELATIVE_PATH, relativePath)
+                // Decks writes it pending, so no other app sees a
+                // half-written slide image or PDF while it is saved
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
             }
             val target = contentResolver.insert(
                 android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 ?: return false
-            return contentResolver.openOutputStream(target)?.use { write(it); true }
-                ?: false
+            val written = runCatching {
+                contentResolver.openOutputStream(target)?.use { write(it); true }
+                    ?: false
+            }.getOrDefault(false)
+            if (!written) {
+                runCatching { contentResolver.delete(target, null, null) }
+                return false
+            }
+            val done = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+            }
+            return runCatching {
+                contentResolver.update(target, done, null, null) > 0
+            }.getOrDefault(false)
         }
         @Suppress("DEPRECATION")
         val downloads = Environment.getExternalStoragePublicDirectory(

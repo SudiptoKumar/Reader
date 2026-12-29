@@ -30,12 +30,34 @@ def test_zoom_step_is_ten_percent_in_decks_range(viewer, page):
     assert page.evaluate("() => vwZoom(50)") == 100
 
 
+def test_zoomed_slide_can_be_panned_to_every_edge(viewer, page):
+    open_deck(viewer, page)
+    page.evaluate("() => vwZoom(200)")
+    page.wait_for_timeout(300)
+    # The left edge is reachable: scaling about the centre used to push
+    # it to negative x, where no scroll could bring it back
+    page.evaluate("() => window.scrollTo(0, 0)")
+    page.wait_for_timeout(200)
+    left = page.evaluate(
+        "() => document.querySelector('#result .slide')"
+        ".getBoundingClientRect().left")
+    assert left >= -1
+    page.evaluate(
+        "() => window.scrollTo(document.documentElement.scrollWidth, 0)")
+    page.wait_for_timeout(200)
+    right = page.evaluate(
+        "() => document.querySelector('#result .slide')"
+        ".getBoundingClientRect().right")
+    assert right <= page.evaluate("() => window.innerWidth") + 1
+
+
 def test_deck_state_reports_slide_count_zoom_and_missing(viewer, page):
     open_deck(viewer, page)
     state = json.loads(page.evaluate("() => vwDeckState()"))
     assert state["count"] == 3
     assert state["at"] == 0
     assert state["zoom"] == 100
+    assert state["label"] == 100
     assert state["missing"] == page.evaluate(
         "() => document.querySelectorAll('.vw-missing').length")
 

@@ -545,7 +545,8 @@ def test_a_page_on_screen_keeps_a_picture_through_every_frame_of_a_redraw(viewer
     elif gesture.startswith("a pinch out"):
         shrink_to(page, FLOOR)
         wait_for_band(page)
-        events = pinch_events(490, 800, 100, 400)
+        # Five times apart from the 0.2 floor is the fitted width
+        events = pinch_events(490, 800, 100, 500)
     else:
         shrink_to(page, 0.3)
         wait_for_band(page)
