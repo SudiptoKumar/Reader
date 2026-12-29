@@ -723,17 +723,20 @@ open class ViewerActivity : AppCompatActivity() {
 
     private fun copyAllText() {
         webView?.evaluateJavascript(
-            "(document.body ? document.body.innerText : '').slice(0, 100000)"
+            "(document.body ? document.body.innerText : '')"
         ) { raw ->
             val text = runCatching {
                 org.json.JSONArray("[$raw]").getString(0)
             }.getOrDefault("")
             if (text.isNotBlank()) {
                 val clipboard = getSystemService(ClipboardManager::class.java)
-                runCatching {
+                val copied = runCatching {
                     clipboard?.setPrimaryClip(ClipData.newPlainText("Reader", text))
+                    clipboard != null
+                }.getOrDefault(false)
+                if (copied) {
+                    Toast.makeText(this, R.string.copied_all, Toast.LENGTH_SHORT).show()
                 }
-                Toast.makeText(this, R.string.copied_all, Toast.LENGTH_SHORT).show()
             }
         }
     }
