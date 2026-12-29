@@ -184,8 +184,9 @@
     <string name="about_copyright" translatable="false">Reader by Sudipto Kumar. Based on Gander, MIT licence, Copyright © 2026 Arjun Maniyani.</string>
     <string name="about_close">Close</string>
     <string name="settings_title">Settings</string>
+    <string name="about_and_settings">About and settings</string>
     <string name="show_app_icon">Show app icon</string>
-    <string name="show_app_icon_detail">Turn off to hide Reader from the app list. Files still open with Reader, and you can turn it back on here.</string>
+    <string name="show_app_icon_detail">Turn off to hide Reader from the app list. Files still open with Reader. To turn it back on, open a file with Reader, then open Settings.</string>
     <string name="no_browser">No app can open links</string>
     <!-- A link tapped in a document, issue #91. The whole address is the box's message, so the
          reader sees where it really leads before anything opens. -->

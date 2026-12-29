@@ -26,7 +26,6 @@ object Settings {
     private const val KEY_TEXT_SIZE = "book_text_size"
     private const val KEY_DELETE_FOR_GOOD = "delete_for_good"
     private const val KEY_THEME = "theme_mode"
-    private const val KEY_SHOW_APP_ICON = "show_app_icon"
 
     /**
      * The sizes the text of a book, a text file or a Markdown file can be set to, as a
@@ -102,18 +101,11 @@ object Settings {
     }
 
     /**
-     * Whether Reader shows in the app list. On unless turned off in Settings.
-     * The stored choice and the alias state are kept in step by [setShowAppIcon];
-     * the alias state alone is the truth Android acts on, so the switch reads
-     * that back through [appIconShown] rather than trusting the preference.
+     * Shows or hides Reader in the app list. PackageManager is the only truth:
+     * no preference copy is kept, so the switch can never disagree with what
+     * Android actually shows. It reads the state back through [appIconShown].
      */
-    fun showAppIcon(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_SHOW_APP_ICON, true)
-
     fun setShowAppIcon(context: Context, show: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit { putBoolean(KEY_SHOW_APP_ICON, show) }
         context.packageManager.setComponentEnabledSetting(
             launcherAlias(context),
             launcherState(show),

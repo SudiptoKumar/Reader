@@ -282,13 +282,28 @@ class MainActivity : AppCompatActivity() {
         adapter.pick(picked)
         bin.restore(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, backCallback)
-        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) showAbout()
+        // Only a fresh start honours the viewer's Settings request. On recreation
+        // (rotation, theme or font change) Android hands back the original intent,
+        // so without the savedInstanceState guard the dialog would resurrect after
+        // the reader had already closed it.
+        if (savedInstanceState == null) {
+            openSettingsIfAsked(intent)
+        } else {
+            intent.removeExtra(EXTRA_OPEN_SETTINGS)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) showAbout()
+        openSettingsIfAsked(intent)
+    }
+
+    /** Shows Settings once for a viewer request, then consumes the extra. */
+    private fun openSettingsIfAsked(intent: Intent) {
+        if (!intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) return
+        intent.removeExtra(EXTRA_OPEN_SETTINGS)
+        showAbout()
     }
 
     /**

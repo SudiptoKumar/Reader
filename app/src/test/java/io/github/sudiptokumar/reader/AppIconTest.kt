@@ -33,6 +33,14 @@ class AppIconTest {
         assertThat(manifest).contains("android:name=\".LauncherAlias\"")
         assertThat(manifest).contains("android:targetActivity=\".MainActivity\"")
         assertThat(manifest.split("android.intent.category.LAUNCHER")).hasSize(2)
+        // The alias is the only exported home entry: MainActivity itself is not
+        // exported, and singleTop lets a viewer Settings tap reuse it on top.
+        val main = Regex(
+            "<activity\\s+android:name=\"\\.MainActivity\"[^>]*/>",
+            RegexOption.DOT_MATCHES_ALL,
+        ).find(manifest)!!.value
+        assertThat(main).contains("android:exported=\"false\"")
+        assertThat(main).contains("android:launchMode=\"singleTop\"")
         // Files still open with Reader while the icon is hidden.
         assertThat(manifest).contains("android.intent.action.VIEW")
         assertThat(manifest).contains(

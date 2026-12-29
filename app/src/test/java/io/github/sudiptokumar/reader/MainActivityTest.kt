@@ -128,6 +128,41 @@ class MainActivityTest {
     // ---------------------------------------------------------------
 
     /**
+     * A viewer Settings request shows the dialog once on a fresh start, is
+     * consumed, and does not resurrect when the activity is recreated with
+     * the original intent. A new intent (singleTop reuse) shows it again.
+     */
+    @Test
+    fun settingsRequestShowsOnceAndDoesNotResurrectOnRecreation() {
+        fun asked() = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true)
+
+        val first = closing.build(MainActivity::class.java, asked())
+        first.get().loader = directExecutor()
+        first.create().start().resume().visible()
+        shadowOf(context.mainLooper).idle()
+        val shown = latestDialog()!!
+        assertThat(shown.isShowing).isTrue()
+        assertThat(shown.title()).isEqualTo(context.getString(R.string.about_reader))
+        assertThat(first.get().intent.hasExtra(MainActivity.EXTRA_OPEN_SETTINGS)).isFalse()
+        shown.dismiss()
+        shadowOf(context.mainLooper).idle()
+
+        // Recreation hands back the original intent, extra and all.
+        val recreated = closing.build(MainActivity::class.java, asked())
+        recreated.get().loader = directExecutor()
+        recreated.create(Bundle()).start().resume().visible()
+        shadowOf(context.mainLooper).idle()
+        assertThat(latestDialog()!!.isShowing).isFalse()
+        assertThat(recreated.get().intent.hasExtra(MainActivity.EXTRA_OPEN_SETTINGS)).isFalse()
+
+        recreated.newIntent(asked())
+        shadowOf(context.mainLooper).idle()
+        assertThat(latestDialog()!!.isShowing).isTrue()
+        assertThat(recreated.get().intent.hasExtra(MainActivity.EXTRA_OPEN_SETTINGS)).isFalse()
+    }
+
+    /**
      * Nothing opened and no folder granted, so there is nothing to list. The
      * explainer takes the whole screen rather than an empty list taking it.
      */

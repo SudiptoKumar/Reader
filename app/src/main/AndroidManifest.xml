@@ -55,12 +55,16 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- The home screen. Exported so the launcher alias below can reach it and so
-             the viewer can open Settings from a file; it carries no intent filter of
-             its own, so hiding the alias hides only the app list entry. -->
+        <!-- The home screen. Not exported: the exported launcher alias below is the
+             app list entry and targets this activity, and the viewer opens Settings
+             with an explicit intent from inside Reader, so no other app needs to
+             start it directly. singleTop so a Settings tap from the viewer reuses
+             this screen through onNewIntent when it is already on top instead of
+             stacking a second home screen; file opening stays on ViewerActivity. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true" />
+            android:exported="false"
+            android:launchMode="singleTop" />
 
         <!-- The app list entry, and the only thing the Show app icon setting toggles.
              The VIEW and SEND filters stay on ViewerActivity, so files still open

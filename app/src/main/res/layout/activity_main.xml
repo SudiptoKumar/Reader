@@ -85,7 +85,7 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/home_tool_bg"
-                    android:contentDescription="@string/settings_title"
+                    android:contentDescription="@string/about_and_settings"
                     android:padding="13dp"
                     android:src="@drawable/ic_settings" />
             </LinearLayout>
