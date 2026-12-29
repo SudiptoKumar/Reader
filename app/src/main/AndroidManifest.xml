@@ -17,6 +17,16 @@
          From Android 12 allowBackup covers cloud backup only, so the transfer to a new
          phone has rules of its own: see data_extraction_rules.xml, and backup_rules.xml
          for the same answer on Android 11 and older. -->
+    <!-- So file lists can ask Android for each file type's default system icon:
+         the handlers a VIEW intent for that type would offer. No permission. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ReaderApp"
         android:allowBackup="false"
@@ -160,6 +170,14 @@
                      no name for this way, a .stl among them, and shows it as BIN. Android
                      matches on the type alone, never the file's name, so this is the only way
                      Gander is offered one. Once it is here it goes by its name: see FileKind. -->
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+                <!-- Universal: a file whose sender gives no type, a wrong type, or a
+                     type Reader has no name for still offers Reader in Open with and
+                     the share sheet. Once here it goes by its name and first bytes:
+                     known types open, text-like opens as text, the rest gets the
+                     clean unsupported card. -->
+                <data android:mimeType="*/*" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
@@ -209,6 +227,14 @@
                 <data android:mimeType="application/vnd.ms-pki.stl" />
                 <data android:mimeType="application/dxf" />
                 <data android:mimeType="application/x-dxf" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+                <!-- Universal: a file whose sender gives no type, a wrong type, or a
+                     type Reader has no name for still offers Reader in Open with and
+                     the share sheet. Once here it goes by its name and first bytes:
+                     known types open, text-like opens as text, the rest gets the
+                     clean unsupported card. -->
+                <data android:mimeType="*/*" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>

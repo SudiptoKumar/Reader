@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Scrolls because the permission line only reads "None" while the promise
-     holds: if it ever names permissions instead, this has to stay readable. -->
+<!-- Short by design: version, one description line, the Show app icon switch
+     and who made it. Nothing here needs scrolling on a phone. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -14,155 +13,65 @@
         android:paddingTop="4dp"
         android:paddingBottom="8dp">
 
-        <TextView
-            android:id="@+id/aboutVersion"
-            style="@style/Widget.Reader.About.Body"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            tools:text="Version 1.10" />
+    <TextView
+        android:id="@+id/aboutVersion"
+        style="@style/Widget.Reader.About.Body"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        tools:text="Version 1.0.2" />
 
-        <TextView
-            style="@style/Widget.Reader.About.Body"
-            android:layout_marginTop="10dp"
-            android:text="@string/main_subtitle" />
+    <TextView
+        style="@style/Widget.Reader.About.Body"
+        android:layout_marginTop="10dp"
+        android:text="@string/main_subtitle" />
 
-        <!-- The proof rather than the claim: what the installed package actually
-             asks Android for, read at runtime so it cannot drift from the truth. -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/aboutPermissionsCard"
-            android:layout_width="match_parent"
+    <View
+        style="@style/Widget.Reader.About.Divider"
+        android:layout_marginTop="16dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginEnd="24dp"
-            android:layout_marginTop="18dp"
-            app:cardBackgroundColor="?attr/colorSurfaceVariant"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="14dp">
+            <TextView
+                style="@style/Widget.Reader.About.Row.Title"
+                android:text="@string/show_app_icon" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/about_permissions_label"
-                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
+            <TextView
+                style="@style/Widget.Reader.About.Row.Subtitle"
+                android:layout_marginTop="2dp"
+                android:text="@string/show_app_icon_detail" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/aboutPermissions"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    tools:text="None" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/about_permissions_detail"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            style="@style/Widget.Reader.About.Body"
-            android:layout_marginTop="18dp"
-            android:text="@string/open_with_hint"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
-
-        <View
-            style="@style/Widget.Reader.About.Divider"
-            android:layout_marginTop="16dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/showAppIconSwitch"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
-            android:paddingTop="12dp"
-            android:paddingBottom="12dp">
+            android:layout_marginStart="16dp"
+            android:contentDescription="@string/show_app_icon" />
+    </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/Widget.Reader.About.Row.Title"
-                    android:text="@string/show_app_icon" />
-
-                <TextView
-                    style="@style/Widget.Reader.About.Row.Subtitle"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/show_app_icon_detail" />
-            </LinearLayout>
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/showAppIconSwitch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:contentDescription="@string/show_app_icon" />
-        </LinearLayout>
-
-
-        <LinearLayout
-            android:id="@+id/aboutFileTypes"
-            style="@style/Widget.Reader.About.Row">
-
-            <TextView
-                style="@style/Widget.Reader.About.Row.Title"
-                android:text="@string/about_file_types" />
-
-            <TextView
-                style="@style/Widget.Reader.About.Row.Subtitle"
-                android:text="@string/about_file_types_detail" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/aboutAuthor"
-            style="@style/Widget.Reader.About.Row">
-
-            <TextView
-                style="@style/Widget.Reader.About.Row.Title"
-                android:text="@string/about_made_by" />
-
-            <TextView
-                style="@style/Widget.Reader.About.Row.Subtitle"
-                android:text="@string/about_made_by_url" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/aboutSource"
-            style="@style/Widget.Reader.About.Row">
-
-            <TextView
-                style="@style/Widget.Reader.About.Row.Title"
-                android:text="@string/about_source" />
-
-            <TextView
-                style="@style/Widget.Reader.About.Row.Subtitle"
-                android:text="@string/about_source_url" />
-        </LinearLayout>
-
-
-        <View style="@style/Widget.Reader.About.Divider" />
+    <!-- Clickable, but no link text is shown: the row itself is the link. -->
+    <LinearLayout
+        android:id="@+id/aboutAuthor"
+        style="@style/Widget.Reader.About.Row"
+        android:contentDescription="@string/about_made_by_spoken">
 
         <TextView
-            style="@style/Widget.Reader.About.Body"
-            android:layout_marginTop="14dp"
-            android:text="@string/about_copyright"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            style="@style/Widget.Reader.About.Row.Title"
+            android:text="@string/about_made_by" />
+    </LinearLayout>
     </LinearLayout>
 </ScrollView>

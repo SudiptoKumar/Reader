@@ -29,6 +29,14 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
+        <ImageView
+            android:id="@+id/fileIcon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="3dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/thumb"
             android:layout_width="match_parent"

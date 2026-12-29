@@ -936,41 +936,50 @@ class MainActivityTest {
     // ---------------------------------------------------------------
 
     /**
-     * The About screen asks Android what the app requests and prints the
-     * answer, rather than printing a claim. This is the assertion that the
-     * answer is still "none".
+     * About is short: version, description, the Show app icon switch and Made
+     * by. No permissions box, tip, file types, source row or licence footer,
+     * and no link text anywhere. The Made by row itself is the link.
      */
     @Test
-    fun aboutReportsNoPermissionsBecauseThereAreNone() {
+    fun aboutIsCleanAndMadeByIsClickableWithNoLinkShown() {
         val controller = home()
         controller.get().findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
             .menu.performIdentifierAction(R.id.action_about, 0)
         shadowOf(context.mainLooper).idle()
 
         val dialog = ShadowDialog.getLatestDialog()
-        val text = dialog.findViewById<TextView>(R.id.aboutPermissions).text.toString()
-        assertThat(text).isEqualTo(context.getString(R.string.about_permissions_none))
-    }
+        assertThat(dialog.findViewById<TextView>(R.id.aboutVersion).text.toString())
+            .matches("Version \\d+\\.\\d+\\.\\d+")
+        val texts = mutableListOf<String>()
+        fun collect(view: View) {
+            if (view is TextView) texts += view.text.toString()
+            if (view is ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i))
+        }
+        collect(dialog.window!!.decorView)
+        assertThat(texts).contains(context.getString(R.string.about_reader))
+        assertThat(texts).contains(context.getString(R.string.main_subtitle))
+        assertThat(texts).contains(context.getString(R.string.show_app_icon))
+        assertThat(texts).contains(context.getString(R.string.show_app_icon_detail))
+        assertThat(texts).contains(context.getString(R.string.about_made_by))
+        assertThat(texts).contains(context.getString(R.string.about_close))
+        val iconSwitch = dialog.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
+            R.id.showAppIconSwitch
+        )
+        assertThat(iconSwitch.isChecked).isTrue()
+        assertThat(texts.none { it.contains("github.com") }).isTrue()
+        assertThat(texts.none { it.contains("Permissions") }).isTrue()
+        assertThat(texts.none { it.contains("File types") }).isTrue()
+        assertThat(texts.none { it.contains("Source code") }).isTrue()
+        assertThat(texts.none { it.contains("MIT licence") }).isTrue()
+        assertThat(texts.none { it.startsWith("Tip:") }).isTrue()
 
-    /** About's File types row closes About and opens the page as it ships, in Gander's viewer. */
-    @Test
-    fun theFileTypesRowOpensThePageInTheViewer() {
-        val controller = home()
-        controller.get().findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
-            .menu.performIdentifierAction(R.id.action_about, 0)
+        val author = dialog.findViewById<View>(R.id.aboutAuthor)
+        assertThat(author.isClickable).isTrue()
+        author.performClick()
         shadowOf(context.mainLooper).idle()
-
-        val dialog = ShadowDialog.getLatestDialog()
-        dialog.findViewById<View>(R.id.aboutFileTypes).performClick()
-        shadowOf(context.mainLooper).idle()
-
         val started = shadowOf(controller.get()).nextStartedActivity
-        assertThat(started.component!!.className).isEqualTo(ViewerActivity.INTERNAL_VIEWER)
-        val page = File(started.getStringExtra(ViewerActivity.EXTRA_PATH)!!)
-        assertThat(page.name).isEqualTo(context.getString(R.string.file_types_file_name))
-        val shipped = context.assets.open("file_types.md").use { it.readBytes().decodeToString() }
-        assertThat(page.readText()).isEqualTo(shipped)
-        assertThat(dialog.isShowing).isFalse()
+        assertThat(started.action).isEqualTo(Intent.ACTION_VIEW)
+        assertThat(started.data.toString()).isEqualTo("https://github.com/SudiptoKumar")
     }
 
     // ---------------------------------------------------------------

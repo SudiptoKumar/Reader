@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+- File lists show the default system icon for each file type instead of generic letter tiles.
+- Universal opening: Reader is offered for every file type in Open with and the share sheet, Markdown included; unknown text opens as text.
+- About is clean and short: version, description, Show app icon switch and Made by Sudipto Kumar. The Made by row is clickable with no link shown.
+
 ## 1.0.1
 
 - New logo: white page on a blue tile, zoomed out so the whole tile sits inside the circle icon mask.
