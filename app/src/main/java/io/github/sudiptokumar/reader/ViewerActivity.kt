@@ -58,6 +58,7 @@ open class ViewerActivity : AppCompatActivity() {
             R.id.action_search, R.id.action_night_mode, R.id.action_print,
             R.id.action_go_to_page, R.id.action_contents, R.id.action_text_size,
             R.id.action_present, R.id.action_export_image, R.id.action_first_page,
+            R.id.action_prev_slide, R.id.action_next_slide, R.id.action_zoom_percent,
             R.id.action_last_page, R.id.action_copy_all,
             R.id.action_pdf_one_page, R.id.action_pdf_rotate_cw, R.id.action_pdf_rotate_ccw,
             R.id.action_pdf_zoom, R.id.action_pdf_properties,
@@ -82,6 +83,10 @@ open class ViewerActivity : AppCompatActivity() {
         private const val STATE_ARCHIVE_CODE_PAGE = "archive_code_page"
         private const val STATE_SIMPLE_VIEW = "simple_view"
         private const val STATE_AS_TEXT = "as_text"
+        private const val STATE_HTML_JS = "html_js"
+
+        /** The heading a Markdown link named in the file being opened, if any. */
+        const val EXTRA_MD_ANCHOR = "md_anchor"
 
         /**
          * Opens a PDF in the simple view whatever the WebView, so that a phone pdf.js runs on can
@@ -176,6 +181,16 @@ open class ViewerActivity : AppCompatActivity() {
     /** Whether the reader asked to see a Markdown file or a web page as text: see [setUpShowAsText]. */
     private var asTextAsked = false
 
+    /**
+     * Whether the reader asked for a web page file's JavaScript, for this open
+     * only and off unless asked: see [setUpHtmlJs]. Never a stored setting, so
+     * the next file, and this file next time, open with it off again.
+     */
+    private var htmlJsAsked = false
+
+    /** The file on show, for a Markdown link to a file beside it: see [openMdLink]. */
+    private var documentUri: Uri? = null
+
     /** Whether the card on show has a button for the simple view, which asks over the channel. */
     private var cardOffersSimple = false
 
@@ -267,6 +282,7 @@ open class ViewerActivity : AppCompatActivity() {
         playerScreen?.save(outState)
         outState.putBoolean(STATE_SIMPLE_VIEW, simpleAsked)
         outState.putBoolean(STATE_AS_TEXT, asTextAsked)
+        outState.putBoolean(STATE_HTML_JS, htmlJsAsked)
         photos.save(outState)
     }
 
@@ -284,6 +300,7 @@ open class ViewerActivity : AppCompatActivity() {
         photos.restore(savedInstanceState)
         simpleAsked = savedInstanceState?.getBoolean(STATE_SIMPLE_VIEW) == true
         asTextAsked = savedInstanceState?.getBoolean(STATE_AS_TEXT) == true
+        htmlJsAsked = savedInstanceState?.getBoolean(STATE_HTML_JS) == true
 
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         // The cross it shows while photos are picked ends the picking, and the arrow leaves
@@ -312,6 +329,7 @@ open class ViewerActivity : AppCompatActivity() {
             return
         }
 
+        documentUri = uri
         val name = resolveDisplayName(uri)
         toolbar.title = name
         val ext = FileKind.extOf(name)
@@ -375,10 +393,16 @@ open class ViewerActivity : AppCompatActivity() {
         }
 
         val detected = detect(ext, mime)
-        setUpShowAsText(toolbar, detected)
-        if (detected.showsAsText && asTextAsked) {
-            toolbar.subtitle = getString(R.string.shown_as_text)
+        setUpShowAsText(toolbar, detected, ext, mime)
+        setUpHtmlJs(toolbar, detected)
+        if (showsAsText(detected, ext, mime) && asTextAsked) {
+            toolbar.subtitle = getString(
+                if (detected == FileKind.XLSX) R.string.shown_raw_text else R.string.shown_as_text
+            )
             return show(FileKind.TEXT)
+        }
+        if (detected == FileKind.HTML && htmlJsAsked) {
+            toolbar.subtitle = getString(R.string.html_js_on)
         }
         if (detected == FileKind.PDF) {
             // A PDF bound for the simple view goes there once the file is found to be one it can be
@@ -482,20 +506,93 @@ open class ViewerActivity : AppCompatActivity() {
         }
     }
 
+    /** A Markdown file, a web page, or a CSV/TSV sheet, shown as the text it is written in. */
+    private fun showsAsText(kind: FileKind, ext: String, mime: String?): Boolean =
+        kind.showsAsText ||
+            (kind == FileKind.XLSX &&
+                (ext in setOf("csv", "tsv") || mime in setOf("text/csv", "text/tab-separated-values")))
+
     /**
-     * Show as text, for a Markdown file or a web page: the text it is drawn from, in the text page,
-     * and back again. Rebuilt rather than swapped in place, as for the simple view, because the
-     * search, text size and print set up around a page are decided by which page it is. Left in
-     * the menu when the drawn page fails, since the text is then the way to read the file.
+     * Show as text, for a Markdown file, a web page or a CSV/TSV sheet: the text it is drawn
+     * from, in the text page, and back again. Rebuilt rather than swapped in place, as for the
+     * simple view, because the search, text size and print set up around a page are decided by
+     * which page it is. Left in the menu when the drawn page fails, since the text is then the
+     * way to read the file.
      */
-    private fun setUpShowAsText(toolbar: MaterialToolbar, kind: FileKind) {
+    private fun setUpShowAsText(toolbar: MaterialToolbar, kind: FileKind, ext: String, mime: String?) {
         val item = toolbar.menu.findItem(R.id.action_show_as_text)
-        item.isVisible = kind.showsAsText
+        item.isVisible = showsAsText(kind, ext, mime)
+        // A sheet's raw text is the CSV itself, commas and all, and says so
+        item.title = getString(
+            if (kind == FileKind.XLSX) R.string.show_raw_text else R.string.show_as_text
+        )
         item.isChecked = asTextAsked
         item.setOnMenuItemClickListener {
             asTextAsked = !asTextAsked
             recreate()
             true
+        }
+    }
+
+    /**
+     * Allow page JavaScript, for a web page file: off unless the reader asks,
+     * for this open only. Rebuilt as Show as text is, since the page's policy
+     * is decided before it loads (DocumentServer). The script runs in a
+     * sandboxed frame in html.js, never in the viewer's own page.
+     */
+    private fun setUpHtmlJs(toolbar: MaterialToolbar, kind: FileKind) {
+        val item = toolbar.menu.findItem(R.id.action_html_js)
+        item.isVisible = kind == FileKind.HTML && !asTextAsked
+        item.isChecked = htmlJsAsked
+        item.setOnMenuItemClickListener {
+            htmlJsAsked = !htmlJsAsked
+            recreate()
+            true
+        }
+    }
+
+    /**
+     * A link in a Markdown file to another Markdown file beside it, tapped by
+     * the reader (md.js sends it over the channel). The path is checked here
+     * again, whatever the page said: relative, ending in a Markdown extension,
+     * and found by the same walk a picture beside the file is found by, which
+     * never goes above the folder that was added. A file opened on its own has
+     * no folder to look in, and the link then says so instead of doing nothing.
+     * The file opens in a viewer of its own over this one, so Back returns here,
+     * at the heading the link named where it named one.
+     */
+    private fun openMdLink(encodedPath: String) {
+        val from = documentUri ?: return
+        val href = Uri.decode(encodedPath)
+        val path = href.substringBefore('#').substringBefore('?')
+        val anchor = href.substringAfter('#', "").takeIf { it.isNotEmpty() }
+        val ext = FileKind.extOf(path.substringAfterLast('/'))
+        if (ext !in setOf("md", "markdown", "mdx", "mkd")) return
+        offMain({ found: Pair<ChildDoc, Uri>? ->
+            if (found == null || isFinishing) {
+                if (found == null) {
+                    Toast.makeText(this, R.string.md_link_not_found, Toast.LENGTH_SHORT).show()
+                }
+                return@offMain
+            }
+            val (child, target) = found
+            if (FileKind.extOf(child.name) !in setOf("md", "markdown", "mdx", "mkd")) {
+                Toast.makeText(this, R.string.md_link_not_found, Toast.LENGTH_SHORT).show()
+                return@offMain
+            }
+            startActivity(
+                Intent()
+                    .setClassName(this, INTERNAL_VIEWER)
+                    .setData(target)
+                    .putExtra(EXTRA_FOLDER, intent.getStringExtra(EXTRA_FOLDER))
+                    .putExtra(EXTRA_MD_ANCHOR, anchor)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            )
+        }) { app ->
+            val beside = PicturesBeside(
+                app.contentResolver, from, intent.getStringExtra(EXTRA_FOLDER)
+            )
+            beside.findBeside(path)?.let { child -> child to beside.uriFor(child) }
         }
     }
 
@@ -553,7 +650,7 @@ open class ViewerActivity : AppCompatActivity() {
         photos.setUpRotate(toolbar)
         setUpPdfActions(toolbar, kind, uri, name)
         setUpPrint(toolbar, kind, uri, name)
-        setUpUnionActions(toolbar, kind, uri, name, ext)
+        setUpUnionActions(toolbar, kind, uri, name, ext, mime)
         pointActionsAt(toolbar, uri, name, ext, mime)
     }
 
@@ -848,8 +945,13 @@ open class ViewerActivity : AppCompatActivity() {
         kind: FileKind,
         uri: Uri,
         name: String,
-        ext: String
+        ext: String,
+        mime: String?
     ) {
+        // A deck however it is drawn: .pptx slides, or the slide outline of a
+        // legacy PowerPoint or OpenDocument presentation
+        val deck = kind == FileKind.PPTX ||
+            (kind == FileKind.PROSE && FileKind.isDeckOutline(ext, mime))
         val editable = kind == FileKind.TEXT || kind == FileKind.MD ||
             kind == FileKind.HTML || (kind == FileKind.XLSX && ext in setOf("csv", "tsv"))
         toolbar.menu.findItem(R.id.action_edit).apply {
@@ -859,12 +961,12 @@ open class ViewerActivity : AppCompatActivity() {
                 true
             }
         }
-        val presentable = kind == FileKind.PPTX || kind == FileKind.PDF
+        val presentable = deck || kind == FileKind.PDF
         toolbar.menu.findItem(R.id.action_present).apply {
             isVisible = presentable && webView != null
             setOnMenuItemClickListener {
                 val before = requestedOrientation
-                if (kind == FileKind.PPTX) {
+                if (deck) {
                     requestedOrientation =
                         android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 }
@@ -876,12 +978,12 @@ open class ViewerActivity : AppCompatActivity() {
             }
         }
         toolbar.menu.findItem(R.id.action_export_image).apply {
-            isVisible = kind == FileKind.PPTX && webView != null &&
+            isVisible = deck && webView != null &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
             setOnMenuItemClickListener { exportSlidesDialog(name); true }
         }
         toolbar.menu.findItem(R.id.action_prev_slide).apply {
-            isVisible = kind == FileKind.PPTX && webView != null
+            isVisible = deck && webView != null
             setOnMenuItemClickListener {
                 webView?.evaluateJavascript(
                     "window.vwGoSlide && vwGoSlide(vwCurrentSlide()-1)", null)
@@ -889,7 +991,7 @@ open class ViewerActivity : AppCompatActivity() {
             }
         }
         toolbar.menu.findItem(R.id.action_next_slide).apply {
-            isVisible = kind == FileKind.PPTX && webView != null
+            isVisible = deck && webView != null
             setOnMenuItemClickListener {
                 webView?.evaluateJavascript(
                     "window.vwGoSlide && vwGoSlide(vwCurrentSlide()+1)", null)
@@ -900,7 +1002,7 @@ open class ViewerActivity : AppCompatActivity() {
             isVisible = kind == FileKind.PPTX && webView != null
             setOnMenuItemClickListener { zoomDialog(); true }
         }
-        val paged = kind == FileKind.PDF || kind == FileKind.DOCX || kind == FileKind.PPTX
+        val paged = kind == FileKind.PDF || kind == FileKind.DOCX || deck
         toolbar.menu.findItem(R.id.action_first_page).apply {
             isVisible = paged
             setOnMenuItemClickListener {
@@ -995,49 +1097,142 @@ open class ViewerActivity : AppCompatActivity() {
             }.show()
     }
 
-    /** Decks export: format + slide selection, progress with cancel. */
+    /**
+     * Decks export: format, then tick the slides to export (each one, All,
+     * None or only the Current one), the resolution scale and, for JPG, the
+     * quality. The same dialog serves a .pptx deck and a legacy PowerPoint
+     * or OpenDocument outline, whose slides present.js counts the same way.
+     */
     private fun exportSlidesDialog(name: String) {
         val view = webView ?: return
-        view.evaluateJavascript("window.vwSlideCount ? vwSlideCount() : 0") { raw ->
-            val total = raw?.toIntOrNull() ?: 0
+        view.evaluateJavascript(
+            "(window.vwSlideCount ? vwSlideCount() : 0) + ',' +" +
+                "(window.vwCurrentSlide ? vwCurrentSlide() : 0)"
+        ) { raw ->
+            val parts = (raw ?: "").trim('"').split(',')
+            val total = parts.getOrNull(0)?.toIntOrNull() ?: 0
+            val current = (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, maxOf(0, total - 1))
             if (total <= 0) {
                 Toast.makeText(this, "No slides found", Toast.LENGTH_SHORT).show()
                 return@evaluateJavascript
             }
             val formats = arrayOf("PNG images", "JPG images", "PDF (selectable text)")
             android.app.AlertDialog.Builder(this).setTitle("Export slides")
-                .setItems(formats) { _, fmt ->
-                    val scopes = arrayOf("All $total slides", "Current slide", "Choose range")
-                    android.app.AlertDialog.Builder(this).setTitle(formats[fmt])
-                        .setItems(scopes) { _, scope ->
-                            when (scope) {
-                                0 -> runExport(name, fmt, (0 until total).toList())
-                                1 -> view.evaluateJavascript(
-                                    "window.vwCurrentSlide ? vwCurrentSlide() : 0"
-                                ) { cur ->
-                                    runExport(name, fmt, listOf(cur?.toIntOrNull() ?: 0))
-                                }
-                                else -> {
-                                    val input = android.widget.EditText(this).apply {
-                                        hint = "Example 1-3,5"
-                                        setText("1-$total")
-                                    }
-                                    android.app.AlertDialog.Builder(this)
-                                        .setTitle("Slides").setView(input)
-                                        .setPositiveButton("Export") { _, _ ->
-                                            val picked = parseSlideRange(
-                                                input.text.toString(), total)
-                                            if (picked.isEmpty()) Toast.makeText(
-                                                this, "No slides selected",
-                                                Toast.LENGTH_SHORT).show()
-                                            else runExport(name, fmt, picked)
-                                        }
-                                        .setNegativeButton("Cancel", null).show()
-                                }
-                            }
-                        }.show()
-                }.show()
+                .setItems(formats) { _, fmt -> slidePickDialog(name, fmt, total, current) }
+                .show()
         }
+    }
+
+    private fun slidePickDialog(name: String, fmt: Int, total: Int, current: Int) {
+        val dp = resources.displayMetrics.density
+        fun pad(view: android.view.View, horizontal: Int, vertical: Int) {
+            view.setPadding((horizontal * dp).toInt(), (vertical * dp).toInt(),
+                (horizontal * dp).toInt(), (vertical * dp).toInt())
+        }
+        val boxes = (1..total).map { n ->
+            android.widget.CheckBox(this).apply {
+                text = "Slide $n"
+                isChecked = true
+            }
+        }
+        val layout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            pad(this, 20, 8)
+        }
+        fun label(text: String) = android.widget.TextView(this).apply {
+            this.text = text
+            textSize = 15f
+            setPadding(0, (12 * dp).toInt(), 0, (4 * dp).toInt())
+        }
+        fun choices(values: List<Int>, picked: Int, suffix: String):
+            android.widget.RadioGroup {
+            val group = android.widget.RadioGroup(this).apply {
+                orientation = android.widget.RadioGroup.HORIZONTAL
+            }
+            for (value in values) {
+                val button = android.widget.RadioButton(this).apply {
+                    text = "$value$suffix"
+                    tag = value
+                    minWidth = 0
+                    setPadding((4 * dp).toInt(), 0, (8 * dp).toInt(), 0)
+                }
+                group.addView(button)
+                if (value == picked) group.check(button.id)
+            }
+            return group
+        }
+        fun chosen(group: android.widget.RadioGroup, fallback: Int): Int =
+            group.findViewById<android.view.View>(group.checkedRadioButtonId)
+                ?.tag as? Int ?: fallback
+
+        layout.addView(label("Slides"))
+        val shortcuts = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+        }
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("Export slides")
+            .setView(android.widget.ScrollView(this).apply { addView(layout) })
+            .setPositiveButton("Export", null)
+            .setNegativeButton("Cancel", null)
+            .create()
+        fun refresh() {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.isEnabled =
+                boxes.any { it.isChecked }
+        }
+        for ((text, pick) in listOf(
+            "All" to { boxes.forEach { it.isChecked = true } },
+            "None" to { boxes.forEach { it.isChecked = false } },
+            "Current" to {
+                boxes.forEachIndexed { i, box -> box.isChecked = i == current }
+            },
+        )) {
+            shortcuts.addView(android.widget.Button(this).apply {
+                this.text = text
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener { pick(); refresh() }
+            })
+        }
+        layout.addView(shortcuts)
+        val slideList = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+        }
+        boxes.forEach { box ->
+            box.setOnCheckedChangeListener { _, _ -> refresh() }
+            slideList.addView(box)
+        }
+        layout.addView(android.widget.ScrollView(this).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                minOf((total * 52 * dp).toInt(), (300 * dp).toInt()))
+            addView(slideList)
+        })
+        layout.addView(label("Resolution"))
+        val scales = choices(SlideExportOptions.SCALES, 100, "%")
+        layout.addView(scales)
+        val qualities = if (fmt == 1) {
+            layout.addView(label("JPG quality"))
+            choices(SlideExportOptions.JPG_QUALITIES, 92, "").also { layout.addView(it) }
+        } else null
+
+        dialog.setOnShowListener {
+            refresh()
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+                    val picked = pickedSlides(boxes.map { it.isChecked })
+                    if (picked.isEmpty()) {
+                        Toast.makeText(this, "No slides selected",
+                            Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    dialog.dismiss()
+                    runExport(name, fmt, picked, SlideExportOptions(
+                        scalePercent = chosen(scales, 100),
+                        jpgQuality = qualities?.let { chosen(it, 92) } ?: 92,
+                    ))
+                }
+        }
+        dialog.show()
     }
 
     internal fun parseSlideRange(spec: String, total: Int): List<Int> {
@@ -1052,7 +1247,10 @@ open class ViewerActivity : AppCompatActivity() {
         return out.toList()
     }
 
-    private fun runExport(name: String, fmt: Int, slides: List<Int>) {
+    private fun runExport(
+        name: String, fmt: Int, slides: List<Int>,
+        options: SlideExportOptions = SlideExportOptions()
+    ) {
         val view = webView ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Toast.makeText(this, "Export needs Android 10 or newer",
@@ -1070,8 +1268,13 @@ open class ViewerActivity : AppCompatActivity() {
         val pdf = if (fmt == 2) android.graphics.pdf.PdfDocument() else null
         val base = name.substringBeforeLast('.')
         var done = 0
+        var restoreSlide = -1
         fun finish(ok: Boolean, message: String) {
             view.evaluateJavascript("window.vwExportDone && vwExportDone()", null)
+            if (restoreSlide >= 0) {
+                view.evaluateJavascript(
+                    "window.vwGoSlide && vwGoSlide($restoreSlide)", null)
+            }
             dialog.dismiss()
             Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         }
@@ -1098,9 +1301,18 @@ open class ViewerActivity : AppCompatActivity() {
             view.evaluateJavascript("window.vwExportShow && vwExportShow($slide)") {
                 view.postDelayed({
                     if (cancelled) { step(index); return@postDelayed }
+                    // Drawn at the chosen scale, so 200% is a sharper picture
+                    // and not the same one stretched; the size is capped in
+                    // exportBitmapSize so a tall phone cannot run out of memory
+                    val (drawWidth, drawHeight) = exportBitmapSize(
+                        view.width, view.height, options.scalePercent)
                     val full = android.graphics.Bitmap.createBitmap(
-                        view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-                    view.draw(android.graphics.Canvas(full))
+                        drawWidth, drawHeight, android.graphics.Bitmap.Config.ARGB_8888)
+                    android.graphics.Canvas(full).apply {
+                        scale(drawWidth.toFloat() / view.width,
+                            drawHeight.toFloat() / view.height)
+                        view.draw(this)
+                    }
                     view.evaluateJavascript(
                         "(window.vwSlideRect ? vwSlideRect($slide) : '') + '|' +" +
                             "(window.vwSlideText ? vwSlideText($slide) : '[]')"
@@ -1110,11 +1322,11 @@ open class ViewerActivity : AppCompatActivity() {
                         val rect = parts.getOrNull(0)?.split(",")
                             ?.mapNotNull { it.toDoubleOrNull() }
                         val bitmap = if (rect != null && rect.size == 6 && rect[4] > 0) {
-                            val sx = view.width / rect[4]; val sy = view.height / rect[5]
-                            val x = (rect[0] * sx).toInt().coerceIn(0, view.width - 1)
-                            val y = (rect[1] * sy).toInt().coerceIn(0, view.height - 1)
-                            val w = (rect[2] * sx).toInt().coerceIn(1, view.width - x)
-                            val h = (rect[3] * sy).toInt().coerceIn(1, view.height - y)
+                            val sx = drawWidth / rect[4]; val sy = drawHeight / rect[5]
+                            val x = (rect[0] * sx).toInt().coerceIn(0, drawWidth - 1)
+                            val y = (rect[1] * sy).toInt().coerceIn(0, drawHeight - 1)
+                            val w = (rect[2] * sx).toInt().coerceIn(1, drawWidth - x)
+                            val h = (rect[3] * sy).toInt().coerceIn(1, drawHeight - y)
                             android.graphics.Bitmap.createBitmap(full, x, y, w, h)
                         } else full
                         Thread {
@@ -1132,7 +1344,7 @@ open class ViewerActivity : AppCompatActivity() {
                                     ) { out ->
                                         bitmap.compress(
                                             android.graphics.Bitmap.CompressFormat.JPEG,
-                                            92, out)
+                                            options.quality, out)
                                     }
                                     else -> {
                                         val page = pdf!!.startPage(
@@ -1146,6 +1358,8 @@ open class ViewerActivity : AppCompatActivity() {
                                     }
                                 }
                             }.getOrDefault(false)
+                            if (bitmap !== full) full.recycle()
+                            bitmap.recycle()
                             runOnUiThread {
                                 if (ok) done++
                                 bar.progress = index + 1
@@ -1158,7 +1372,12 @@ open class ViewerActivity : AppCompatActivity() {
                 }, 400)
             }
         }
-        step(0)
+        view.evaluateJavascript(
+            "window.vwCurrentSlide ? vwCurrentSlide() : -1"
+        ) { raw ->
+            restoreSlide = raw?.toIntOrNull() ?: -1
+            step(0)
+        }
     }
 
     private fun drawSelectableText(
@@ -1534,6 +1753,8 @@ open class ViewerActivity : AppCompatActivity() {
             }
             // Only the card that has the button may ask
             PortMessage.SimpleView -> if (kind == FileKind.PDF && cardOffersSimple) askForSimpleView()
+            // Only a Markdown page may ask for the file a link in it names
+            is PortMessage.MdLink -> if (kind == FileKind.MD) openMdLink(said.encodedPath)
             // Only a PDF shrinks its pages, and zooms its own double tap while they are
             is PortMessage.Shrunk -> if (kind == FileKind.PDF) doubleTapZoom?.leftToPage = said.on
             // A PDF's zoom readout, and the WebView half of a preset zoom it asked for
@@ -1748,6 +1969,7 @@ open class ViewerActivity : AppCompatActivity() {
             uri, kind, documentMime(ext),
             openedIn = intent.getStringExtra(EXTRA_FOLDER),
             simplePdf = { simplePdf },
+            htmlJs = kind == FileKind.HTML && htmlJsAsked,
         )
 
         web.webViewClient = object : WebViewClientCompat() {
@@ -1923,7 +2145,11 @@ open class ViewerActivity : AppCompatActivity() {
                     // foot for the phone's navigation bar
                     (documentChrome?.let { "&top=${it.heightDp()}&foot=${it.footDp()}" } ?: "") +
                     floor +
-                    (if (cardOffersSimple) "&simple=1" else "")
+                    (if (cardOffersSimple) "&simple=1" else "") +
+                    (if (kind == FileKind.HTML && htmlJsAsked) "&js=1" else "") +
+                    (intent.getStringExtra(EXTRA_MD_ANCHOR)
+                        ?.takeIf { kind == FileKind.MD && it.isNotEmpty() }
+                        ?.let { "&anchor=${Uri.encode(it)}" } ?: "")
             )
         }) { app ->
             val total = documentLength(app, uri)

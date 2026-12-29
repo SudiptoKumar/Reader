@@ -27,6 +27,11 @@ internal fun unknownFileOpensAs(stream: InputStream, length: Long): FileKind {
     return when {
         isBinaryStl(head, length) || startsAsTextStl(head) -> FileKind.MODEL
         startsAsDxf(head) -> FileKind.DRAWING
+        startsAsArchive(head) -> FileKind.ARCHIVE
+        startsAsMobi(head) -> FileKind.MOBI
+        startsAsRaster(head) -> FileKind.RASTER
+        startsAsGlb(head) -> FileKind.MODEL
+        startsAsDwg(head) -> FileKind.DRAWING
         isText(head) -> FileKind.TEXT
         else -> FileKind.UNSUPPORTED
     }
@@ -135,3 +140,42 @@ private fun startsAsProseText(head: ByteArray): Boolean {
         at + text.length <= head.size && text.indices.all { head[at + it] == text[it].code.toByte() }
     return startsWith("{\\rtf") || startsWith("<?xml") || startsWith("<office:document")
 }
+
+/** RAR, 7z, gzip, bzip2 and xz by their magic, and a tar by its ustar mark. */
+private fun startsAsArchive(head: ByteArray): Boolean {
+    fun starts(vararg bytes: Int): Boolean =
+        head.size >= bytes.size && bytes.indices.all { head[it].toInt() and 0xFF == bytes[it] }
+    return starts(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07) ||
+        starts(0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C) ||
+        starts(0x1F, 0x8B) ||
+        starts(0x42, 0x5A, 0x68) ||
+        starts(0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00) ||
+        (head.size > 262 && String(head, 257, 5, Charsets.US_ASCII) == "ustar")
+}
+
+/** A Mobipocket book says BOOKMOBI at byte 60 of its Palm database header. */
+private fun startsAsMobi(head: ByteArray): Boolean =
+    head.size > 68 && String(head, 60, 8, Charsets.US_ASCII) == "BOOKMOBI"
+
+/** A PSD says 8BPS; a TIFF says II* or MM and a zero, in its own byte order. */
+private fun startsAsRaster(head: ByteArray): Boolean {
+    if (head.size < 4) return false
+    val psd = String(head, 0, 4, Charsets.US_ASCII) == "8BPS"
+    val tiff = (head[0] == 'I'.code.toByte() && head[1] == 'I'.code.toByte() &&
+        head[2] == 42.toByte() && head[3] == 0.toByte()) ||
+        (head[0] == 'M'.code.toByte() && head[1] == 'M'.code.toByte() &&
+            head[2] == 0.toByte() && head[3] == 42.toByte()) ||
+        (head[0] == 'I'.code.toByte() && head[1] == 'I'.code.toByte() &&
+            head[2] == 43.toByte() && head[3] == 0.toByte()) ||
+        (head[0] == 'M'.code.toByte() && head[1] == 'M'.code.toByte() &&
+            head[2] == 0.toByte() && head[3] == 43.toByte())
+    return psd || tiff
+}
+
+private fun startsAsGlb(head: ByteArray): Boolean =
+    head.size >= 4 && String(head, 0, 4, Charsets.US_ASCII) == "glTF"
+
+/** A DWG begins with its version, AC10 and two digits. */
+private fun startsAsDwg(head: ByteArray): Boolean =
+    head.size >= 6 && String(head, 0, 4, Charsets.US_ASCII) == "AC10" &&
+        head[4].toInt().toChar().isDigit() && head[5].toInt().toChar().isDigit()

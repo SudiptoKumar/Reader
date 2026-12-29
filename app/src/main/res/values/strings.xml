@@ -9,7 +9,7 @@
     <!-- Every kind Reader opens, the ones behind the ETC tile included, since a screen reader
          hears it in place of the first screen's tiles. FormatRegistryTest fails until a new
          kind is named here. -->
-    <string name="what_it_opens">Opens PDFs, Word, OpenDocument and Rich Text documents, Excel spreadsheets, PowerPoint slides, images, video, audio, Markdown, web pages, text files, books, zips, 3D models and CAD drawings.</string>
+    <string name="what_it_opens">Opens PDFs, Word, OpenDocument and Rich Text documents, Excel spreadsheets, PowerPoint slides, images, video, audio, Markdown, web pages, text files, books, archives, 3D models and CAD drawings.</string>
     <string name="open_a_file">Choose a file</string>
     <string name="recent_files">Recently opened</string>
     <string name="folders">Folders</string>
@@ -21,9 +21,9 @@
     <!-- What the list of a .zip says in place of its contents. The second is a zip handed
          over as a stream rather than a file, which has to be read from the start and so
          cannot be looked inside; a saved copy is a file. -->
-    <string name="archive_unreadable">Reader can\'t read this zip. It may be damaged, or not a zip at all.</string>
-    <string name="archive_not_seekable">Reader can\'t look inside this zip from where it is. Save a copy from the menu and open that instead.</string>
-    <string name="archive_too_large">This zip holds more files than Reader can list.</string>
+    <string name="archive_unreadable">Reader can\'t read this archive. It may be damaged, or its headers may be under a password.</string>
+    <string name="archive_not_seekable">Reader can\'t look inside this archive from where it is. Save a copy from the menu and open that instead.</string>
+    <string name="archive_too_large">This archive holds more files than Reader can list.</string>
     <!-- Beside a file in a zip that is listed and cannot be opened, and what tapping it says.
          A password-protected file opens with its password, and says why when it cannot: it is
          locked with PKWARE's Strong Encryption, which next to nothing writes. -->
@@ -120,6 +120,20 @@
          it is shown as the text it is written in -->
     <string name="show_as_text">Show as text</string>
     <string name="shown_as_text">Shown as text</string>
+    <!-- A CSV or TSV sheet, shown as the raw text it is written in, and back -->
+    <string name="show_raw_text">Show raw text</string>
+    <string name="shown_raw_text">Shown as raw text</string>
+    <!-- A web page file's JavaScript, off unless the reader asks for this open -->
+    <string name="html_js">Allow page JavaScript</string>
+    <string name="html_js_on">Page JavaScript on</string>
+    <!-- A Markdown link to a file beside it that Reader could not find, most
+         often because the file was opened on its own, without its folder -->
+    <string name="md_link_not_found">That linked file could not be found beside this one</string>
+    <!-- Choosing the app language in Settings -->
+    <string name="language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english">English</string>
+    <string name="language_bangla">বাংলা (Bangla)</string>
     <!-- Under the name of a PDF in the simple view, on a phone whose WebView pdf.js can't run
          on: its pages are pictures, so there is no text to search, and the renderer draws no
          filled-in form fields, and draws highlights and comments only from Android 15. -->

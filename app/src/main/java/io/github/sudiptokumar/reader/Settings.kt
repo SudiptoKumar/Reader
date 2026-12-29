@@ -3,7 +3,9 @@ package io.github.sudiptokumar.reader
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
+import androidx.core.os.LocaleListCompat
 
 /**
  * The reader's own preferences, as opposed to [Recents], which is a record of what
@@ -28,6 +30,7 @@ object Settings {
     private const val KEY_THEME = "theme_mode"
     private const val KEY_PDF_ONE_PAGE = "pdf_one_page"
     private const val KEY_PDF_ROTATION = "pdf_rotation"
+    private const val KEY_LANGUAGE = "language"
 
     /**
      * The sizes the text of a book, a text file or a Markdown file can be set to, as a
@@ -124,6 +127,36 @@ object Settings {
     fun setThemeMode(context: Context, mode: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit { putInt(KEY_THEME, mode) }
+    }
+
+    /**
+     * The app language the reader chose: "" for the phone's own, else "en" or
+     * "bn" (values-bn carries the main screens in Bangla, the rest falls back
+     * to English). Applied through AppCompat's per-app locales, which Android
+     * 13 and later also shows in the phone's own settings for Reader.
+     */
+    fun language(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_LANGUAGE, "").orEmpty()
+            .takeIf { it == "en" || it == "bn" } ?: ""
+
+    fun setLanguage(context: Context, tag: String) {
+        val chosen = tag.takeIf { it == "en" || it == "bn" } ?: ""
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putString(KEY_LANGUAGE, chosen) }
+        applyLanguage(chosen)
+    }
+
+    /** Puts [tag] ("" for the phone's own) into effect, if it is not already. */
+    fun applyLanguage(tag: String) {
+        val wanted = if (tag.isEmpty()) {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(tag)
+        }
+        if (AppCompatDelegate.getApplicationLocales() != wanted) {
+            AppCompatDelegate.setApplicationLocales(wanted)
+        }
     }
 
     fun sortOrder(context: Context): SortOrder {

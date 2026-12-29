@@ -188,3 +188,24 @@ def test_a_style_for_print_is_not_used_on_screen(viewer, page, made):
     opened(viewer, page, made("printed.htm", source))
     p = shadow(page, "const s = getComputedStyle(root.querySelector('p')); return [s.display, s.color]")
     assert p == ["block", "rgb(1, 2, 3)"]
+
+
+def test_page_javascript_runs_only_when_asked_and_only_in_its_frame(viewer, page, made):
+    source = ("<!doctype html><html><head><title>T</title></head><body>"
+              "<h1 id='h'>before</h1>"
+              "<script>document.getElementById('h').textContent = 'ran';"
+              "try { parent.document.title = 'pwned'; } catch (e) {}</script>"
+              "</body></html>")
+    # Off by default: nothing runs, as before
+    opened(viewer, page, made("scripted.html", source))
+    assert shadow(page, "return root.querySelector('h1').textContent") == "before"
+    assert page.query_selector("#vw-js-frame") is None
+
+    # Asked for: it runs, in a sandboxed frame that cannot reach this page
+    viewer("html.html", made("scripted.html", source), js="1")
+    frame = page.wait_for_selector("#vw-js-frame", timeout=20000)
+    assert frame.get_attribute("sandbox") == "allow-scripts"
+    inner = page.frame_locator("#vw-js-frame")
+    inner.locator("h1").wait_for(timeout=20000)
+    assert inner.locator("h1").text_content() == "ran"
+    assert page.title() == "Web page"

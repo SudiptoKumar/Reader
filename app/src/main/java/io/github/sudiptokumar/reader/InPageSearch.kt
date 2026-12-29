@@ -121,7 +121,7 @@ internal class InPageSearch(
         // pages, or in a GIF, AVIF, ICO or SVG: even an SVG's text is inside an <img>, where the
         // WebView's find does not look.
         val wordless = kind == FileKind.MODEL || kind == FileKind.DRAWING || kind == FileKind.PDF_SIMPLE ||
-            kind == FileKind.IMAGE_WEB
+            kind == FileKind.IMAGE_WEB || kind == FileKind.RASTER
         if (web == null || blocked || wordless) {
             // No WebView at all, or a PDF, Word or Markdown file under the card saying the WebView
             // is too old, which has no document on it to search.

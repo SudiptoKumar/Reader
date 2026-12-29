@@ -933,6 +933,51 @@ class ViewerActivityTest {
         }
     }
 
+    /** A CSV sheet offers its raw text, and comes back to the sheet. */
+    @Test
+    fun showRawTextOpensACsvInTheTextPageAndBack() {
+        val uri = FixtureProvider.uriFor("budget.csv")
+        fun ActivityController<ViewerActivity>.item() =
+            get().findViewById<MaterialToolbar>(R.id.toolbar).menu.findItem(R.id.action_show_as_text)
+
+        val first = view(uri)
+        assertThat(first.pageName()).isEqualTo("xlsx.html")
+        assertThat(first.item().isVisible).isTrue()
+        assertThat(first.item().title.toString())
+            .isEqualTo(context.getString(R.string.show_raw_text))
+
+        first.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+            .performIdentifierAction(R.id.action_show_as_text, 0)
+        val raw = first.madeAgain()
+        assertThat(raw.pageName()).isEqualTo("text.html")
+        assertThat(raw.item().isChecked).isTrue()
+        assertThat(raw.underTheName()).isEqualTo(context.getString(R.string.shown_raw_text))
+
+        raw.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+            .performIdentifierAction(R.id.action_show_as_text, 0)
+        assertThat(raw.madeAgain().pageName()).isEqualTo("xlsx.html")
+    }
+
+    /** A web page offers its JavaScript, off until asked, and the page is told. */
+    @Test
+    fun htmlJavaScriptIsOffUntilAsked() {
+        val uri = FixtureProvider.uriFor("page.htm")
+        fun ActivityController<ViewerActivity>.item() =
+            get().findViewById<MaterialToolbar>(R.id.toolbar).menu.findItem(R.id.action_html_js)
+
+        val first = view(uri)
+        assertThat(first.item().isVisible).isTrue()
+        assertThat(first.item().isChecked).isFalse()
+        assertThat(first.loadedUrl()).doesNotContain("js=1")
+
+        first.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+            .performIdentifierAction(R.id.action_html_js, 0)
+        val on = first.madeAgain()
+        assertThat(on.item().isChecked).isTrue()
+        assertThat(on.loadedUrl()).contains("js=1")
+        assertThat(on.underTheName()).isEqualTo(context.getString(R.string.html_js_on))
+    }
+
     /** Only those two: a text file already is its text, and a Word file's is not readable. */
     @Test
     fun showAsTextIsOfferedForNothingElse() {

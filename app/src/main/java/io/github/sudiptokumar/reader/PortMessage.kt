@@ -188,6 +188,14 @@ internal sealed interface PortMessage {
      * from the file. Plain text, only ever shown. See parseProperties.
      */
     data class Properties(val fields: List<Pair<String, String>>) : PortMessage
+
+    /**
+     * The reader tapped a link in a Markdown file to another Markdown file beside it,
+     * as the relative path the file wrote, percent-encoded by md.js so it is one word
+     * on the wire. The app checks it again before opening anything: see
+     * ViewerActivity.openMdLink.
+     */
+    data class MdLink(val encodedPath: String) : PortMessage
 }
 
 /**
@@ -319,6 +327,15 @@ internal fun parsePortMessage(data: String?): PortMessage? {
     if (data != null && data.startsWith("sel ")) return parseSelection(data)
     if (data != null && (data == "props" || data.startsWith("props\n"))) {
         return parseProperties(data)
+    }
+    if (data != null && data.startsWith("mdlink ")) {
+        val path = data.substring(7)
+        // One percent-encoded relative path, nothing else: no spaces, no controls,
+        // and no longer than a path a file would write.
+        if (path.isEmpty() || path.length > 2048 ||
+            path.any { it <= ' ' || it == '\u007f' }
+        ) return null
+        return PortMessage.MdLink(path)
     }
     if (data != null && data.startsWith("zoom ")) {
         val percent = data.substring(5).toIntOrNull() ?: return null

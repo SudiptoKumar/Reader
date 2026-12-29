@@ -82,7 +82,7 @@ class VendoredLibsTest {
         val expected = listOf(
             "pdf.min.mjs", "pdf.worker.min.mjs", "jszip3.min.js",
             "docx-preview.min.js", "xlsx.full.min.js", "marked.umd.js",
-            "purify.min.js", "katex/katex.min.js", "katex/katex.min.css",
+            "purify.min.js", "mermaid.min.js", "katex/katex.min.js", "katex/katex.min.css",
             "pptx/pptxjs.js", "pptx/filereader.js",
             "pptx/jquery.min.js", "pptx/jszip2.min.js", "pptx/d3.min.js",
             "pptx/nv.d3.min.js", "pptx/pptxjs.css", "pptx/nv.d3.min.css",

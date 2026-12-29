@@ -101,17 +101,23 @@ internal fun badgeFor(name: String, mime: String?): Pair<String, Int> {
     val ext = FileKind.extOf(name)
     return when (FileKind.detect(ext, mime)) {
         FileKind.PDF, FileKind.PDF_SIMPLE -> PDF_BADGE
-        FileKind.PROSE -> if (FileKind.isLegacyDeck(ext, mime)) PPT_BADGE else DOC_BADGE
-        FileKind.DOCX, FileKind.EPUB -> DOC_BADGE
+        FileKind.PROSE -> if (FileKind.isDeckOutline(ext, mime)) PPT_BADGE else DOC_BADGE
+        FileKind.DOCX, FileKind.EPUB, FileKind.MOBI -> DOC_BADGE
         FileKind.XLSX -> XLS_BADGE
         FileKind.PPTX -> PPT_BADGE
-        FileKind.IMAGE, FileKind.IMAGE_WEB -> IMG_BADGE
+        FileKind.IMAGE, FileKind.IMAGE_WEB, FileKind.RASTER -> IMG_BADGE
         FileKind.PLAYER -> if (FileKind.isAudio(ext, mime)) AUD_BADGE else VID_BADGE
         FileKind.MD -> MD_BADGE
         FileKind.TEXT, FileKind.HTML -> TXT_BADGE
         FileKind.MODEL -> MODEL_BADGE
         FileKind.DRAWING -> DRAWING_BADGE
-        FileKind.ARCHIVE -> ZIP_BADGE
+        FileKind.ARCHIVE -> when (ext) {
+            "rar", "cbr" -> "RAR" to DIR_COLOR
+            "7z", "cb7" -> "7Z" to DIR_COLOR
+            "tar", "tgz", "tbz", "tbz2", "txz", "tar.gz", "tar.bz2", "tar.xz" ->
+                "TAR" to DIR_COLOR
+            else -> ZIP_BADGE
+        }
         FileKind.UNSUPPORTED -> FILE_BADGE
     }
 }

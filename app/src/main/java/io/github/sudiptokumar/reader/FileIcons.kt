@@ -93,7 +93,9 @@ internal object FileIcons {
     /** The pack icon for a file: special name, extension, direct pack name, then type. */
     fun iconNameFor(name: String, mime: String?): String {
         val lower = name.lowercase()
-        val ext = lower.substringAfterLast('.', "")
+        val ext = listOf("tar.gz", "tar.bz2", "tar.xz")
+            .firstOrNull { lower.endsWith(".$it") }
+            ?: lower.substringAfterLast('.', "")
         REFERENCE_ICONS[ext]?.let { return "fmt-$it" }
         SPECIAL_NAMES[lower]?.let { return it }
         EXT_ICONS[ext]?.let { return it }
@@ -114,8 +116,17 @@ internal object FileIcons {
             type.contains("presentation") || type == "application/vnd.ms-powerpoint" ->
                 "fmt-pptx"
             type == "application/epub+zip" -> "fmt-epub"
+            type.contains("rar") -> "fmt-rar"
+            type.contains("7z") -> "fmt-7z"
             type.contains("zip") || type.contains("compressed") || type.contains("archive") ->
                 "fmt-zip"
+            type.contains("tar") || type.contains("gzip") || type.contains("bzip") ||
+                type.contains("xz") -> "fmt-tar"
+            type.contains("mobipocket") || type.contains("amazon.ebook") -> "fmt-mobi"
+            type.contains("photoshop") -> "fmt-psd"
+            type == "image/tiff" -> "fmt-tiff"
+            type.contains("dwg") || type.contains("acad") -> "fmt-dwg"
+            type == "model/gltf-binary" -> "fmt-glb"
             else -> "document"
         }
     }
@@ -142,6 +153,16 @@ internal object FileIcons {
         "odp" to "odp",
         "rtf" to "rtf",
         "zip" to "zip",
+        "rar" to "rar", "cbr" to "rar",
+        "7z" to "7z", "cb7" to "7z",
+        "tar" to "tar", "tgz" to "tar", "tbz" to "tar", "tbz2" to "tar",
+        "txz" to "tar", "tar.gz" to "tar", "tar.bz2" to "tar", "tar.xz" to "tar",
+        "gz" to "tar", "bz2" to "tar", "xz" to "tar",
+        "mobi" to "mobi", "azw" to "mobi", "azw3" to "mobi", "prc" to "mobi",
+        "psd" to "psd",
+        "tif" to "tiff", "tiff" to "tiff",
+        "dwg" to "dwg",
+        "glb" to "glb",
     )
 
     private val SPECIAL_NAMES = mapOf(

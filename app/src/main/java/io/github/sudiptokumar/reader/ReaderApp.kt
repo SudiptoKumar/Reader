@@ -22,6 +22,9 @@ class ReaderApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Only a language chosen in Reader is re-applied: with none chosen, a
+        // per-app language set in the phone's own settings stands.
+        Settings.language(this).takeIf { it.isNotEmpty() }?.let(Settings::applyLanguage)
         when (Settings.themeMode(this)) {
             1 -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
             2 -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)

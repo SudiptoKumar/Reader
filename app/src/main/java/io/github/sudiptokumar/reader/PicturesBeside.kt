@@ -52,11 +52,24 @@ internal class PicturesBeside(
 
     /** One lookup at a time, since the page asks for its pictures at once and they share the listings. */
     @Synchronized
-    private fun find(src: String): ChildDoc? {
+    private fun find(src: String): ChildDoc? =
+        findBeside(src)?.takeIf { it.mime.startsWith("image/") }
+
+    /**
+     * The file [src] names beside the document, whatever kind it is, or null.
+     * The walk never goes above the folder that was added: see [walkBeside].
+     * A Markdown link to another Markdown file is found this way.
+     */
+    @Synchronized
+    fun findBeside(src: String): ChildDoc? {
         val steps = pictureSteps(src) ?: return null
         val folders = trail ?: return null
-        return walkBeside(folders, steps, ::listing)?.takeIf { it.mime.startsWith("image/") }
+        return walkBeside(folders, steps, ::listing)
     }
+
+    /** The URI of a file [findBeside] found, in the same tree as the document. */
+    fun uriFor(child: ChildDoc): Uri =
+        DocumentsContract.buildDocumentUriUsingTree(document, child.docId)
 
     private fun listing(folder: String): List<ChildDoc>? {
         if (folder in listings) return listings[folder]

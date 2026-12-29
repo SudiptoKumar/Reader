@@ -170,7 +170,7 @@ class ListingTest {
 
     @Test
     fun anythingUnrecognisedFallsBackToFile() {
-        assertThat(badgeFor("backup.rar", null)).isEqualTo(FILE_BADGE)
+        assertThat(badgeFor("backup.iso", null)).isEqualTo(FILE_BADGE)
         assertThat(badgeFor("noextension", null)).isEqualTo(FILE_BADGE)
         assertThat(badgeFor("slides.key", null)).isEqualTo(FILE_BADGE)
     }

@@ -1066,6 +1066,74 @@ function odtEntry(zip, name) {
 }
 
 /*
+ * An OpenDocument presentation (.odp, .otp, flat .fodp) as an outline, the
+ * way a legacy PowerPoint deck is drawn: one sheet, and on it each slide's
+ * number, text, pictures and speaker notes in turn, each slide in a
+ * .vw-slide section so Present, the slide counter and Export slides count
+ * it as they do a .pptx slide. Layout, backgrounds and master shapes are
+ * not drawn; the note over the outline says so and offers another app.
+ * The text itself goes through the same block reader as an .odt body, so
+ * paragraphs, lists, tables and pictures keep their styles.
+ */
+function odtPresentation(state, presentation) {
+  var pages = odtChildren(presentation, "draw", "page");
+  if (!pages.length) throw new Error("This presentation has no slides.");
+  if (pages.length > 5000) throw new Error("This presentation has too many slides to open here.");
+
+  var prose = state.prose;
+  vwPptNote(prose);
+  prose.base = vwProseClass(prose, { font: vwProseFont("Arial", "swiss"), size: 14 });
+  vwProseSheet(prose, { width: 612, height: 792, top: 54, right: 54, bottom: 54, left: 54 });
+
+  var number = vwProseClass(prose, { size: 10, color: "#6b6b6b", before: 20, after: 2 });
+  var firstNumber = vwProseClass(prose, { size: 10, color: "#6b6b6b", after: 2 });
+  var empty = vwProseClass(prose, { italic: true, color: "#6b6b6b" });
+  var notesBox = vwProseClass(prose, { before: 6, after: 4, padLeft: 10,
+    borderLeft: { width: 2, color: "#b8b3a7" } });
+  var notesHead = vwProseClass(prose, { size: 10, bold: true, color: "#6b6b6b", after: 2 });
+
+  pages.forEach(function (page, i) {
+    var section = document.createElement("section");
+    section.className = "vw-slide";
+    prose.body.appendChild(section);
+
+    var name = odtAttr(page, "draw", "name");
+    var tag = document.createElement("p");
+    tag.className = (i ? number : firstNumber) + " vw-keep-next";
+    tag.textContent = "Slide " + (i + 1) +
+      (name && !/^page\d+$/i.test(name) ? " - " + name : "");
+    section.appendChild(tag);
+
+    odtBlocks(state, page, section, { scope: "content", level: 0 });
+
+    // Speaker notes sit in a presentation:notes child, which the block
+    // reader passes over; draw them under a Notes heading, as the legacy
+    // PowerPoint outline does
+    for (var c = page.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.localName !== "notes") continue;
+      var holder = document.createElement("div");
+      odtBlocks(state, c, holder, { scope: "content", level: 0 });
+      if (!holder.textContent.trim()) continue;
+      var box = document.createElement("div");
+      box.className = notesBox;
+      var head = document.createElement("p");
+      head.className = notesHead + " vw-keep-next";
+      head.textContent = "Notes";
+      box.appendChild(head);
+      while (holder.firstChild) box.appendChild(holder.firstChild);
+      section.appendChild(box);
+    }
+
+    if (section.textContent.trim() === tag.textContent.trim()) {
+      var none = document.createElement("p");
+      none.className = empty;
+      none.textContent = "No text or pictures on this slide";
+      section.appendChild(none);
+    }
+  });
+}
+
+/*
  * Draws the document in buffer into container, and resolves when it is all there,
  * pictures included.
  */
@@ -1099,7 +1167,11 @@ function vwReadOdt(buffer, container) {
 
   return opened.then(function (file) {
     var body = file.content.getElementsByTagNameNS(ODT_NS.office, "text")[0];
-    if (!body) throw new Error("This is not an OpenDocument text document.");
+    var presentation =
+      file.content.getElementsByTagNameNS(ODT_NS.office, "presentation")[0];
+    if (!body && !presentation) {
+      throw new Error("This is not an OpenDocument text document or presentation.");
+    }
 
     var state = {
       prose: vwProseOpen(container),
@@ -1116,6 +1188,12 @@ function vwReadOdt(buffer, container) {
     state.prose.base = vwProseClass(state.prose, {
       font: base.font, size: base.size, color: base.color
     });
+
+    if (presentation && !body) {
+      odtPresentation(state, presentation);
+      odtFlushNotes(state);
+      return Promise.all(state.pending).then(function () { return state.prose; });
+    }
 
     // The first block's style names the page the document starts on, and the first
     // block can be a heading or a table as well as a paragraph

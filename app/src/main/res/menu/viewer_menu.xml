@@ -72,6 +72,14 @@
         android:title="@string/show_as_text"
         android:visible="false"
         app:showAsAction="never" />
+    <!-- A web page file's own JavaScript, off unless asked, for this open only.
+         It runs in a sandboxed frame in html.js, with no network. -->
+    <item
+        android:id="@+id/action_html_js"
+        android:checkable="true"
+        android:title="@string/html_js"
+        android:visible="false"
+        app:showAsAction="never" />
     <!-- The files either side of this one in its folder, for a document opened from a folder
          added in Gander, in the order the folder is listed in; greyed at either end. A video or a
          track has the player's own buttons for this instead. Issue #87. -->

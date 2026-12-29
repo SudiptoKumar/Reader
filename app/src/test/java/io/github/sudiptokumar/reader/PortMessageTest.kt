@@ -64,6 +64,15 @@ class PortMessageTest {
     // ---------------------------------------------------------------
 
     @Test
+    fun aMarkdownLinkIsRead() {
+        assertThat(parsePortMessage("mdlink guide%2Fstart.md%23install"))
+            .isEqualTo(PortMessage.MdLink("guide%2Fstart.md%23install"))
+        assertThat(parsePortMessage("mdlink ")).isNull()
+        assertThat(parsePortMessage("mdlink a b.md")).isNull()
+        assertThat(parsePortMessage("mdlink " + "a".repeat(2049))).isNull()
+    }
+
+    @Test
     fun aPageMessageIsRead() {
         assertThat(parsePortMessage("page 3 10")).isEqualTo(PortMessage.Page(3, 10))
         assertThat(parsePortMessage("page 1 1")).isEqualTo(PortMessage.Page(1, 1))

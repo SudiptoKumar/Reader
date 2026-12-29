@@ -415,6 +415,28 @@ class MainActivity : AppCompatActivity() {
             Settings.setShowAppIcon(this, show)
         }
 
+        val languageNames = listOf(
+            "" to getString(R.string.language_system),
+            "en" to getString(R.string.language_english),
+            "bn" to getString(R.string.language_bangla),
+        )
+        view.findViewById<TextView>(R.id.languageValue).text =
+            languageNames.firstOrNull { it.first == Settings.language(this) }?.second
+        view.findViewById<View>(R.id.languageRow).setOnClickListener {
+            val current = languageNames.indexOfFirst { it.first == Settings.language(this) }
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.language)
+                .setSingleChoiceItems(
+                    languageNames.map { it.second }.toTypedArray(), current
+                ) { dialog, which ->
+                    dialog.dismiss()
+                    // Recreates the screens in the chosen language
+                    Settings.setLanguage(this, languageNames[which].first)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
         view.findViewById<View>(R.id.aboutAuthor)
             .setOnClickListener { openUrl(getString(R.string.url_author)) }
 

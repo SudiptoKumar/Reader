@@ -109,6 +109,17 @@
   #content .vw-callout-caution { border-color: #b91c1c; }
   #content mark { background: #fde68a; color: inherit; padding: 0 2px; }
   #content pre { position: relative; }
+
+  #content .vw-mermaid { margin: 1em 0; border: 1px solid #d0d7de; border-radius: 8px; padding: 8px 12px 12px; }
+  #content .vw-mermaid-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .85em; color: #57606a; }
+  #content .vw-mermaid-toggle { padding: 4px 10px; border: 1px solid #8884; border-radius: 6px; background: transparent; color: inherit; }
+  #content .vw-mermaid-diagram { overflow-x: auto; text-align: center; }
+  #content .vw-mermaid-diagram svg { max-width: 100%; height: auto; }
+  #content .vw-mermaid-note { font-size: .85em; color: #57606a; }
+  @media screen and (prefers-color-scheme: dark) {
+    #content .vw-mermaid { border-color: #30363d; }
+    #content .vw-mermaid-bar, #content .vw-mermaid-note { color: #9198a1; }
+  }
   .vw-copy-code { position: absolute; top: 6px; right: 6px; padding: 4px 10px;
     border: 1px solid #8884; border-radius: 6px; background: transparent; color: inherit; }
 </style>
@@ -123,6 +134,7 @@
 <script src="find.js"></script>
 <script src="spot.js"></script>
 <script src="md-math.js"></script>
+<script src="md-mermaid.js"></script>
 <script src="md.js"></script>
 </body>
 </html>

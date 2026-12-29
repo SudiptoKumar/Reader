@@ -38,6 +38,14 @@ class FileIconsTest {
             "song.mp3" to "audio",
             "book.epub" to "fmt-epub",
             "pack.zip" to "fmt-zip",
+            "pack.rar" to "fmt-rar",
+            "pack.7z" to "fmt-7z",
+            "pack.tar.gz" to "fmt-tar",
+            "book.mobi" to "fmt-mobi",
+            "art.psd" to "fmt-psd",
+            "scan.tiff" to "fmt-tiff",
+            "plan.dwg" to "fmt-dwg",
+            "model.glb" to "fmt-glb",
             "model.stl" to "3d",
             "plan.dxf" to "drawio",
             "README.md" to "fmt-md",
@@ -76,6 +84,10 @@ class FileIconsTest {
         assertThat(FileIcons.iconNameFor("attachment", "text/markdown")).isEqualTo("fmt-md")
         assertThat(FileIcons.iconNameFor("attachment", "image/png")).isEqualTo("image")
         assertThat(FileIcons.iconNameFor("attachment", null)).isEqualTo("document")
+        assertThat(FileIcons.iconNameFor("attachment", "application/x-rar-compressed"))
+            .isEqualTo("fmt-rar")
+        assertThat(FileIcons.iconNameFor("attachment", "application/x-7z-compressed"))
+            .isEqualTo("fmt-7z")
     }
 
     @Test
@@ -83,11 +95,13 @@ class FileIconsTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val names = context.assets.list("format-icons")!!.toSet()
         for (icon in listOf("pdf", "word", "pptx", "md", "xlsx", "txt", "html", "csv", "epub",
-            "odt", "ods", "odp", "rtf", "zip")) {
+            "odt", "ods", "odp", "rtf", "zip", "rar", "7z", "tar", "mobi", "psd", "tiff",
+            "dwg", "glb")) {
             assertThat(names).contains("$icon.svg")
         }
         for (name in listOf("a.pdf", "a.docx", "a.pptx", "a.md", "a.xlsx", "a.txt",
-            "a.html", "a.csv", "a.epub", "a.odt", "a.ods", "a.odp", "a.rtf", "a.zip")) {
+            "a.html", "a.csv", "a.epub", "a.odt", "a.ods", "a.odp", "a.rtf", "a.zip",
+            "a.rar", "a.7z", "a.tar.gz", "a.mobi", "a.psd", "a.tiff", "a.dwg", "a.glb")) {
             assertThat(FileIcons.iconFor(context, name, null)).isNotNull()
         }
     }

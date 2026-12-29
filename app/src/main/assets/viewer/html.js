@@ -172,8 +172,47 @@
     return body;
   }
 
+  /*
+   * The page with its JavaScript, when the reader asked for it from the menu
+   * (js=1 on the URL, off unless asked, and only for this file). The file is
+   * framed whole in a sandboxed srcdoc copy: allow-scripts and nothing else,
+   * so it runs in an opaque origin that cannot reach this page, the app's
+   * channel or the document beside it, cannot navigate the viewer or open
+   * popups, and its own policy below refuses it the network, other frames
+   * and forms. Inline script and handlers run; a script the file names by
+   * address, beside it or on a website, does not load. Find in page does
+   * not search inside the frame.
+   */
+  var JS_CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; " +
+    "style-src 'unsafe-inline' data:; img-src data: blob:; font-src data: blob:; " +
+    "media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; " +
+    "form-action 'none'; base-uri 'none'; worker-src blob:";
+
+  function drawWithJs(source) {
+    var meta = '<meta http-equiv="Content-Security-Policy" content="' + JS_CSP + '">';
+    var framed = /<head[^>]*>/i.test(source)
+      ? source.replace(/<head[^>]*>/i, function (head) { return head + meta; })
+      : meta + source;
+    var host = document.getElementById("content");
+    var frame = document.createElement("iframe");
+    frame.id = "vw-js-frame";
+    frame.title = vwName;
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.srcdoc = framed;
+    host.appendChild(frame);
+    window.vwFindParts = {
+      count: function () { return 1; },
+      root: function () { return host; },
+      show: function () { return host; },
+      shown: function () { return 0; }
+    };
+    return host;
+  }
+
   read()
-    .then(draw)
+    .then(function (source) {
+      return vwParams.get("js") === "1" ? drawWithJs(source) : draw(source);
+    })
     .then(function (body) {
       vwStatusDone();
       vwSpot.keep(function () { return body; });

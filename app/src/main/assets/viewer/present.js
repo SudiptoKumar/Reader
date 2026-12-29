@@ -1,7 +1,9 @@
 /* Present mode, Decks and PDF Viewer parity: one slide or page at a time,
    full screen, tap or swipe for next and previous, counter shown, double tap
-   or the Exit button leaves. Works on PPTXjs slides (.slide) and PDF pages
-   (.pg). The app turns landscape on for slides and restores it on exit. */
+   or the Exit button leaves. Works on PPTXjs slides (.slide), the slide
+   sections of a legacy PowerPoint or OpenDocument outline (.vw-slide) and
+   PDF pages (.pg). The app turns landscape on for slides and restores it
+   on exit. */
 (function () {
   var items = [];
   var at = 0;
@@ -9,14 +11,17 @@
   var on = false;
 
   function collect() {
-    items = Array.from(document.querySelectorAll("#result .slide, .pg"));
+    items = Array.from(document.querySelectorAll("#result .slide, .vw-slide, .pg"));
     return items.length;
   }
 
   function show() {
     items.forEach(function (el, i) {
       el.style.display = i === at ? "" : "none";
-      if (i === at) el.scrollIntoView({ block: "center" });
+      if (i === at) {
+        var tall = el.getBoundingClientRect().height > window.innerHeight;
+        el.scrollIntoView({ block: tall ? "start" : "center" });
+      }
     });
     if (bar) bar.textContent = (at + 1) + " / " + items.length + "   Exit";
   }
@@ -46,6 +51,7 @@
       document.body.appendChild(bar);
     }
     bar.style.display = "";
+    if (window.vwSlideCounterRefresh) window.vwSlideCounterRefresh();
     show();
     return items.length;
   };
@@ -58,6 +64,7 @@
     document.body.style.background = "";
     if (bar) bar.style.display = "none";
     if (window.vwReapplyPageMode) window.vwReapplyPageMode();
+    if (window.vwSlideCounterRefresh) window.vwSlideCounterRefresh();
     // the app polls vwPresentActive and restores orientation
   };
 
@@ -89,22 +96,49 @@
   }, true);
 })();
 
-/* Decks export + zoom helpers (1.2.0). */
+/* Decks export, zoom and the normal-view slide counter. A slide is a PPTXjs
+   slide or one outline section (.vw-slide) of a legacy PowerPoint or
+   OpenDocument deck, so Present, stepping, the counter and Export all count
+   the same slides the same way. */
 (function () {
-  function slides() { return Array.from(document.querySelectorAll("#result .slide")); }
+  function slides() {
+    return Array.from(document.querySelectorAll("#result .slide, .vw-slide"));
+  }
   window.vwSlideCount = function () { return slides().length; };
   window.vwCurrentSlide = function () {
+    var list = slides();
+    if (!list.length) return 0;
+    // At the very top the first slide is the one being read, even when a
+    // short outline deck fits the screen whole and its last slide sits
+    // nearer the middle
+    if (window.scrollY <= 2) return 0;
+    // At the very bottom the last slide is the one being read, even when
+    // the deck is too short for it to reach the middle of the screen
+    var docHeight = Math.max(document.body.scrollHeight,
+      document.documentElement.scrollHeight);
+    if (window.scrollY + window.innerHeight >= docHeight - 2) {
+      return list.length - 1;
+    }
     var mid = window.innerHeight / 2, best = 0, bestD = 1e18;
-    slides().forEach(function (el, i) {
-      var r = el.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - mid);
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i].getBoundingClientRect();
+      // The slide the middle of the screen is inside, which for a tall
+      // outline slide stays the answer until it has really been left;
+      // otherwise the slide whose nearest edge is nearest the middle
+      if (r.top <= mid && r.bottom >= mid) return i;
+      var d = r.bottom < mid ? mid - r.bottom : r.top - mid;
       if (d < bestD) { bestD = d; best = i; }
-    });
+    }
     return best;
   };
+  function scrollToSlide(el) {
+    var tall = el.getBoundingClientRect().height > window.innerHeight;
+    el.scrollIntoView({ block: tall ? "start" : "center" });
+  }
   window.vwGoSlide = function (i) {
     var s = slides(); if (!s.length) return 0;
     i = Math.max(0, Math.min(s.length - 1, i));
-    s[i].scrollIntoView({ block: "center" });
+    scrollToSlide(s[i]);
     return i;
   };
   var zoom = 100;
@@ -115,14 +149,62 @@
     r.style.transform = zoom === 100 ? "" : "scale(" + zoom / 100 + ")";
     return zoom;
   };
+
+  /* The counter in normal view: "3 / 12" at the foot of the screen,
+     following the scroll. Present mode has its own bar in the same place
+     and Export draws the view, so the counter stands aside for both. */
+  var counter = null;
+  var exporting = false;
+  var queued = false;
+  function refreshCounter() {
+    queued = false;
+    var list = slides();
+    if (!list.length || window.vwPresentActive || exporting) {
+      if (counter) counter.style.display = "none";
+      return;
+    }
+    if (!counter) {
+      counter = document.createElement("div");
+      counter.id = "vw-slide-counter";
+      counter.setAttribute("aria-hidden", "true");
+      counter.style.cssText =
+        "position:fixed;right:16px;bottom:16px;z-index:9998;padding:8px 14px;" +
+        "border-radius:999px;background:rgba(0,0,0,.65);color:#fff;" +
+        "font:500 15px Roboto,sans-serif;pointer-events:none";
+      document.body.appendChild(counter);
+    }
+    counter.style.display = "";
+    counter.textContent = (window.vwCurrentSlide() + 1) + " / " + list.length;
+  }
+  function queueCounter() {
+    if (queued) return;
+    queued = true;
+    if (window.requestAnimationFrame) requestAnimationFrame(refreshCounter);
+    else refreshCounter();
+  }
+  window.vwSlideCounterRefresh = refreshCounter;
+  window.addEventListener("scroll", queueCounter, { passive: true });
+  window.addEventListener("resize", queueCounter);
+  /* Slides arrive after this script on every deck page, so look again until
+     they are there; after that the scroll listener is enough. */
+  var tries = 0;
+  (function waitForSlides() {
+    refreshCounter();
+    if (!slides().length && tries++ < 75) setTimeout(waitForSlides, 400);
+  })();
+
   window.vwExportShow = function (i) {
+    exporting = true;
+    refreshCounter();
     var s = slides();
     s.forEach(function (el, j) { el.style.display = j === i ? "" : "none"; });
-    if (s[i]) s[i].scrollIntoView({ block: "center" });
+    if (s[i]) scrollToSlide(s[i]);
     return s.length;
   };
   window.vwExportDone = function () {
+    exporting = false;
     slides().forEach(function (el) { el.style.display = ""; });
+    queueCounter();
   };
   /* Slide text lines with rects relative to the slide, for selectable PDF text. */
   window.vwSlideText = function (i) {

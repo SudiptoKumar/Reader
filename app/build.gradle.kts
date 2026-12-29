@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.sudiptokumar.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // A device test that hangs blocks the whole nightly run behind it, and
@@ -116,7 +116,10 @@ android {
         // ./gradlew lintDebug (it fails once, on purpose, having written a new
         // baseline), and read the diff before committing it.
         disable += setOf(
-            "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi"
+            "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi",
+            // values-bn translates the main screens; the rest falls back to English
+            // on purpose until it is translated, which is not a build failure.
+            "MissingTranslation"
         )
         baseline = file("lint-baseline.xml")
         warningsAsErrors = true

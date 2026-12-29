@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="icon/reader.png" width="120" alt="Reader logo" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="icon/reader-logo-dark.png" />
+    <img src="icon/reader-logo-light.png" width="120" alt="Reader logo" />
+  </picture>
 </p>
 
 <h1 align="center">Reader</h1>
@@ -32,11 +35,13 @@ Layout previews of the app screens. Real phone screenshots replace these after d
 
 - Word DOCX and DOC, Excel XLSX and XLS with sheet tabs, PowerPoint PPTX
 - PDF, ODT, ODS, RTF, EPUB, Markdown, text and code files
-- Photos, video, audio, ZIP archives, STL models and DXF drawings
+- Photos, video, audio, ZIP, RAR, 7z and TAR archives, STL and GLB models, DXF drawings and DWG previews
+- MOBI and AZW books, PSD and TIFF pictures
 - Open With from any file manager, plus a built-in file picker
 - Recently opened files and granted folders, kept on the device
 - Find in document, pinch zoom, night mode, resume where you left off
 - Light and dark theme in the Decks design framework, led by the logo blue
+- Universal Docs 4-sheet logo everywhere: launcher, splash, home, About and notifications, white tile in light and dark tile in dark
 - Optional hidden app icon: turn off Show app icon in Settings and files still open with Reader
 - File type icons from a bundled icon pack in folders, recents, search and archives
 - Edit text, Markdown, code, CSV and HTML with live colours, formatting bars, find and replace, undo and redo
@@ -78,7 +83,7 @@ Build with JDK 21 and the Android SDK (platform 36):
 - `app/src/main/assets/viewer` - offline document viewers
 - `app/src/main/res` - Decks-framework theme, layouts and icon
 - `screenshots` - phone screenshots
-- `icon` - Reader logo
+- `icon` - Reader logo (light, dark, transparent and full-bleed, PNG and SVG)
 
 ## Credits
 

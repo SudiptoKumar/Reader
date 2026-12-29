@@ -231,6 +231,18 @@ class FormatRegistryTest {
             "application/vnd.ms-pki.stl" to FileKind.MODEL,
             "application/dxf" to FileKind.DRAWING,
             "application/x-dxf" to FileKind.DRAWING,
+            "image/vnd.dwg" to FileKind.DRAWING,
+            "application/acad" to FileKind.DRAWING,
+            "model/gltf-binary" to FileKind.MODEL,
+            "application/x-mobipocket-ebook" to FileKind.MOBI,
+            "application/vnd.amazon.ebook" to FileKind.MOBI,
+            "application/vnd.rar" to FileKind.ARCHIVE,
+            "application/x-rar-compressed" to FileKind.ARCHIVE,
+            "application/x-7z-compressed" to FileKind.ARCHIVE,
+            "application/x-tar" to FileKind.ARCHIVE,
+            "application/gzip" to FileKind.ARCHIVE,
+            "application/x-bzip2" to FileKind.ARCHIVE,
+            "application/x-xz" to FileKind.ARCHIVE,
         ) + MACRO_ENABLED.flatMap { (mime, kind) ->
             listOf(mime to kind, mime.lowercase() to kind)
         }
@@ -269,7 +281,9 @@ class FormatRegistryTest {
                 FileKind.MODEL -> listOf(listOf("3d model"))
                 FileKind.DRAWING -> listOf(listOf("cad drawing"))
                 FileKind.EPUB -> listOf(listOf("book", "epub"))
-                FileKind.ARCHIVE -> listOf(listOf("zip"))
+                FileKind.MOBI -> listOf(listOf("book"))
+                FileKind.RASTER -> listOf(listOf("image"))
+                FileKind.ARCHIVE -> listOf(listOf("archive"))
                 FileKind.UNSUPPORTED -> emptyList()
             }
             names.forEach { words ->

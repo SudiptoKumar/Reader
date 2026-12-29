@@ -70,7 +70,8 @@ object Thumbs {
      */
     internal fun supportedInArchive(kind: FileKind, ext: String, at: EntryLocation): Boolean = when (kind) {
         FileKind.IMAGE, FileKind.IMAGE_WEB -> true
-        FileKind.PLAYER -> !FileKind.isAudio(ext, null) && at.method == ZipReader.METHOD_STORED && at.lock == Lock.NONE
+        FileKind.PLAYER -> !FileKind.isAudio(ext, null) && at.format == "zip" &&
+            at.method == ZipReader.METHOD_STORED && at.lock == Lock.NONE
         else -> false
     }
 

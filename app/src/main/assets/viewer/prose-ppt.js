@@ -463,6 +463,11 @@ function vwReadPpt(buffer, container) {
 
   for (var s = 0; s < deck.slides.length; s++) {
     var slide = deck.slides[s];
+    // One section a slide, so Present, the slide counter and Export slides
+    // (present.js) count and pick these slides as they do a .pptx deck's
+    var slideEl = document.createElement("section");
+    slideEl.className = "vw-slide";
+    body.appendChild(slideEl);
     var label = "Slide " + (s + 1);
     var named = slide.title.map(function (t) { return t.text; }).join("\n").replace(/^\s+|\s+$/g, "");
 
@@ -475,32 +480,32 @@ function vwReadPpt(buffer, container) {
       var tag = document.createElement("p");
       tag.className = (s ? number : firstNumber) + " vw-keep-next";
       tag.textContent = label;
-      body.appendChild(tag);
+      slideEl.appendChild(tag);
       head.className = title + " vw-keep-next";
       head.textContent = named;
     } else {
       head.className = (s ? number : firstNumber) + " " + vwProseClass(prose, { bold: true }) + " vw-keep-next";
       head.textContent = label;
     }
-    body.appendChild(head);
+    slideEl.appendChild(head);
 
     var blocks = slide.blocks;
     for (var b = 0; b < blocks.length; b++) {
       if (blocks[b].paragraphs) {
-        paragraphs(body, blocks[b].paragraphs);
+        paragraphs(slideEl, blocks[b].paragraphs);
       } else if (blocks[b].picture) {
         var pic = blocks[b].picture;
         var holder = document.createElement("p");
         holder.className = picture;
         holder.appendChild(vwProsePicture(prose, pic.bytes, pic.width, pic.height, "Picture on slide " + (s + 1)));
-        body.appendChild(holder);
+        slideEl.appendChild(holder);
       }
     }
     if (!named && !blocks.length && !slide.notes.length) {
       var none = document.createElement("p");
       none.className = empty;
       none.textContent = "No text or pictures on this slide";
-      body.appendChild(none);
+      slideEl.appendChild(none);
     }
 
     if (slide.notes.length) {
@@ -511,7 +516,7 @@ function vwReadPpt(buffer, container) {
       nh.textContent = "Notes";
       notes.appendChild(nh);
       paragraphs(notes, slide.notes, 12);
-      body.appendChild(notes);
+      slideEl.appendChild(notes);
     }
   }
   return Promise.resolve(prose);

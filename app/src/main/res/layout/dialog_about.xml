@@ -13,12 +13,46 @@
         android:paddingTop="4dp"
         android:paddingBottom="8dp">
 
-    <TextView
-        android:id="@+id/aboutVersion"
-        style="@style/Widget.Reader.About.Body"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        tools:text="Version 1.0.2" />
+    <!-- Brand row: the Universal Docs logo, white tile in light and dark
+         tile at night, beside the name and version. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_brand" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/aboutVersion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                tools:text="Version 1.0.2" />
+        </LinearLayout>
+    </LinearLayout>
 
     <TextView
         style="@style/Widget.Reader.About.Body"
@@ -61,6 +95,29 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:contentDescription="@string/show_app_icon" />
+    </LinearLayout>
+
+    <!-- The app language: System, English or Bangla. Tapping opens the choice. -->
+    <LinearLayout
+        android:id="@+id/languageRow"
+        style="@style/Widget.Reader.About.Row"
+        android:contentDescription="@string/language">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Widget.Reader.About.Row.Title"
+                android:text="@string/language" />
+
+            <TextView
+                android:id="@+id/languageValue"
+                style="@style/Widget.Reader.About.Row.Subtitle"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Clickable, but no link text is shown: the row itself is the link. -->

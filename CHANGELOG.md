@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- New logo everywhere: the Universal Docs 4-sheet mark replaces the blue tile in the launcher (adaptive, round, legacy and monochrome), splash, home brand row, About, notification icon and README. White tile in light, dark tile in dark.
+- Markdown: Mermaid diagrams render in the page, relative links open the linked note, and CSV gains a raw view. HTML preview gains a per-document JavaScript toggle, off by default.
+- Bangla: main screens translated (values-bn), the rest falls back to English.
+- Slides: export picks slides with checkboxes, PowerPoint shows a slide counter, and PPT/ODP decks export too, with resolution and quality choices.
+- More formats open: RAR and 7z archives (stored and common methods), MOBI books, PSD and TIFF images, DWG preview, GLB 3D models, and tar with gz, bz2 or xz. Compressed RAR, full DWG, GLB textures, material colours and animation, DRM or HUFF/CDIC MOBI, JPEG/CCITT TIFF and PPMd or AES 7z are not supported yet and say so in the app.
+
 ## 1.1.0
 
 - File lists use the icon pack Karn supplied: all 916 preview icons embedded, mapped by file type and folder name.

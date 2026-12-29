@@ -15,16 +15,18 @@ if (!vwWebViewTooOld("Markdown files")) {
       pointPicturesBeside(content);
       markToDos(content);
       vwMdEnhance(content);
+      vwMdLinks(content);
       if (window.vwMdExtras) vwMdExtras(content);
       // Code reads left to right in a document of any language, unless the code
       // itself says otherwise.
       content.querySelectorAll("pre, code").forEach(function (el) {
         if (!el.hasAttribute("dir") && !el.parentElement.closest("pre[dir], code[dir]")) el.dir = "ltr";
       });
-      return vwMath.draw(content).then(function () {
+      return Promise.all([vwMath.draw(content), vwMermaid.draw(content)]).then(function () {
         content.dir = vwMostlyRightToLeft(proseText(content)) ? "rtl" : "ltr";
         vwStatusDone();
         vwSpot.keep(function () { return content; });
+        vwMdAnchor(content);
       });
     })
     .catch(function (e) { vwOpenFailed("Could not render this Markdown file", String(e)); });
@@ -159,7 +161,7 @@ function vwMdEnhance(content) {
   }
 }
 
-/* Emoji shortcodes + mermaid fallback block (clean-room, offline). */
+/* Emoji shortcodes (clean-room, offline). Mermaid blocks are drawn by md-mermaid.js. */
 window.vwMdExtras = function (content) {
   var emoji = {smile:"😊",heart:"❤️",check:"✅",x:"❌",warning:"⚠️",star:"⭐",
     fire:"🔥",book:"📖",bulb:"💡",rocket:"🚀",tada:"🎉",thumbsup:"👍",
@@ -174,12 +176,51 @@ window.vwMdExtras = function (content) {
     if (node.nodeType !== 1 || /CODE|PRE/.test(node.tagName)) return;
     Array.from(node.childNodes).forEach(walk);
   }
-  content.querySelectorAll("code.language-mermaid").forEach(function (code) {
-    var box = document.createElement("div");
-    box.className = "vw-mermaid";
-    box.style.cssText = "border:1px solid #8884;border-radius:8px;padding:12px;white-space:pre-wrap;font-family:monospace";
-    box.textContent = "Diagram\n" + code.textContent;
-    code.closest("pre").replaceWith(box);
-  });
   walk(content);
 };
+
+/* A link to another Markdown file beside this one, such as [next](guide/start.md)
+   or [up](../README.md#install). The app opens that file in a viewer of its own
+   (PortMessage.MdLink), so Back comes back here. Only a relative path ending in
+   a Markdown extension is taken: a website, a mail address and a jump within
+   this page keep the behaviour they already had, and any other relative file
+   stays plain navigation the app refuses, as before. The path is checked again
+   in the app, against the folder this file was opened from. */
+var VW_MD_LINK = /^(?![a-z][a-z0-9+.-]*:)(?!\/\/)(?!\/)([^?#]+\.(?:md|markdown|mdx|mkd))(?:[?#].*)?$/i;
+function vwMdLinks(content) {
+  content.querySelectorAll("a[href]").forEach(function (link) {
+    var href = link.getAttribute("href") || "";
+    if (!VW_MD_LINK.test(href.trim())) return;
+    link.classList.add("vw-md-link");
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      vwTellApp("mdlink " + encodeURIComponent(href.trim()));
+    });
+  });
+}
+
+/* Headings get GitHub-style ids where the file gave them none, so a link to
+   other.md#install, or to #install in this file, lands on the heading. */
+function vwMdHeadingIds(content) {
+  var seen = {};
+  content.querySelectorAll("h1,h2,h3,h4,h5,h6").forEach(function (head) {
+    if (head.id) { seen[head.id] = true; return; }
+    var slug = head.textContent.trim().toLowerCase()
+      .replace(/[^\p{L}\p{N} _-]/gu, "")
+      .replace(/ /g, "-");
+    if (!slug) return;
+    var id = slug, n = 0;
+    while (seen[id]) { n += 1; id = slug + "-" + n; }
+    seen[id] = true;
+    head.id = id;
+  });
+}
+
+function vwMdAnchor(content) {
+  vwMdHeadingIds(content);
+  var anchor = vwParams.get("anchor");
+  if (!anchor) return;
+  var target = document.getElementById(anchor) ||
+    content.querySelector('a[name="' + CSS.escape(anchor) + '"]');
+  if (target) target.scrollIntoView();
+}

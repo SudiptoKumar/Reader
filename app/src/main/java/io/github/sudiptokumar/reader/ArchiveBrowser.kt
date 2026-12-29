@@ -24,6 +24,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import java.io.ByteArrayInputStream
+import java.io.SequenceInputStream
 import java.nio.charset.Charset
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
@@ -303,13 +305,65 @@ internal class ArchiveBrowser(
         val source = afd?.let(ZipSource::open)
         when {
             afd == null -> Listing.Failed(R.string.archive_unreadable)
-            source == null -> {
-                afd.close()
-                Listing.Failed(R.string.archive_not_seekable)
+            source != null -> source.use {
+                val head = it.read(0, minOf(it.length, 512L).toInt())
+                val format = ArchiveFormats.formatOf(archiveName, head)
+                when {
+                    format == "zip" -> {
+                        val index = ZipReader.index(it, codePage = chosen)
+                        Listing.Ready(ArchiveTree(index.entries), index.codePage)
+                    }
+                    format in ArchiveFormats.STREAMED -> {
+                        val entries = ArchiveFormats.listStream(
+                            it.stream(0, it.length), format, archiveName
+                        )
+                        Listing.Ready(ArchiveTree(entries), null)
+                    }
+                    else -> {
+                        val archiveSource = ArchiveSource(it.length, it::read, it::stream)
+                        Listing.Ready(
+                            ArchiveTree(ArchiveFormats.list(archiveSource, format)), null
+                        )
+                    }
+                }
             }
-            else -> source.use {
-                val index = ZipReader.index(it, codePage = chosen)
-                Listing.Ready(ArchiveTree(index.entries), index.codePage)
+            else -> {
+                // A pipe rather than a descriptor: a tar and its wrappings
+                // read from the start anyway, so those still list. A zip,
+                // RAR or 7z needs to be read in place.
+                afd.close()
+                val input = activity.contentResolver.openInputStream(archive)
+                if (input == null) {
+                    Listing.Failed(R.string.archive_unreadable)
+                } else {
+                    input.use {
+                        val head = ByteArray(512)
+                        var filled = 0
+                        while (filled < head.size) {
+                            val n = it.read(head, filled, head.size - filled)
+                            if (n < 0) break
+                            filled += n
+                        }
+                        val format = ArchiveFormats.formatOf(
+                            archiveName, head.copyOf(filled)
+                        )
+                        val whole = SequenceInputStream(
+                            ByteArrayInputStream(head, 0, filled), it
+                        )
+                        when {
+                            format in ArchiveFormats.STREAMED -> Listing.Ready(
+                                ArchiveTree(
+                                    ArchiveFormats.listStream(whole, format, archiveName)
+                                ),
+                                null,
+                            )
+                            format == "tar" -> Listing.Ready(
+                                ArchiveTree(Tar.list(whole, "tar")), null
+                            )
+                            else -> Listing.Failed(R.string.archive_not_seekable)
+                        }
+                    }
+                }
             }
         }
     } catch (_: ZipReader.TooLarge) {
@@ -320,7 +374,7 @@ internal class ArchiveBrowser(
         // list, and what failed was one large allocation that is garbage the moment it fails.
         Listing.Failed(R.string.archive_too_large)
     } catch (_: Exception) {
-        // Damaged, not a zip at all, or no longer readable: a grant can lapse while the list
+        // Damaged, not an archive at all, or no longer readable: a grant can lapse while the list
         // is on screen, and a change of theme reads the archive again
         Listing.Failed(R.string.archive_unreadable)
     }

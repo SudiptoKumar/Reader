@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Universal Docs App Icon (Full-Bleed Square)">
+  <title>Universal Docs App Icon (Full-Bleed Square)</title>
+  <rect x="0" y="0" width="512" height="512" fill="#FFFFFF"/>
+  <g transform="translate(256 264) scale(0.84) translate(-256 -256)">
+
+  <g id="universal-docs-mark" transform="translate(256 256) scale(1.02) translate(-256 -256)">
+    <!-- Red sheet (PDF) -->
+    <g transform="translate(76, 102) rotate(-14)">
+      <rect x="0" y="0" width="214" height="292" rx="24" ry="24" fill="#EA4335"/>
+    </g>
+
+    <!-- Subtle shadow from yellow onto red -->
+    <g transform="translate(132, 102) rotate(-2)">
+      <rect x="-8" y="4" width="214" height="288" rx="24" ry="24" fill="#000000" opacity="0.14"/>
+      <rect x="0" y="0" width="214" height="288" rx="24" ry="24" fill="#FBBC04"/>
+    </g>
+
+    <!-- Subtle shadow from green onto yellow -->
+    <g transform="translate(174, 104) rotate(0)">
+      <rect x="-7" y="4" width="216" height="288" rx="24" ry="24" fill="#000000" opacity="0.14"/>
+      <rect x="0" y="0" width="216" height="288" rx="24" ry="24" fill="#34A853"/>
+    </g>
+
+    <!-- Blue front sheet (DOCX / TXT / MD / HTML) -->
+    <g transform="translate(216, 114) rotate(13)">
+      <path d="M24,0 L164,0 L226,62 L226,270 A24,24 0 0 1 202,294 L24,294 A24,24 0 0 1 0,270 L0,24 A24,24 0 0 1 24,0 Z" fill="#000000" opacity="0.14" transform="translate(-7, 6)"/>
+      <path d="M24,0 L164,0 L226,62 L226,270 A24,24 0 0 1 202,294 L24,294 A24,24 0 0 1 0,270 L0,24 A24,24 0 0 1 24,0 Z" fill="#4285F4"/>
+      <path d="M164,0 L164,40 A22,22 0 0 0 186,62 L226,62 Z" fill="#1967D2"/>
+      <!-- 4 clean minimal horizontal lines -->
+      <rect x="34" y="138" width="158" height="15" rx="7.5" ry="7.5" fill="#F4F8FE"/>
+      <rect x="34" y="171" width="158" height="15" rx="7.5" ry="7.5" fill="#F4F8FE"/>
+      <rect x="34" y="204" width="158" height="15" rx="7.5" ry="7.5" fill="#F4F8FE"/>
+      <rect x="34" y="237" width="98" height="15" rx="7.5" ry="7.5" fill="#F4F8FE"/>
+    </g>
+  </g>
+  </g>
+</svg>

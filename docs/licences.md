@@ -26,6 +26,7 @@ Released under the MIT Licence, the full text of which appears below.
 | NVD3 | 1.8.1-dev | Apache-2.0 |
 | marked | 18.1.1 | MIT |
 | KaTeX | 0.19.1 | MIT |
+| Mermaid | 11.12.0 | MIT |
 | JSZip | 3.10.1 | MIT (elected) |
 | JSZip | 2.4.0 | MIT (elected) |
 | pako (inside JSZip) | bundled | MIT |
@@ -363,6 +364,7 @@ Applies to Gander itself and to the following bundled libraries:
 
 - marked 18.1.1, Copyright (c) 2018+ MarkedJS, and Copyright (c) 2011-2018 Christopher Jeffrey
 - KaTeX 0.19.1, Copyright (c) 2013-2020 Khan Academy and other contributors
+- Mermaid 11.12.0, Copyright (c) 2014-2022 Knut Sveidqvist
 - JSZip 3.10.1, Copyright (c) 2009-2016 Stuart Knightley
 - JSZip 2.4.0, Copyright (c) 2009-2014 Stuart Knightley
 - pako, Copyright (c) 2014-2017 Vitaly Puzrin and Andrei Tuputcyn
