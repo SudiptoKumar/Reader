@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- PDF icon redrawn as the reference red page with a white swirl loop and PDF label everywhere it appears (folder, recents, search, About grid, welcome and filter tiles all share the one format icon), and the About and folder screenshots re-shot at Version 1.4.0 with the real icons.
+
 - Parity closing pass: search counts every match on a large file (no 10,000 ceiling), HTML sibling scripts, styles, images, fonts and media load beside the file in JavaScript mode, the editor colours by a TextMate-order tokenizer, TalkBack gets a real HTML tablist and document landmarks, Reader speaks read.me's eight languages plus Bangla in full, Markdown prints images and Mermaid diagrams whole to PDF, PDF zoom counts in point scale (100% is the page at its own size), and the PDF zoom and properties dialogs return after rotation. Dynamic colour and the hidden-by-default launcher stay Reader's own by design; see docs/PARITY.md.
 
 - PDF reading now follows PDF Viewer row for row: Open document from inside the viewer, Continuous scroll and One page checkmarks in PDF Viewer's menu order, a tap on the page puts the title bar away and brings it back, the selection bar stands over the top with Copy all and Copy, Copy all copies every page's text with a blank line between pages, zoom steps PDF Viewer's presets from 20% to 1000% with a minus, percentage and plus row, a one-page swipe turns on PDF Viewer's own test and animation, the password prompt has Cancel, Properties shows every field in PDF Viewer's order with a dash where the file says nothing, a password-locked PDF prints as the file it is, there is no rubber-band overscroll, and debug builds gain Toggle text layer visibility and Crash WebView. The search bar and its query survive process death.
