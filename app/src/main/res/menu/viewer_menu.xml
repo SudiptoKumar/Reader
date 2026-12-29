@@ -125,4 +125,39 @@
         android:title="@string/show_in_file_manager"
         android:visible="false"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_edit"
+        android:title="@string/edit_file"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_present"
+        android:title="@string/present"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_first_page"
+        android:title="@string/first_page"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_last_page"
+        android:title="@string/last_page"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_copy_all"
+        android:title="@string/copy_all"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_open_browser"
+        android:title="@string/open_in_browser"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_export_image"
+        android:title="@string/export_slide_image"
+        android:visible="false"
+        app:showAsAction="never" />
 </menu>

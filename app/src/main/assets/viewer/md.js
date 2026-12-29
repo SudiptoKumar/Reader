@@ -6,12 +6,15 @@ if (!vwWebViewTooOld("Markdown files")) {
   vwFetchDoc("text")
     .then(function (txt) {
       marked.use(vwMath.extension);
-      var html = marked.parse(txt, { gfm: true, breaks: false });
+      var prepared = vwMdPrepare(txt);
+      var html = marked.parse(prepared.text, { gfm: true, breaks: false });
+      if (prepared.front) html = prepared.front + html;
       var content = document.getElementById("content");
       DOMPurify.addHook("uponSanitizeAttribute", notAHook);
       content.innerHTML = DOMPurify.sanitize(html, PURIFY);
       pointPicturesBeside(content);
       markToDos(content);
+      vwMdEnhance(content);
       // Code reads left to right in a document of any language, unless the code
       // itself says otherwise.
       content.querySelectorAll("pre, code").forEach(function (el) {
@@ -66,4 +69,91 @@ function proseText(root) {
     }
   }
   return parts.join("").slice(0, VW_DIRECTION_SAMPLE);
+}
+
+/* read.me parity pack, fresh logic: YAML frontmatter as a styled block,
+   ==highlight==, GitHub callouts, footnotes, code colours with copy buttons,
+   and a contents list from the headings. */
+function vwMdPrepare(txt) {
+  var front = "";
+  var m = /^---\n([\s\S]*?)\n---\n?/.exec(txt);
+  if (m) {
+    txt = txt.slice(m[0].length);
+    front = '<pre class="vw-frontmatter">' +
+      m[1].replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</pre>";
+  }
+  txt = txt.replace(/==([^=\n]+)==/g, "<mark>$1</mark>");
+  var notes = {};
+  txt = txt.replace(/^\[\^([^\]]+)\]:\s*(.+)$/gm, function (_, id, body) {
+    notes[id] = body;
+    return "";
+  });
+  var order = [];
+  txt = txt.replace(/\[\^([^\]]+)\]/g, function (_, id) {
+    if (!notes[id]) return "[^" + id + "]";
+    if (order.indexOf(id) < 0) order.push(id);
+    var n = order.indexOf(id) + 1;
+    return '<sup><a href="#vw-fn-' + n + '">' + n + "</a></sup>";
+  });
+  if (order.length) {
+    txt += "\n\n---\n\n" + order.map(function (id, i) {
+      return '<p id="vw-fn-' + (i + 1) + '"><small>' + (i + 1) + ". " + notes[id] + "</small></p>";
+    }).join("\n");
+  }
+  return { text: txt, front: front };
+}
+
+var vwMdHeadings = [];
+var vwMdContentsSaid = "";
+var vwMdContentsKept = [];
+window.vwPageCommand = function (msg) {
+  if (msg.charAt(0) !== "e") return;
+  var entry = vwContentsEntry(vwMdContentsKept, msg);
+  var head = entry && vwMdHeadings[entry.place - 1];
+  if (head) head.scrollIntoView();
+};
+window.vwPortReady = function () {
+  if (vwMdContentsSaid && window.vwFind) vwFind.post(vwMdContentsSaid);
+};
+
+function vwMdEnhance(content) {
+  content.querySelectorAll("blockquote").forEach(function (quote) {
+    var first = quote.querySelector("p");
+    var m = first && /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/.exec(first.textContent);
+    if (!m) return;
+    quote.classList.add("vw-callout", "vw-callout-" + m[1].toLowerCase());
+    first.textContent = first.textContent.replace(m[0], "");
+    var label = document.createElement("strong");
+    label.textContent = m[1].charAt(0) + m[1].slice(1).toLowerCase();
+    quote.insertBefore(label, quote.firstChild);
+  });
+  content.querySelectorAll("pre code").forEach(function (code) {
+    var lang = (code.className.match(/language-([\w-]+)/) || [])[1];
+    if (window.hljs && lang && hljs.getLanguage(lang)) {
+      try { code.innerHTML = hljs.highlight(code.textContent, { language: lang, ignoreIllegals: true }).value; } catch (e) {}
+    }
+    var pre = code.closest("pre");
+    if (!pre || pre.querySelector(".vw-copy-code")) return;
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "vw-copy-code";
+    button.textContent = "Copy";
+    button.addEventListener("click", function () {
+      var text = code.textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    });
+    pre.appendChild(button);
+  });
+  vwMdHeadings = Array.from(content.querySelectorAll("h1,h2,h3,h4,h5,h6"));
+  if (vwMdHeadings.length > 1) {
+    var top = Math.min.apply(null, vwMdHeadings.map(function (h) { return Number(h.tagName[1]); }));
+    var sent = vwContents(vwMdHeadings.map(function (h, i) {
+      return { depth: Number(h.tagName[1]) - top, place: i + 1, title: h.textContent };
+    }));
+    vwMdContentsSaid = sent.message;
+    vwMdContentsKept = sent.kept;
+    if (vwMdContentsSaid && window.vwFind) vwFind.post(vwMdContentsSaid);
+  }
 }

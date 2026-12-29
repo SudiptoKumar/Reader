@@ -1,64 +1,195 @@
 package io.github.sudiptokumar.reader
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.net.Uri
-import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
+import com.caverock.androidsvg.SVG
 
 /**
- * The default system icon for a file type, as Android itself would show it:
- * the icon of the app a VIEW intent for that type would open, Reader aside.
- * A type no other app claims, or one Android has no name for, gets a clean
- * generic document icon. Never a letter tile.
- *
- * Icons are cached by type for the process: installing a new handler mid
- * session shows after the next launch, which is a fair trade for not asking
- * the package manager on every row of a scrolling list.
+ * File preview icons come from the icon pack Karn supplied (916 SVG files in
+ * assets/file-icons.zip), replacing the system-icon approach of 1.0.2. Every icon
+ * in the pack is embedded; [iconNameFor] maps a file to the best one by name,
+ * extension, then type, with a document fallback. Rendering is offline with
+ * AndroidSVG, which runs no script and fetches nothing; rendered bitmaps are
+ * cached by icon name for the process.
  */
 internal object FileIcons {
 
-    /** Type to icon, with null kept: an unclaimed type must not re-query per row. */
     private val cache = mutableMapOf<String, Drawable?>()
 
-    private val MIME_SHAPE = Regex("[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+")
+    /** Rendered at 96px: rows show about 40dp, so this stays sharp on dense screens. */
+    private const val RENDER_PX = 96
 
-    /** The type to ask Android about: the provider's, unless it says nothing useful. */
-    fun mimeFor(name: String, mime: String?): String? {
-        val given = mime?.lowercase()?.substringBefore(';')?.trim()
-        if (!given.isNullOrEmpty() && given != "application/octet-stream" &&
-            MIME_SHAPE.matches(given)
-        ) {
-            return given
-        }
-        return when (val ext = name.substringAfterLast('.', "").lowercase()) {
-            // Named here rather than left to MimeTypeMap, whose table has
-            // differed between Android versions for exactly this type.
-            "md", "markdown" -> "text/markdown"
-            else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
-        }
-    }
+    fun iconFor(context: Context, name: String, mime: String?): Drawable =
+        drawableFor(context, iconNameFor(name, mime))
 
-    fun iconFor(context: Context, name: String, mime: String?): Drawable {
-        val type = mimeFor(name, mime)
-        val found = type?.let {
-            if (cache.containsKey(it)) cache[it] else resolve(context, it).also { icon -> cache[it] = icon }
-        }
-        // A fresh instance per row: a cached drawable shared between ImageViews
-        // carries its bounds and state with it.
+    fun folderIconFor(context: Context, name: String): Drawable =
+        drawableFor(context, folderIconNameFor(name))
+
+    private fun drawableFor(context: Context, icon: String): Drawable {
+        val found = if (cache.containsKey(icon)) cache[icon] else render(context, icon)
+            .also {
+                if (cache.size >= 128) cache.remove(cache.keys.first())
+                cache[icon] = it
+            }
         return found?.constantState?.newDrawable()?.mutate()
             ?: ContextCompat.getDrawable(context, R.drawable.ic_file_generic)!!
     }
 
-    private fun resolve(context: Context, mime: String): Drawable? = runCatching {
-        val intent = Intent(Intent.ACTION_VIEW)
-            .addCategory(Intent.CATEGORY_DEFAULT)
-            .setDataAndType(Uri.parse("content://reader.file/file"), mime)
-        context.packageManager
-            .queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            .firstOrNull { it.activityInfo.packageName != context.packageName }
-            ?.loadIcon(context.packageManager)
+    private var packBytes: ByteArray? = null
+
+    private fun render(context: Context, icon: String): Drawable? = runCatching {
+        val bytes = packBytes ?: context.assets.open("file-icons.zip")
+            .use { it.readBytes() }.also { packBytes = it }
+        var found: SVG? = null
+        java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(bytes)).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (entry.name == "$icon.svg") {
+                    found = SVG.getFromInputStream(zip)
+                    break
+                }
+                entry = zip.nextEntry
+            }
+        }
+        val svg = found ?: return@runCatching null
+        svg.documentWidth = RENDER_PX.toFloat()
+        svg.documentHeight = RENDER_PX.toFloat()
+        val bitmap = Bitmap.createBitmap(RENDER_PX, RENDER_PX, Bitmap.Config.ARGB_8888)
+        svg.renderToCanvas(Canvas(bitmap))
+        BitmapDrawable(context.resources, bitmap)
     }.getOrNull()
+
+    /** The pack icon for a folder, by what its name says is inside. */
+    fun folderIconNameFor(name: String): String {
+        val lower = name.lowercase()
+        val named = "folder-" + lower.replace(' ', '-')
+        if (named in ICON_PACK_NAMES) return named
+        return when {
+            listOf("image", "photo", "picture", "screenshot", "camera", "dcim")
+                .any { it in lower } -> "folder-images"
+            listOf("video", "movie", "film").any { it in lower } -> "folder-video"
+            listOf("audio", "music", "song").any { it in lower } -> "folder-audio"
+            listOf("download").any { it in lower } -> "folder-download"
+            listOf("archive", "backup", "zip").any { it in lower } -> "folder-archive"
+            listOf("markdown", "notes").any { it in lower } -> "folder-markdown"
+            listOf("pdf").any { it in lower } -> "folder-pdf"
+            else -> "folder-docs"
+        }
+    }
+
+    /** The pack icon for a file: special name, extension, direct pack name, then type. */
+    fun iconNameFor(name: String, mime: String?): String {
+        val lower = name.lowercase()
+        SPECIAL_NAMES[lower]?.let { return it }
+        val ext = lower.substringAfterLast('.', "")
+        EXT_ICONS[ext]?.let { return it }
+        if (ext in ICON_PACK_NAMES) return ext
+        val type = mime?.lowercase()?.substringBefore(';')?.trim().orEmpty()
+        return when {
+            type == "application/pdf" -> "pdf"
+            type.startsWith("image/") -> "image"
+            type.startsWith("video/") -> "video"
+            type.startsWith("audio/") -> "audio"
+            type == "text/markdown" || type == "text/x-markdown" -> "markdown"
+            type == "text/html" -> "html"
+            type == "application/json" -> "json"
+            type == "application/xml" || type == "text/xml" -> "xml"
+            type.contains("wordprocessing") || type == "application/msword" -> "word"
+            type.contains("spreadsheet") || type == "application/vnd.ms-excel" ||
+                type == "text/csv" -> "table"
+            type.contains("presentation") || type == "application/vnd.ms-powerpoint" ->
+                "powerpoint"
+            type == "application/epub+zip" -> "epub"
+            type.contains("zip") || type.contains("compressed") || type.contains("archive") ->
+                "zip"
+            else -> "document"
+        }
+    }
+
+    private val SPECIAL_NAMES = mapOf(
+        "readme" to "readme", "readme.md" to "readme", "readme.txt" to "readme",
+        "license" to "license", "license.md" to "license", "license.txt" to "license",
+        "licence" to "license", "copying" to "license",
+        "dockerfile" to "docker", ".gitignore" to "git", ".gitattributes" to "git",
+        ".gitmodules" to "git", "makefile" to "makefile", "cmakelists.txt" to "cmake",
+        "gemfile" to "gemfile", "authors" to "authors", "changelog" to "changelog",
+        "changelog.md" to "changelog", "contributing" to "contributing",
+        "contributing.md" to "contributing",
+    )
+
+    private val EXT_ICONS: Map<String, String> = buildMap<String, String> {
+        fun add(icon: String, vararg exts: String) { exts.forEach { put(it, icon) } }
+        add("pdf", "pdf")
+        add("word", "doc", "docx", "docm", "dot", "dotx", "odt", "ott", "fodt", "rtf", "pages")
+        add(
+            "table", "xls", "xlsx", "xlsm", "xlsb", "xltx", "xlt", "csv", "tsv", "ods", "fods",
+            "numbers",
+        )
+        add("powerpoint", "ppt", "pptx", "pps", "ppsx", "pptm", "pot", "potx", "odp", "key")
+        add("markdown", "md", "markdown", "mdx", "mkd")
+        add("html", "html", "htm", "xhtml", "mhtml")
+        add("document", "txt", "text", "log", "nfo", "asc")
+        add("json", "json", "jsonc", "json5", "geojson", "ipynb")
+        add("xml", "xml", "xsd", "xsl", "plist", "rss", "atom", "opml")
+        add("yaml", "yaml", "yml")
+        add("toml", "toml")
+        add(
+            "image", "jpg", "jpeg", "png", "webp", "bmp", "heic", "heif", "gif", "svg", "avif",
+            "ico", "tif", "tiff", "raw", "dng", "psd", "ai", "sketch", "fig",
+        )
+        add(
+            "video", "mp4", "m4v", "mov", "mkv", "webm", "3gp", "3g2", "m2ts", "mts", "avi",
+            "flv", "wmv", "mpg", "mpeg",
+        )
+        add(
+            "audio", "mp3", "m4a", "aac", "flac", "wav", "ogg", "oga", "opus", "amr", "wma",
+            "aiff", "mid", "midi", "m3u", "m3u8",
+        )
+        add("epub", "epub", "mobi", "azw", "azw3", "fb2", "cbz", "cbr")
+        add(
+            "zip", "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "zst", "tgz", "iso", "dmg",
+            "apk", "aab", "jar", "war", "ear", "deb", "rpm", "msi", "exe",
+        )
+        add("3d", "stl", "obj", "fbx", "gltf", "glb", "blend", "3ds", "ply", "dae")
+        add("drawio", "dxf", "dwg", "drawio", "vsd", "vsdx")
+        add("python", "py", "pyw", "pyx")
+        add("javascript", "js", "mjs", "cjs")
+        add("typescript", "ts", "cts")
+        add("react", "jsx", "tsx")
+        add("java", "java", "class")
+        add("kotlin", "kt", "kts")
+        add("css", "css", "scss", "sass", "less", "styl")
+        add("c", "c", "h")
+        add("cpp", "cpp", "cc", "cxx", "hpp", "hh")
+        add("csharp", "cs", "csx")
+        add("rust", "rs")
+        add("go", "go")
+        add("ruby", "rb", "rake", "gemspec")
+        add("php", "php")
+        add("database", "sql", "db", "sqlite", "sqlite3", "mdb", "accdb")
+        add("swift", "swift")
+        add("dart", "dart")
+        add("console", "sh", "bash", "zsh", "fish", "bat", "cmd", "ps1")
+        add("vue", "vue")
+        add("git", "gitignore", "gitattributes")
+        add("certificate", "pem", "crt", "cer", "der", "p12", "pfx")
+        add("email", "eml", "msg", "mbox")
+        add("font", "ttf", "otf", "woff", "woff2", "eot")
+        add("document", "srt", "vtt", "ass", "ini", "cfg", "conf", "properties", "env", "tex")
+        add("assembly", "asm", "s")
+        add("lua", "lua")
+        add("perl", "pl", "pm")
+        add("haskell", "hs", "lhs")
+        add("scala", "scala", "sc")
+        add("clojure", "clj", "cljs", "cljc", "edn")
+        add("erlang", "erl", "hrl")
+        add("elixir", "ex", "exs")
+        add("julia", "jl")
+        add("gradle", "gradle")
+        add("cmake", "cmake")
+    }
 }

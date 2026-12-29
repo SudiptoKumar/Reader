@@ -83,6 +83,34 @@
     #content table { display: table; overflow: visible; }
     #content .katex-display { overflow: visible; }
   }
+
+  .hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:#7c3aed;font-weight:600}
+  .hljs-string,.hljs-regexp{color:#15803d}
+  .hljs-comment,.hljs-quote{color:#6b7280;font-style:italic}
+  .hljs-number,.hljs-literal{color:#b45309}
+  .hljs-title,.hljs-name,.hljs-section{color:#185abd;font-weight:600}
+  .hljs-attr,.hljs-attribute,.hljs-variable,.hljs-template-variable{color:#0e7490}
+  .hljs-type,.hljs-class{color:#be185d}
+  @media screen and (prefers-color-scheme: dark){
+    .hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:#c4b5fd}
+    .hljs-string,.hljs-regexp{color:#86efac}
+    .hljs-comment,.hljs-quote{color:#9ca3af}
+    .hljs-number,.hljs-literal{color:#fbbf24}
+    .hljs-title,.hljs-name,.hljs-section{color:#7fc1f5}
+    .hljs-attr,.hljs-attribute,.hljs-variable,.hljs-template-variable{color:#67e8f9}
+    .hljs-type,.hljs-class{color:#f9a8d4}
+  }
+
+  #content .vw-frontmatter { opacity: .75; font-size: .85em; }
+  #content .vw-callout { border-left: 4px solid #185abd; padding: 8px 12px; }
+  #content .vw-callout-tip { border-color: #15803d; }
+  #content .vw-callout-important { border-color: #7c3aed; }
+  #content .vw-callout-warning { border-color: #b45309; }
+  #content .vw-callout-caution { border-color: #b91c1c; }
+  #content mark { background: #fde68a; color: inherit; padding: 0 2px; }
+  #content pre { position: relative; }
+  .vw-copy-code { position: absolute; top: 6px; right: 6px; padding: 4px 10px;
+    border: 1px solid #8884; border-radius: 6px; background: transparent; color: inherit; }
 </style>
 <script src="lib/marked.umd.js"></script>
 <script src="lib/purify.min.js"></script>
@@ -90,6 +118,7 @@
 <body>
 <div id="vw-status" class="vw-status vw-wait">Rendering…</div>
 <article id="content" data-vw-find></article>
+<script src="lib/highlight.min.js"></script>
 <script src="app.js"></script>
 <script src="find.js"></script>
 <script src="spot.js"></script>

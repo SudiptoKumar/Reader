@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- File lists use the icon pack Karn supplied: all 916 preview icons embedded, mapped by file type and folder name.
+- More file types open: wider code, image, audio, video, sheet and archive extensions; unknown text opens as text, unknown binary shows a clean unsupported screen.
+- Code and Markdown fences get syntax colours and a copy button; Markdown gains callouts, frontmatter, highlight marks and a contents list.
+- Editor for text, Markdown, code, CSV and HTML: live colours, formatting and HTML shortcut bars, find and replace, undo and redo, save and save copy. Non-UTF-8 files are save-copy only.
+- Present mode for PowerPoint and PDF with tap and swipe, First and Last page, Copy all text, Open in browser for HTML, Export slide as image.
+
 ## 1.0.2
 
 - File lists show the default system icon for each file type instead of generic letter tiles.

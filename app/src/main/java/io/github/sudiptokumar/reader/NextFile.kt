@@ -24,7 +24,7 @@ internal data class Neighbours(val previous: ChildDoc?, val next: ChildDoc?) {
  */
 internal fun ChildDoc.isSteppedTo(): Boolean {
     if (mime == MIME_DIR) return false
-    val kind = FileKind.detect(name.substringAfterLast('.', "").lowercase(), mime.ifEmpty { null })
+    val kind = FileKind.detect(FileKind.extOf(name), mime.ifEmpty { null })
     return kind != FileKind.UNSUPPORTED && kind != FileKind.IMAGE && kind != FileKind.IMAGE_WEB &&
         kind != FileKind.ARCHIVE
 }

@@ -109,6 +109,97 @@ class FileKindTest {
 
             // A book, issue #50
             "epub" to EPUB,
+            "jfif" to IMAGE,
+            "pjpeg" to IMAGE,
+            "pjp" to IMAGE,
+            "apng" to IMAGE,
+            "cur" to UNSUPPORTED,
+            "jxl" to UNSUPPORTED,
+            "tif" to UNSUPPORTED,
+            "tiff" to UNSUPPORTED,
+            "wmv" to UNSUPPORTED,
+            "mpg" to UNSUPPORTED,
+            "mpeg" to UNSUPPORTED,
+            "ogv" to PLAYER,
+            "f4v" to UNSUPPORTED,
+            "wma" to UNSUPPORTED,
+            "aiff" to UNSUPPORTED,
+            "aif" to UNSUPPORTED,
+            "mid" to UNSUPPORTED,
+            "midi" to UNSUPPORTED,
+            "mka" to PLAYER,
+            "caf" to UNSUPPORTED,
+            "xlt" to XLSX,
+            "tsv" to XLSX,
+            "fods" to XLSX,
+            "mdx" to MD,
+            "mkd" to MD,
+            "xhtml" to HTML,
+            "mhtml" to UNSUPPORTED,
+            "mht" to UNSUPPORTED,
+            "cbz" to ARCHIVE,
+            "jar" to ARCHIVE,
+            "apk" to ARCHIVE,
+            "epubx" to ARCHIVE,
+            "jsx" to TEXT,
+            "tsx" to TEXT,
+            "mjs" to TEXT,
+            "cjs" to TEXT,
+            "scss" to TEXT,
+            "sass" to TEXT,
+            "less" to TEXT,
+            "vue" to TEXT,
+            "svelte" to TEXT,
+            "astro" to TEXT,
+            "cs" to TEXT,
+            "fs" to TEXT,
+            "vb" to TEXT,
+            "lua" to TEXT,
+            "pl" to TEXT,
+            "pm" to TEXT,
+            "hs" to TEXT,
+            "lhs" to TEXT,
+            "scala" to TEXT,
+            "sc" to TEXT,
+            "clj" to TEXT,
+            "cljs" to TEXT,
+            "erl" to TEXT,
+            "hrl" to TEXT,
+            "ex" to TEXT,
+            "exs" to TEXT,
+            "jl" to TEXT,
+            "asm" to TEXT,
+            "s" to TEXT,
+            "ps1" to TEXT,
+            "bat" to TEXT,
+            "cmd" to TEXT,
+            "fish" to TEXT,
+            "jsonc" to TEXT,
+            "json5" to TEXT,
+            "geojson" to TEXT,
+            "xsd" to TEXT,
+            "plist" to TEXT,
+            "rss" to TEXT,
+            "atom" to TEXT,
+            "opml" to TEXT,
+            "env" to TEXT,
+            "gitignore" to TEXT,
+            "gitattributes" to TEXT,
+            "dockerfile" to TEXT,
+            "makefile" to TEXT,
+            "cmake" to TEXT,
+            "ass" to TEXT,
+            "ssa" to TEXT,
+            "eml" to TEXT,
+            "mbox" to TEXT,
+            "ics" to TEXT,
+            "vcf" to TEXT,
+            "url" to TEXT,
+            "webloc" to TEXT,
+            "reg" to TEXT,
+            "inf" to TEXT,
+            "diff" to TEXT,
+            "patch" to TEXT,
         )
 
         const val MIME_DOCX =
@@ -138,7 +229,7 @@ class FileKindTest {
     fun everyKindButTheTwoChosenOtherwiseIsReachableFromSomeExtension() {
         val reached = EXPECTED.values.toSet()
         val unreachable = FileKind.entries.toSet() - reached
-        assertThat(unreachable).containsExactly(UNSUPPORTED, PDF_SIMPLE)
+        assertThat(unreachable).containsExactly(PDF_SIMPLE)
     }
 
     // ---------------------------------------------------------------
@@ -331,8 +422,9 @@ class FileKindTest {
         assertThat(FileKind.detect("", "application/epub+zip")).isEqualTo(EPUB)
         // A book sent as a plain zip but named as a book is still a book: the name comes first
         assertThat(FileKind.detect("epub", "application/zip")).isEqualTo(EPUB)
-        assertThat(FileKind.detect("apk", null)).isEqualTo(UNSUPPORTED)
-        assertThat(FileKind.detect("jar", null)).isEqualTo(UNSUPPORTED)
+        // Zip-based packages open as archives to browse inside (1.1.0)
+        assertThat(FileKind.detect("apk", null)).isEqualTo(ARCHIVE)
+        assertThat(FileKind.detect("jar", null)).isEqualTo(ARCHIVE)
     }
 
     @Test

@@ -183,6 +183,12 @@ class MainActivity : AppCompatActivity() {
             if (uri != null) {
                 runCatching {
                     contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                }.recoverCatching {
+                    contentResolver.takePersistableUriPermission(
                         uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
                 }

@@ -38,6 +38,8 @@ Released under the MIT Licence, the full text of which appears below.
 | PDFium's JBIG2 decoder (bundled with pdf.js) | via pdf.js 6.5.438 | BSD-3-Clause and Apache-2.0 |
 | KaTeX fonts (bundled with KaTeX) | 0.19.1 | SIL OFL 1.1 |
 | emf-converter | 5.0.16 | Apache-2.0 |
+| highlight.js | 11.11.1 | BSD-3-Clause |
+| AndroidSVG | 1.4 | Apache-2.0 |
 
 The minified files are unmodified upstream distribution artifacts.
 `docs/VENDORED.md` in the repository records where each one came from, and
@@ -744,3 +746,17 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+## File preview icons and syntax colours (1.1.0)
+
+The 916 SVG file preview icons in `app/src/main/assets/file-icons.zip` were
+supplied by Sudipto Kumar as an icon pack zip with no licence file or source
+note inside; the source is unknown and no licence is claimed for them here.
+They are kept in this repository only, as Karn ordered for licences.
+
+highlight.js 11.11.1 (`assets/viewer/lib/highlight.min.js`) is BSD-3-Clause,
+Copyright (c) 2006-2024 Josh Goebel and contributors.
+
+AndroidSVG 1.4 (`com.caverock:androidsvg-aar`) is Apache-2.0, by Paul LeBeau.
+It renders the icon pack offline and runs no script.

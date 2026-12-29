@@ -45,7 +45,15 @@ function showPage() {
       }
     }
 
-    content.appendChild(document.createTextNode(text));
+    var lang = VW_CODE_LANG[vwExt];
+    if (lang && window.hljs && hljs.getLanguage(lang) && text.length <= 400000) {
+      var span = document.createElement("span");
+      try { span.innerHTML = hljs.highlight(text, { language: lang, ignoreIllegals: true }).value; }
+      catch (e) { span.textContent = text; }
+      content.appendChild(span);
+    } else {
+      content.appendChild(document.createTextNode(text));
+    }
     drawn += text.length;
     shown += page.bytes;
     if (page.done) {
@@ -81,3 +89,20 @@ vwOpenText()
     });
   })
   .catch(function (e) { vwOpenFailed("Could not read this file", String(e)); });
+
+/* Code files get syntax colours (highlight.js, BSD-3-Clause), by extension.
+   Plain text, logs and subtitles stay plain, as read.me keeps them readable. */
+var VW_CODE_LANG = {
+  kt: "kotlin", kts: "kotlin", java: "java", py: "python", js: "javascript",
+  mjs: "javascript", cjs: "javascript", jsx: "javascript", ts: "typescript",
+  tsx: "typescript", css: "css", scss: "scss", less: "less", html: "xml",
+  htm: "xml", xml: "xml", json: "json", jsonc: "json", yaml: "yaml", yml: "yaml",
+  toml: "ini", ini: "ini", cfg: "ini", conf: "ini", properties: "ini",
+  sh: "bash", bash: "bash", zsh: "bash", fish: "bash", ps1: "bash",
+  c: "c", h: "c", cpp: "cpp", cc: "cpp", hpp: "cpp", cs: "csharp", rs: "rust",
+  go: "go", rb: "ruby", php: "php", sql: "sql", swift: "swift", dart: "java",
+  lua: "lua", pl: "perl", hs: "plaintext", scala: "java", clj: "lisp",
+  erl: "plaintext", ex: "plaintext", r: "r", jl: "python", vue: "xml", gradle: "java",
+  cmake: "ini", tex: "plaintext", diff: "diff", patch: "diff", md: "markdown",
+  markdown: "markdown", dockerfile: "bash", makefile: "bash"
+};

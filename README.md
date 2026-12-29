@@ -24,8 +24,9 @@ Layout previews of the app screens. Real phone screenshots replace these after d
 | <img src="screenshots/phone-home.png" width="240" alt="Reader home, dark theme" /> | <img src="screenshots/phone-home-light.png" width="240" alt="Reader home, light theme" /> | <img src="screenshots/phone-settings.png" width="240" alt="Reader settings with Show app icon" /> |
 
 | Word | Excel | Files |
+
 | --- | --- | --- |
-| <img src="screenshots/phone-word.png" width="240" alt="Word document" /> | <img src="screenshots/phone-excel.png" width="240" alt="Excel spreadsheet" /> | <img src="screenshots/phone-files.png" width="240" alt="Folder list with system file icons" /> |
+| <img src="screenshots/phone-word.png" width="240" alt="Word document" /> | <img src="screenshots/phone-excel.png" width="240" alt="Excel spreadsheet" /> | <img src="screenshots/phone-files.png" width="240" alt="Folder list with file type icons" /> |
 
 ## Features
 
@@ -37,6 +38,13 @@ Layout previews of the app screens. Real phone screenshots replace these after d
 - Find in document, pinch zoom, night mode, resume where you left off
 - Light and dark theme in the Decks design framework, led by the logo blue
 - Optional hidden app icon: turn off Show app icon in Settings and files still open with Reader
+- File type icons from a bundled icon pack in folders, recents, search and archives
+- Edit text, Markdown, code, CSV and HTML with live colours, formatting bars, find and replace, undo and redo
+- Markdown contents list, callouts, footnotes and code copy buttons
+- Code files with syntax colours
+- Present mode for PowerPoint and PDF: one slide or page at a time, tap or swipe
+- Export the current slide as a PNG image, copy all text, first and last page
+- Open HTML in your browser from the menu
 
 ## How it works
 

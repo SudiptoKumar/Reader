@@ -98,7 +98,7 @@ internal val ADD_COLOR = 0xFF185ABD.toInt()
 
 /** The two or three letters, and the colour behind them, for a file. */
 internal fun badgeFor(name: String, mime: String?): Pair<String, Int> {
-    val ext = name.substringAfterLast('.', "").lowercase()
+    val ext = FileKind.extOf(name)
     return when (FileKind.detect(ext, mime)) {
         FileKind.PDF, FileKind.PDF_SIMPLE -> PDF_BADGE
         FileKind.PROSE -> if (FileKind.isLegacyDeck(ext, mime)) PPT_BADGE else DOC_BADGE
