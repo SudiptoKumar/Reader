@@ -18,6 +18,7 @@ import io.github.sudiptokumar.reader.FileKind.TEXT
 import io.github.sudiptokumar.reader.FileKind.UNSUPPORTED
 import io.github.sudiptokumar.reader.FileKind.XLSX
 import com.google.common.truth.Truth.assertThat
+import java.io.File
 import org.junit.Test
 
 /**
