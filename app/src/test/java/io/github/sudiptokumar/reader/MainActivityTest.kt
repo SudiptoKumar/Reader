@@ -1635,7 +1635,10 @@ class MainActivityTest {
         val trip = controller.boundRow("Trip")
         val badge = trip.findViewById<TextView>(R.id.badge)
         assertThat(badge.text.toString()).isEmpty()
-        assertThat(shadowOf(badge.foreground).createdFromResId).isEqualTo(R.drawable.ic_badge_folder)
+        assertThat(badge.visibility).isEqualTo(android.view.View.GONE)
+        val folderIcon = trip.findViewById<android.widget.ImageView>(R.id.fileIcon)
+        assertThat(folderIcon.visibility).isEqualTo(android.view.View.VISIBLE)
+        assertThat(folderIcon.drawable).isNotNull()
         assertThat(trip.contentDescription.toString()).isEqualTo("Trip, folder")
         // A file's badge is still its letters, and recycled rows lose the folder
         val notes = controller.boundRow("notes.pdf")

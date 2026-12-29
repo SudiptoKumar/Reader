@@ -97,6 +97,11 @@
              than opening inside that app's card (#46). The card goes when the file is closed,
              and none survives a reboot, because the sender's read grant doesn't either. -->
         <activity
+            android:name=".EditorActivity"
+            android:exported="false"
+            android:label="@string/edit_file" />
+
+        <activity
             android:name=".ViewerActivity"
             android:exported="true"
             android:documentLaunchMode="always"

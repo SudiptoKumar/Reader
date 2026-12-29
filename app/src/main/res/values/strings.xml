@@ -310,4 +310,12 @@
     <string name="home_heading">Open a\n<font color="#185ABD">document.</font></string>
     <string name="choose_file_sub">Browse device storage</string>
     <string name="toggle_theme">Toggle theme</string>
+    <string name="edit_file">Edit</string>
+    <string name="present">Present</string>
+    <string name="first_page">First page</string>
+    <string name="last_page">Last page</string>
+    <string name="copy_all">Copy all text</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="export_slide_image">Export slide as image</string>
+    <string name="copied_all">Copied all text</string>
 </resources>

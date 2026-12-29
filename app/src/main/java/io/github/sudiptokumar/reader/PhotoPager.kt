@@ -259,7 +259,7 @@ internal fun photosIn(children: List<ChildDoc>, sortOrder: Settings.SortOrder): 
 
 /** Whether a folder's entry is a picture: one the viewer swipes to, and the home screen's list lets be picked. */
 internal fun ChildDoc.isPhoto(): Boolean {
-    val kind = FileKind.detect(name.substringAfterLast('.', "").lowercase(), mime.ifEmpty { null })
+    val kind = FileKind.detect(FileKind.extOf(name), mime.ifEmpty { null })
     return kind == FileKind.IMAGE || kind == FileKind.IMAGE_WEB
 }
 

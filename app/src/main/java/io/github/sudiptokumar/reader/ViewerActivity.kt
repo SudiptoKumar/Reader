@@ -57,6 +57,8 @@ open class ViewerActivity : AppCompatActivity() {
         private val DOCUMENT_ONLY_ACTIONS = listOf(
             R.id.action_search, R.id.action_night_mode, R.id.action_print,
             R.id.action_go_to_page, R.id.action_contents, R.id.action_text_size,
+            R.id.action_present, R.id.action_export_image, R.id.action_first_page,
+            R.id.action_last_page, R.id.action_copy_all,
         )
 
         const val EXTRA_PATH = "path"
@@ -297,7 +299,7 @@ open class ViewerActivity : AppCompatActivity() {
 
         val name = resolveDisplayName(uri)
         toolbar.title = name
-        val ext = name.substringAfterLast('.', "").lowercase()
+        val ext = FileKind.extOf(name)
         val mime = runCatching { contentResolver.getType(uri) }.getOrNull() ?: intent.type
 
         // Picker selections carry a persistable grant, and a file in an added folder is kept
@@ -308,9 +310,17 @@ open class ViewerActivity : AppCompatActivity() {
         if (fromGander && uri.scheme == "content" && !ArchiveProvider.isEntry(this, uri)) {
             runCatching {
                 if (!Recents.inAddedFolder(this, uri)) {
-                    contentResolver.takePersistableUriPermission(
-                        uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
+                    }.recoverCatching {
+                        contentResolver.takePersistableUriPermission(
+                            uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
                 }
                 Recents.add(this, uri, name)
             }
@@ -527,6 +537,7 @@ open class ViewerActivity : AppCompatActivity() {
         }
         photos.setUpRotate(toolbar)
         setUpPrint(toolbar, kind, uri, name)
+        setUpUnionActions(toolbar, kind, uri, name, ext)
         pointActionsAt(toolbar, uri, name, ext, mime)
     }
 
@@ -603,6 +614,169 @@ open class ViewerActivity : AppCompatActivity() {
             channel.tell(PortCommand.nightMode(on))
             true
         }
+    }
+
+
+    /**
+     * The union-app actions Karn asked for: Edit for text kinds (read.me),
+     * Present for slides and PDF (Decks and PDF Viewer), First and Last page,
+     * Copy all text, Open in browser for HTML, Export slide as image.
+     */
+    private fun setUpUnionActions(
+        toolbar: MaterialToolbar,
+        kind: FileKind,
+        uri: Uri,
+        name: String,
+        ext: String
+    ) {
+        val editable = kind == FileKind.TEXT || kind == FileKind.MD ||
+            kind == FileKind.HTML || (kind == FileKind.XLSX && ext in setOf("csv", "tsv"))
+        toolbar.menu.findItem(R.id.action_edit).apply {
+            isVisible = editable && !ArchiveProvider.isEntry(this@ViewerActivity, uri)
+            setOnMenuItemClickListener {
+                startActivity(EditorActivity.intent(this@ViewerActivity, uri, name))
+                true
+            }
+        }
+        val presentable = kind == FileKind.PPTX || kind == FileKind.PDF
+        toolbar.menu.findItem(R.id.action_present).apply {
+            isVisible = presentable && webView != null
+            setOnMenuItemClickListener {
+                val before = requestedOrientation
+                if (kind == FileKind.PPTX) {
+                    requestedOrientation =
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                }
+                webView?.evaluateJavascript("window.vwPresent && vwPresent(0)", null)
+                watchPresentExit(before)
+                true
+            }
+        }
+        toolbar.menu.findItem(R.id.action_export_image).apply {
+            isVisible = kind == FileKind.PPTX && webView != null &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            setOnMenuItemClickListener { exportSlideImage(name); true }
+        }
+        val paged = kind == FileKind.PDF || kind == FileKind.DOCX || kind == FileKind.PPTX
+        toolbar.menu.findItem(R.id.action_first_page).apply {
+            isVisible = paged
+            setOnMenuItemClickListener {
+                channel.tell(PortCommand.goToPage(1))
+                webView?.evaluateJavascript("window.scrollTo(0,0)", null)
+                true
+            }
+        }
+        toolbar.menu.findItem(R.id.action_last_page).apply {
+            isVisible = paged
+            setOnMenuItemClickListener {
+                val total = readout.pageTotal
+                if (total > 0) channel.tell(PortCommand.goToPage(total))
+                webView?.evaluateJavascript(
+                    "window.scrollTo(0,document.body.scrollHeight)", null
+                )
+                true
+            }
+        }
+        toolbar.menu.findItem(R.id.action_copy_all).apply {
+            isVisible = webView != null && kind != FileKind.IMAGE &&
+                kind != FileKind.IMAGE_WEB && kind != FileKind.MODEL &&
+                kind != FileKind.DRAWING && kind != FileKind.PLAYER &&
+                kind != FileKind.UNSUPPORTED
+            setOnMenuItemClickListener { copyAllText(); true }
+        }
+        toolbar.menu.findItem(R.id.action_open_browser).apply {
+            isVisible = kind == FileKind.HTML
+            setOnMenuItemClickListener {
+                val out = outgoingUri(uri)
+                if (out == null) {
+                    Toast.makeText(this@ViewerActivity, R.string.no_browser, Toast.LENGTH_SHORT)
+                        .show()
+                    return@setOnMenuItemClickListener true
+                }
+                val view = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(out, "text/html")
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                runCatching { startActivity(view) }.onFailure {
+                    Toast.makeText(this@ViewerActivity, R.string.no_browser, Toast.LENGTH_SHORT)
+                        .show()
+                }
+                true
+            }
+        }
+    }
+
+    /** Restore orientation once present mode exits (polled, no bridge). */
+    private fun watchPresentExit(before: Int) {
+        val view = webView ?: return
+        fun poll(tries: Int) {
+            if (tries <= 0 || isFinishing) return
+            view.postDelayed({
+                view.evaluateJavascript("window.vwPresentActive ? 1 : 0") { raw ->
+                    if (raw == "1") poll(tries - 1)
+                    else requestedOrientation = before
+                }
+            }, 600)
+        }
+        poll(2000)
+    }
+
+    private fun copyAllText() {
+        webView?.evaluateJavascript(
+            "(document.body ? document.body.innerText : '').slice(0, 100000)"
+        ) { raw ->
+            val text = runCatching {
+                org.json.JSONArray("[$raw]").getString(0)
+            }.getOrDefault("")
+            if (text.isNotBlank()) {
+                val clipboard = getSystemService(ClipboardManager::class.java)
+                runCatching {
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("Reader", text))
+                }
+                Toast.makeText(this, R.string.copied_all, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /** Export the slide on screen as a PNG into Downloads/Reader, no permission. */
+    private fun exportSlideImage(name: String) {
+        val view = webView ?: return
+        if (view.width == 0 || view.height == 0) return
+        val bitmap = android.graphics.Bitmap.createBitmap(
+            view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888
+        )
+        view.draw(android.graphics.Canvas(bitmap))
+        val fileName = name.substringBeforeLast('.') + "-slide.png"
+        Thread {
+            val ok = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                        put(android.provider.MediaStore.Downloads.MIME_TYPE, "image/png")
+                        put(
+                            android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                            "Download/Reader"
+                        )
+                    }
+                    val target = contentResolver.insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
+                    ) ?: error("no target")
+                    contentResolver.openOutputStream(target)?.use {
+                        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                    } ?: error("no stream")
+                } else {
+                    error("needs Android 10")
+                }
+                true
+            }.getOrDefault(false)
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    if (ok) "Saved to Downloads/Reader" else "Export failed",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }.start()
     }
 
     /** Print, through Android's own print screen. Issue #45. */
@@ -914,7 +1088,10 @@ open class ViewerActivity : AppCompatActivity() {
                 readout.applyTextSize()
             }
             // A PDF's outline, a Word document's headings or a book's own list
-            is PortMessage.Contents -> if (kind == FileKind.PDF || kind == FileKind.DOCX || readout.book) {
+            is PortMessage.Contents -> if (
+                    kind == FileKind.PDF || kind == FileKind.DOCX ||
+                    kind == FileKind.MD || readout.book
+                ) {
                 readout.listedContents = said.entries
                 readout.showContentsItem()
             }
@@ -1089,6 +1266,7 @@ open class ViewerActivity : AppCompatActivity() {
             if (kind == FileKind.XLSX) textZoom = 100
         }
         readout.book = kind == FileKind.EPUB
+        readout.contentsByHeading = kind == FileKind.MD
         readout.spotKept = kind.keepsSpot
         if (readout.book || kind.sizesText) readout.applyTextSize()
         if (readout.book) {

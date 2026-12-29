@@ -211,8 +211,15 @@ internal class RowAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 thumb.visibility = View.GONE
                 thumb.setImageDrawable(null)
                 thumb.tag = null
-                if (icon != null) {
-                    // A folder and Add a folder keep their picture tile
+                if (icon != null && row.badge == FOLDER_BADGE) {
+                    // A folder shows its pack folder icon, by what its name says is inside
+                    badge.visibility = View.GONE
+                    fileIcon.setImageDrawable(
+                        FileIcons.folderIconFor(holder.itemView.context, row.title)
+                    )
+                    fileIcon.visibility = View.VISIBLE
+                } else if (icon != null) {
+                    // Add a folder keeps its picture tile
                     badge.text = ""
                     badge.foreground = ContextCompat.getDrawable(holder.itemView.context, icon)
                     badge.foregroundGravity = Gravity.CENTER
@@ -221,7 +228,7 @@ internal class RowAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                     fileIcon.visibility = View.GONE
                     fileIcon.setImageDrawable(null)
                 } else {
-                    // A file shows the default system icon for its type, never a letter tile.
+                    // A file shows its icon-pack preview icon for its type, never a letter tile.
                     // A real thumbnail, where one is made, still draws over it.
                     badge.visibility = View.GONE
                     fileIcon.setImageDrawable(

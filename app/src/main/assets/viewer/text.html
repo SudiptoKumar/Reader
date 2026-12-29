@@ -51,6 +51,23 @@
   @media print {
     .more { display: none !important; }
   }
+
+  .hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:#7c3aed;font-weight:600}
+  .hljs-string,.hljs-regexp{color:#15803d}
+  .hljs-comment,.hljs-quote{color:#6b7280;font-style:italic}
+  .hljs-number,.hljs-literal{color:#b45309}
+  .hljs-title,.hljs-name,.hljs-section{color:#185abd;font-weight:600}
+  .hljs-attr,.hljs-attribute,.hljs-variable,.hljs-template-variable{color:#0e7490}
+  .hljs-type,.hljs-class{color:#be185d}
+  @media screen and (prefers-color-scheme: dark){
+    .hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:#c4b5fd}
+    .hljs-string,.hljs-regexp{color:#86efac}
+    .hljs-comment,.hljs-quote{color:#9ca3af}
+    .hljs-number,.hljs-literal{color:#fbbf24}
+    .hljs-title,.hljs-name,.hljs-section{color:#7fc1f5}
+    .hljs-attr,.hljs-attribute,.hljs-variable,.hljs-template-variable{color:#67e8f9}
+    .hljs-type,.hljs-class{color:#f9a8d4}
+  }
 </style>
 </head>
 <body>
@@ -60,6 +77,7 @@
   <p id="moreNote" aria-live="polite"></p>
   <button type="button" id="moreBtn">Show more</button>
 </div>
+<script src="lib/highlight.min.js"></script>
 <script src="app.js"></script>
 <script src="find.js"></script>
 <script src="spot.js"></script>

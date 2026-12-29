@@ -104,7 +104,7 @@ enum class FileKind(val page: String) {
             this == IMAGE_WEB
 
     companion object {
-        private val imageExt = setOf("jpg", "jpeg", "png", "webp", "bmp", "heic", "heif")
+        private val imageExt = setOf("jpg", "jpeg", "png", "webp", "bmp", "heic", "heif", "jfif", "pjpeg", "pjp", "apng")
         private val imageWebExt = setOf("gif", "svg", "avif", "ico")
 
         // Each Office format's relatives are its own package with the main part declared as
@@ -116,20 +116,20 @@ enum class FileKind(val page: String) {
         // A PowerPoint 97-2003 deck, slide show and template, which the prose page draws as an outline
         private val deckExt = setOf("ppt", "pps", "pot")
         private val proseExt = setOf("odt", "ott", "fodt", "rtf", "doc", "dot") + deckExt
-        private val sheetExt = setOf("xlsx", "xls", "xlsm", "xlsb", "xltx", "csv", "ods")
+        private val sheetExt = setOf("xlsx", "xls", "xlsm", "xlsb", "xltx", "xlt", "csv", "tsv", "ods", "fods")
         private val slideExt = setOf("pptx", "ppsx", "pptm", "potx")
-        private val mdExt = setOf("md", "markdown")
+        private val mdExt = setOf("md", "markdown", "mdx", "mkd")
         private val mdMimes = setOf("text/markdown", "text/x-markdown")
-        private val htmlExt = setOf("html", "htm")
+        private val htmlExt = setOf("html", "htm", "xhtml")
         private val modelExt = setOf("stl")
         private val drawingExt = setOf("dxf")
         private val bookExt = setOf("epub")
-        private val archiveExt = setOf("zip")
+        private val archiveExt = setOf("zip", "cbz", "jar", "apk", "epubx")
         private val videoExt = setOf(
-            "mp4", "m4v", "mov", "mkv", "webm", "3gp", "3g2", "m2ts", "mts", "avi", "flv"
+            "mp4", "m4v", "mov", "mkv", "webm", "3gp", "3g2", "m2ts", "mts", "avi", "flv", "ogv"
         )
         private val audioExt = setOf(
-            "mp3", "m4a", "aac", "flac", "wav", "ogg", "oga", "opus", "amr"
+            "mp3", "m4a", "aac", "flac", "wav", "ogg", "oga", "opus", "amr", "mka"
         )
         private val textExt = setOf(
             "txt", "log", "json", "xml", "yaml", "yml",
@@ -146,7 +146,14 @@ enum class FileKind(val page: String) {
             // A Graphviz graph, shown as the text it is written in. Its other name, .dot, is a
             // Word template's too, so the viewer asks a .dot's first bytes: see dotReadsAsText.
             // Issue #58.
-            "gv"
+            "gv",
+            // More code and config the icon pack names, all plain text to read
+            "jsx", "tsx", "mjs", "cjs", "scss", "sass", "less", "vue", "svelte", "astro",
+            "cs", "fs", "vb", "lua", "pl", "pm", "hs", "lhs", "scala", "sc", "clj", "cljs",
+            "erl", "hrl", "ex", "exs", "jl", "asm", "s", "ps1", "bat", "cmd", "fish",
+            "jsonc", "json5", "geojson", "xsd", "plist", "rss", "atom", "opml", "env",
+            "gitignore", "gitattributes", "dockerfile", "makefile", "cmake", "ass", "ssa",
+            "eml", "mbox", "ics", "vcf", "url", "webloc", "reg", "inf", "diff", "patch"
         )
 
         private const val MIME_DOCX =
@@ -262,6 +269,24 @@ enum class FileKind(val page: String) {
          * spellings.
          */
         fun detect(ext: String, mime: String?): FileKind = route(ext, mime?.lowercase())
+
+        /** Extension of a file name, with whole-name text files named by themselves. */
+        fun extOf(name: String): String {
+            val lower = name.lowercase()
+            if (lower in setOf(
+                    "dockerfile", "makefile", "cmakelists.txt", "gitignore",
+                    ".gitignore", "license", "licence", "readme", "changelog"
+                )
+            ) {
+                return when (lower) {
+                    "cmakelists.txt" -> "cmake"
+                    ".gitignore" -> "gitignore"
+                    "license", "licence", "readme", "changelog" -> "txt"
+                    else -> lower
+                }
+            }
+            return lower.substringAfterLast('.', "")
+        }
 
         private fun route(ext: String, mime: String?): FileKind = when {
             // .ts is TypeScript unless the provider says it is a video container

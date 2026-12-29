@@ -62,6 +62,9 @@ internal class PageReadout(
     /** A PDF's, a Word document's or a book's contents list, once its page has sent one. Empty for one with none. */
     var listedContents: List<ContentsEntry> = emptyList()
 
+    /** Markdown headings: entries are heading numbers, not pages. */
+    var contentsByHeading = false
+
     /** The text zoom the WebView came with, which is the phone's own font size setting. */
     var phoneTextZoom = 100
 
@@ -141,7 +144,8 @@ internal class PageReadout(
      * document's list can come before its first page count, and a tap then did nothing.
      */
     fun showContentsItem() {
-        contentsItem?.isVisible = listedContents.isNotEmpty() && (book || pageTotal >= 2)
+        contentsItem?.isVisible = listedContents.isNotEmpty() &&
+            (book || contentsByHeading || pageTotal >= 2)
     }
 
     /**
@@ -151,11 +155,14 @@ internal class PageReadout(
      * not count past.
      */
     fun showContentsList() {
-        if (listedContents.isEmpty() || (!book && pageTotal < 2)) return
+        if (listedContents.isEmpty() || (!book && !contentsByHeading && pageTotal < 2)) return
         val here = if (book) (docPlace?.chapter ?: -1) + 1 else pageAt
-        val last = if (book) Int.MAX_VALUE else pageTotal
+        val last = if (book || contentsByHeading) Int.MAX_VALUE else pageTotal
         // Dark over a document in night mode, like Go to page
-        ContentsList.show(nightChrome.dialogs, listedContents, here, last, byChapter = book) {
+        ContentsList.show(
+            nightChrome.dialogs, listedContents, here, last,
+            byChapter = book || contentsByHeading
+        ) {
             channel.tell(PortCommand.contentsEntry(it))
         }
     }
