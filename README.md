@@ -23,7 +23,7 @@ Layout previews of the app screens. Real phone screenshots replace these after d
 | --- | --- | --- |
 | <img src="screenshots/phone-home.png" width="240" alt="Reader home, dark theme" /> | <img src="screenshots/phone-home-light.png" width="240" alt="Reader home, light theme" /> | <img src="screenshots/phone-settings.png" width="240" alt="Reader settings with Show app icon" /> |
 
-| Word | Excel | About |
+| Word | Excel | Files |
 | --- | --- | --- |
 | <img src="screenshots/phone-word.png" width="240" alt="Word document" /> | <img src="screenshots/phone-excel.png" width="240" alt="Excel spreadsheet" /> | <img src="screenshots/phone-files.png" width="240" alt="Folder list with system file icons" /> |
 
