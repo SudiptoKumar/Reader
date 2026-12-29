@@ -25,6 +25,7 @@ import com.google.android.material.appbar.MaterialToolbar
  * matches for them, see [searchesInPage], and what everything else is searched with.
  */
 private interface Finder {
+    fun matchCase(on: Boolean) {}
     fun query(q: String)
     fun next()
     fun prev()
@@ -90,6 +91,15 @@ internal class InPageSearch(
         override fun handleOnBackPressed() = closeSearchBar()
     }
 
+    /** The query as typed, for the viewer to keep across process death. */
+    fun queryText(): String =
+        activity.findViewById<EditText>(R.id.searchInput)?.text?.toString() ?: ""
+
+    private var openBar: (String) -> Unit = {}
+
+    /** The search bar back as it was, query and all, after process death. */
+    fun restore(query: String) = openBar(query)
+
     /** Closes the bar, if it is open. */
     fun close() = closeSearchBar()
 
@@ -121,7 +131,7 @@ internal class InPageSearch(
         // pages, or in a GIF, AVIF, ICO or SVG: even an SVG's text is inside an <img>, where the
         // WebView's find does not look.
         val wordless = kind == FileKind.MODEL || kind == FileKind.DRAWING || kind == FileKind.PDF_SIMPLE ||
-            kind == FileKind.IMAGE_WEB
+            kind == FileKind.IMAGE_WEB || kind == FileKind.RASTER
         if (web == null || blocked || wordless) {
             // No WebView at all, or a PDF, Word or Markdown file under the card saying the WebView
             // is too old, which has no document on it to search.
@@ -174,12 +184,19 @@ internal class InPageSearch(
         fun find(action: (Finder) -> Unit) { if (webView() != null) action(finder) }
 
         val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        searchItem.setOnMenuItemClickListener {
+        openBar = { query ->
             bar.visibility = LinearLayout.VISIBLE
             backCallback.isEnabled = true
             isOpen = true
             opened()
+            if (query.isNotEmpty() && input.text.toString() != query) {
+                input.setText(query)
+                input.setSelection(query.length)
+            }
             input.requestFocus()
+        }
+        searchItem.setOnMenuItemClickListener {
+            openBar("")
             imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
             true
         }
@@ -200,6 +217,23 @@ internal class InPageSearch(
         input.setOnEditorActionListener { _, _, _ ->
             find { it.next() }
             true
+        }
+        val caseButton = activity.findViewById<TextView>(R.id.searchCase)
+        caseButton.visibility = if (pageSearches) LinearLayout.VISIBLE else LinearLayout.GONE
+        var matchCase = false
+        fun paintCase() {
+            caseButton.alpha = if (matchCase) 1f else 0.45f
+            caseButton.setTypeface(
+                null,
+                if (matchCase) android.graphics.Typeface.BOLD
+                else android.graphics.Typeface.NORMAL
+            )
+        }
+        paintCase()
+        caseButton.setOnClickListener {
+            matchCase = !matchCase
+            paintCase()
+            find { it.matchCase(matchCase) }
         }
         activity.findViewById<ImageButton>(R.id.searchPrev).setOnClickListener { find { it.prev() } }
         activity.findViewById<ImageButton>(R.id.searchNext).setOnClickListener { find { it.next() } }
@@ -229,6 +263,7 @@ internal class InPageSearch(
 
     /** One letter of command, then the payload. Read by onCommand() in pdf.mjs and find.js. */
     private inner class PortFinder : Finder {
+        override fun matchCase(on: Boolean) = channel.tell(PortCommand.matchCase(on))
         override fun query(q: String) {
             pendingQuery = q
             channel.tell(PortCommand.query(q))

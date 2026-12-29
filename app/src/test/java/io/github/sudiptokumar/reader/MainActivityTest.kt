@@ -177,9 +177,13 @@ class MainActivityTest {
     fun theExplainerShowsEveryKindGanderOpens() {
         val grid = home().get().findViewById<ViewGroup>(R.id.formatGrid)
         assertThat(grid.childCount).isEqualTo(WELCOME_BADGES.size)
+        // Real format icons, not letter badges: the PDF tile is the red swirl page
         val labels = (0 until grid.childCount)
-            .map { (grid.getChildAt(it) as TextView).text.toString() }
+            .map { grid.getChildAt(it).tag.toString() }
         assertThat(labels).containsExactlyElementsIn(WELCOME_BADGES.map { it.first }).inOrder()
+        val icons = (0 until grid.childCount)
+            .map { (grid.getChildAt(it) as android.widget.ImageView).drawable }
+        assertThat(icons.all { it != null }).isTrue()
     }
 
     /**
@@ -936,9 +940,10 @@ class MainActivityTest {
     // ---------------------------------------------------------------
 
     /**
-     * About is short: version, description, the Show app icon switch and Made
-     * by. No permissions box, tip, file types, source row or licence footer,
-     * and no link text anywhere. The Made by row itself is the link.
+     * About: version, description, the supported-formats icon grid, the Show
+     * app icon switch, the GPL licence line and Made by. No permissions box,
+     * tip or source row, and no link text anywhere. The Made by row itself
+     * is the link.
      */
     @Test
     fun aboutIsCleanAndMadeByIsClickableWithNoLinkShown() {
@@ -966,12 +971,29 @@ class MainActivityTest {
             R.id.showAppIconSwitch
         )
         assertThat(iconSwitch.isChecked).isTrue()
+        assertThat(texts).contains(context.getString(R.string.supported_formats))
+        assertThat(texts).contains(context.getString(R.string.about_licence))
         assertThat(texts.none { it.contains("github.com") }).isTrue()
         assertThat(texts.none { it.contains("Permissions") }).isTrue()
-        assertThat(texts.none { it.contains("File types") }).isTrue()
         assertThat(texts.none { it.contains("Source code") }).isTrue()
-        assertThat(texts.none { it.contains("MIT licence") }).isTrue()
         assertThat(texts.none { it.startsWith("Tip:") }).isTrue()
+        // The supported grid: twenty-four tiles, four columns, no empty cell,
+        // every tile a real format icon over a one-line label, PDF first
+        val grid = dialog.findViewById<android.widget.GridLayout>(R.id.aboutFormatGrid)
+        assertThat(grid.columnCount).isEqualTo(4)
+        assertThat(grid.childCount).isEqualTo(SUPPORTED_FORMATS.size)
+        assertThat(grid.childCount % grid.columnCount).isEqualTo(0)
+        val labels = (0 until grid.childCount).map { grid.getChildAt(it).tag.toString() }
+        assertThat(labels).containsExactlyElementsIn(SUPPORTED_FORMATS.map { it.label }).inOrder()
+        assertThat(labels.first()).isEqualTo("PDF")
+        for (i in 0 until grid.childCount) {
+            val tile = grid.getChildAt(i)
+            val icon = tile.findViewById<android.widget.ImageView>(R.id.formatIcon)
+            val label = tile.findViewById<TextView>(R.id.formatLabel)
+            assertThat(icon.drawable).isNotNull()
+            assertThat(label.text.toString()).isEqualTo(labels[i])
+            assertThat(label.maxLines).isEqualTo(1)
+        }
 
         val author = dialog.findViewById<View>(R.id.aboutAuthor)
         assertThat(author.isClickable).isTrue()
@@ -1108,8 +1130,9 @@ class MainActivityTest {
 
         for (i in 0 until container.childCount) {
             val row = container.getChildAt(i)
-            val badge = row.findViewById<TextView>(R.id.filterBadge)
-            if (badge.text == "PDF") {
+            val badge = row.findViewById<android.widget.ImageView>(R.id.filterBadge)
+            if (badge.tag == "PDF") {
+                assertThat(badge.drawable).isNotNull()
                 row.performClick()
             }
         }

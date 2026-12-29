@@ -3,7 +3,7 @@ Issue #52: zooming out past a page's width.
 
 The WebView will not zoom out below its content's width, so at the fitted width a pinch in
 went nowhere. pdf.html now shrinks its pages itself, into one centred column down to a
-quarter of the fitted width, and draws each page at the size it is shown. The WebView's own
+fifth of the fitted width, and draws each page at the size it is shown. The WebView's own
 pinch still takes over past the fitted width, as before.
 
 Headless Chromium on Linux drops a synthesised touch gesture without an error (see pan() in
@@ -24,7 +24,7 @@ from test_pdf_selection import HOLES_DOWN_THE_PAGE
 # The layout width pdf.html is laid out at, which the harness fixes in conftest.py.
 PAGE_WIDTH = 980
 # SHRINK_LEAST in pdf.mjs.
-FLOOR = 0.25
+FLOOR = 0.2
 # DRAW_PAGES in pdf.mjs.
 DRAW_PAGES = 3
 
@@ -186,7 +186,7 @@ def test_the_pinch_is_the_pages_only_while_the_webview_is_at_its_floor(viewer, p
     assert shrink(page) == 1, "a pinch in while zoomed in is the WebView's"
     set_page_scale(page, 1)
 
-    pinch(page, 490, 800, from_apart=400, to_apart=100)
+    pinch(page, 490, 800, from_apart=500, to_apart=80)
     assert shrink(page) == FLOOR, "back at the floor, a pinch in is the page's again"
 
 

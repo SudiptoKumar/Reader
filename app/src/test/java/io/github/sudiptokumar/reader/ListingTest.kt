@@ -170,7 +170,7 @@ class ListingTest {
 
     @Test
     fun anythingUnrecognisedFallsBackToFile() {
-        assertThat(badgeFor("backup.rar", null)).isEqualTo(FILE_BADGE)
+        assertThat(badgeFor("backup.iso", null)).isEqualTo(FILE_BADGE)
         assertThat(badgeFor("noextension", null)).isEqualTo(FILE_BADGE)
         assertThat(badgeFor("slides.key", null)).isEqualTo(FILE_BADGE)
     }
@@ -377,6 +377,25 @@ class ListingTest {
         assertThat(nameMatches("notes.txt", foldForSearch("Notes.T"))).isTrue()
         assertThat(nameMatches("notes.txt", foldForSearch("note s"))).isFalse()
         assertThat(nameMatches("notes.txt", foldForSearch(""))).isTrue()
+    }
+
+    @Test
+    fun supportedFormatsGridHasNoEmptyCellAndPdfFirst() {
+        // Four columns in About: the count divides by four, labels are unique
+        // and short enough for one line, and PDF leads with its swirl icon
+        assertThat(SUPPORTED_FORMATS.size % 4).isEqualTo(0)
+        assertThat(SUPPORTED_FORMATS.map { it.label }).containsNoDuplicates()
+        assertThat(SUPPORTED_FORMATS.all { it.label.length <= 8 }).isTrue()
+        assertThat(SUPPORTED_FORMATS.first().label).isEqualTo("PDF")
+        assertThat(SUPPORTED_FORMATS.first().sample).isEqualTo("a.pdf")
+        assertThat(FileIcons.iconNameFor(SUPPORTED_FORMATS.first().sample, null))
+            .isEqualTo("fmt-pdf")
+        // Every tile maps to a real icon, never the generic document fallback
+        for (format in SUPPORTED_FORMATS) {
+            assertThat(FileIcons.iconNameFor(format.sample, null)).isNotEqualTo("document")
+        }
+        assertThat(welcomeSample("PDF")).isEqualTo("a.pdf")
+        assertThat(SUPPORTED_FILTER_TYPES.first().sample).isEqualTo("a.pdf")
     }
 
     @Test

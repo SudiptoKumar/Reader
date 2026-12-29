@@ -79,9 +79,25 @@
   }
   /* On paper nothing scrolls, so a wide table or formula runs on to the next line */
   @media print {
-    #content { max-width: none; padding: 0; }
+    #content { max-width: none; padding: 0; color: #000000; }
     #content table { display: table; overflow: visible; }
     #content .katex-display { overflow: visible; }
+    /* Pictures and diagrams print whole: fitted to the page, never split
+       across one, with their colours kept. The diagram bar and the floating
+       screen controls are not part of the document. */
+    #content img { max-width: 100%; max-height: 90vh; height: auto;
+      break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    #content .vw-mermaid { border: 0; padding: 0; break-inside: avoid; }
+    #content .vw-mermaid-bar, #vw-jump, #vw-footnote-sheet, #vw-anchor-bar,
+    #vw-diagram-zoom, .vw-code-copy { display: none !important; }
+    #content .vw-mermaid-diagram { overflow: visible; }
+    #content .vw-mermaid-diagram svg { max-width: 100%; width: auto; height: auto;
+      print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    /* A diagram drawn for a dark screen is light lines; turn it over for paper */
+    body.vw-print-invert-diagrams #content .vw-mermaid-diagram svg {
+      filter: invert(1) hue-rotate(180deg); }
+    #content pre, #content blockquote, #content figure { break-inside: avoid; }
+    #content h1, #content h2, #content h3 { break-after: avoid; }
   }
 
   .hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:#7c3aed;font-weight:600}
@@ -109,20 +125,75 @@
   #content .vw-callout-caution { border-color: #b91c1c; }
   #content mark { background: #fde68a; color: inherit; padding: 0 2px; }
   #content pre { position: relative; }
+
+  #content .vw-mermaid { margin: 1em 0; border: 1px solid #d0d7de; border-radius: 8px; padding: 8px 12px 12px; }
+  #content .vw-mermaid-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .85em; color: #57606a; }
+  #content .vw-mermaid-toggle { padding: 4px 10px; border: 1px solid #8884; border-radius: 6px; background: transparent; color: inherit; }
+  #content .vw-mermaid-diagram { overflow-x: auto; text-align: center; }
+  #content .vw-mermaid-diagram svg { max-width: 100%; height: auto; }
+  #content .vw-mermaid-note { font-size: .85em; color: #57606a; }
+  @media screen and (prefers-color-scheme: dark) {
+    #content .vw-mermaid { border-color: #30363d; }
+    #content .vw-mermaid-bar, #content .vw-mermaid-note { color: #9198a1; }
+  }
   .vw-copy-code { position: absolute; top: 6px; right: 6px; padding: 4px 10px;
     border: 1px solid #8884; border-radius: 6px; background: transparent; color: inherit; }
+  /* Row 17: details/summary styled like GitHub */
+  #content details { border: 1px solid #d0d7de; border-radius: 8px; padding: 10px 14px; margin: 1em 0; }
+  #content summary { cursor: pointer; font-weight: 600; }
+  #content details[open] summary { margin-bottom: .6em; }
+  /* Row 23: language label on fenced code, wrap setting */
+  .vw-code-lang { position: absolute; top: 6px; left: 10px; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .04em; opacity: .65; }
+  #content pre.vw-has-lang { padding-top: 28px; }
+  body.vw-nowrap #content pre { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+  /* Row 15: footnote tap sheet */
+  #vw-footnote-sheet { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40;
+    background: #ffffff; color: #24292f; border: 1px solid #d0d7de; border-radius: 12px;
+    padding: 14px 16px; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+  #vw-footnote-sheet button { float: right; padding: 4px 10px; border: 1px solid #8884;
+    border-radius: 6px; background: transparent; color: inherit; }
+  /* Row 25: jump top/bottom */
+  #vw-jump { position: fixed; right: 12px; bottom: 76px; z-index: 39; display: flex;
+    flex-direction: column; gap: 8px; }
+  #vw-jump button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #8884;
+    background: #ffffff; color: #24292f; font-size: 18px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  /* Row 21: anchor jump offer bar */
+  #vw-anchor-bar { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 41;
+    background: #24292f; color: #ffffff; border-radius: 10px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px; }
+  #vw-anchor-bar button { padding: 5px 12px; border-radius: 6px; border: 1px solid #fff8;
+    background: transparent; color: inherit; }
+  /* Row 14: mermaid full-screen zoom */
+  #vw-diagram-zoom { position: fixed; inset: 0; z-index: 50; background: #000000;
+    overflow: auto; }
+  #vw-diagram-zoom .vw-zoom-inner { min-width: 100%; min-height: 100%; display: flex;
+    align-items: center; justify-content: center; background: #ffffff; }
+  #vw-diagram-zoom svg { max-width: none; }
+  #vw-diagram-zoom button { position: fixed; top: 12px; right: 12px; z-index: 51;
+    padding: 8px 14px; border-radius: 8px; border: 0; background: #24292f; color: #fff; }
+  body.vw-font-book #content { font-family: Georgia, "Times New Roman", serif; }
+  body.vw-font-modern #content { font-family: Roboto, -apple-system, "Segoe UI", sans-serif; }
+  body.vw-amoled { background: #000000; }
+  @media screen and (prefers-color-scheme: dark) {
+    #content details { border-color: #30363d; }
+    #vw-footnote-sheet { background: #161b22; color: #e6edf3; border-color: #30363d; }
+    #vw-jump button { background: #161b22; color: #e6edf3; }
+  }
 </style>
 <script src="lib/marked.umd.js"></script>
 <script src="lib/purify.min.js"></script>
 </head>
 <body>
 <div id="vw-status" class="vw-status vw-wait">Rendering…</div>
-<article id="content" data-vw-find></article>
+<main><article id="content" data-vw-find aria-label="Document"></article></main>
 <script src="lib/highlight.min.js"></script>
 <script src="app.js"></script>
 <script src="find.js"></script>
 <script src="spot.js"></script>
 <script src="md-math.js"></script>
+<script src="md-mermaid.js"></script>
+<script src="emoji.js"></script>
 <script src="md.js"></script>
 </body>
 </html>

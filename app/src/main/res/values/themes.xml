@@ -62,6 +62,11 @@
              already shows the surface there, so this changes nothing on those phones. Seen in
              a screenshot on #30. -->
         <item name="android:statusBarColor">@color/reader_surface</item>
+        <!-- Splash (Android 12+): the new launcher logo on the theme ground,
+             white tile in light and dark tile at night through the adaptive
+             icon's own background colour. Older Android ignores both. -->
+        <item name="android:windowSplashScreenBackground">@color/reader_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <!-- Decks framework: square corners everywhere, no pills. -->
         <item name="shapeAppearanceSmallComponent">@style/Shape.Reader.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/Shape.Reader.Medium</item>

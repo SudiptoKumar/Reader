@@ -42,11 +42,12 @@
                 android:orientation="horizontal"
                 android:visibility="gone">
 
-                <!-- Logo 6 at full size: the launcher foreground is zoomed out for
-                     the circle mask, which would leave this mark too small. -->
+                <!-- Universal Docs logo at full size: white tile in light, dark
+                     tile at night (drawable-night/ic_brand). The launcher
+                     foreground alone would leave this mark too small. -->
                 <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_brand" />
 

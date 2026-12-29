@@ -48,6 +48,15 @@
          over in place. Both open the listing; MainActivity.installedFromPlay picks the
          title. -->
     <item
+        android:id="@+id/action_new_file"
+        android:title="@string/new_file"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_mark_all_seen"
+        android:title="@string/mark_all_seen"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_play"
         android:title="@string/switch_to_play"
         app:showAsAction="never" />

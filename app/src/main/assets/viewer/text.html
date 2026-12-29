@@ -59,6 +59,21 @@
   .hljs-title,.hljs-name,.hljs-section{color:#185abd;font-weight:600}
   .hljs-attr,.hljs-attribute,.hljs-variable,.hljs-template-variable{color:#0e7490}
   .hljs-type,.hljs-class{color:#be185d}
+  /* Rows 27/28: line-number gutter and wrap off (side-scroll) in code view */
+  #codeWrap { display: flex; align-items: flex-start; }
+  #gutter {
+    margin: 0; padding: 14px 10px; text-align: right; user-select: none;
+    font: 13px/1.5 "Roboto Mono", Menlo, monospace; color: #9e9e9e;
+    background: #f6f8fa; white-space: pre;
+  }
+  #content { flex: 1; min-width: 0; }
+  body.vw-nowrap #codeWrap { overflow-x: auto; }
+  body.vw-nowrap pre#content { white-space: pre; word-wrap: normal; }
+  body.vw-font-book pre { font-family: Georgia, "Times New Roman", serif; }
+  body.vw-font-modern pre { font-family: "Roboto Mono", Menlo, monospace; }
+  body.vw-amoled { background: #000000; }
+  body.vw-amoled pre { color: #ffffff; }
+  body.vw-amoled #gutter { background: #000000; }
   @media screen and (prefers-color-scheme: dark){
     .hljs-keyword,.hljs-selector-tag,.hljs-built_in{color:#c4b5fd}
     .hljs-string,.hljs-regexp{color:#86efac}
@@ -72,7 +87,7 @@
 </head>
 <body>
 <div id="vw-status" class="vw-status vw-wait">Loading…</div>
-<pre id="content" data-vw-find></pre>
+<div id="codeWrap"><pre id="gutter" aria-hidden="true" hidden></pre><pre id="content" data-vw-find></pre></div>
 <div class="more" id="more" hidden>
   <p id="moreNote" aria-live="polite"></p>
   <button type="button" id="moreBtn">Show more</button>

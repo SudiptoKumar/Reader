@@ -42,6 +42,15 @@ internal object FileIcons {
     private var packBytes: ByteArray? = null
 
     private fun render(context: Context, icon: String): Drawable? = runCatching {
+        if (icon.startsWith("fmt-")) {
+            val svg = context.assets.open("format-icons/${icon.removePrefix("fmt-")}.svg")
+                .use { SVG.getFromInputStream(it) }
+            svg.documentWidth = RENDER_PX.toFloat()
+            svg.documentHeight = RENDER_PX.toFloat()
+            val bitmap = Bitmap.createBitmap(RENDER_PX, RENDER_PX, Bitmap.Config.ARGB_8888)
+            svg.renderToCanvas(Canvas(bitmap))
+            return@runCatching BitmapDrawable(context.resources, bitmap)
+        }
         val bytes = packBytes ?: context.assets.open("file-icons.zip")
             .use { it.readBytes() }.also { packBytes = it }
         var found: SVG? = null
@@ -84,31 +93,77 @@ internal object FileIcons {
     /** The pack icon for a file: special name, extension, direct pack name, then type. */
     fun iconNameFor(name: String, mime: String?): String {
         val lower = name.lowercase()
+        val ext = listOf("tar.gz", "tar.bz2", "tar.xz")
+            .firstOrNull { lower.endsWith(".$it") }
+            ?: lower.substringAfterLast('.', "")
+        REFERENCE_ICONS[ext]?.let { return "fmt-$it" }
         SPECIAL_NAMES[lower]?.let { return it }
-        val ext = lower.substringAfterLast('.', "")
         EXT_ICONS[ext]?.let { return it }
         if (ext in ICON_PACK_NAMES) return ext
         val type = mime?.lowercase()?.substringBefore(';')?.trim().orEmpty()
         return when {
-            type == "application/pdf" -> "pdf"
+            type == "application/pdf" -> "fmt-pdf"
             type.startsWith("image/") -> "image"
             type.startsWith("video/") -> "video"
             type.startsWith("audio/") -> "audio"
-            type == "text/markdown" || type == "text/x-markdown" -> "markdown"
-            type == "text/html" -> "html"
+            type == "text/markdown" || type == "text/x-markdown" -> "fmt-md"
+            type == "text/html" -> "fmt-html"
             type == "application/json" -> "json"
             type == "application/xml" || type == "text/xml" -> "xml"
-            type.contains("wordprocessing") || type == "application/msword" -> "word"
-            type.contains("spreadsheet") || type == "application/vnd.ms-excel" ||
-                type == "text/csv" -> "table"
+            type.contains("wordprocessing") || type == "application/msword" -> "fmt-word"
+            type == "text/csv" -> "fmt-csv"
+            type.contains("spreadsheet") || type == "application/vnd.ms-excel" -> "fmt-xlsx"
             type.contains("presentation") || type == "application/vnd.ms-powerpoint" ->
-                "powerpoint"
-            type == "application/epub+zip" -> "epub"
+                "fmt-pptx"
+            type == "application/epub+zip" -> "fmt-epub"
+            type.contains("rar") -> "fmt-rar"
+            type.contains("7z") -> "fmt-7z"
             type.contains("zip") || type.contains("compressed") || type.contains("archive") ->
-                "zip"
+                "fmt-zip"
+            type.contains("tar") || type.contains("gzip") || type.contains("bzip") ||
+                type.contains("xz") -> "fmt-tar"
+            type.contains("mobipocket") || type.contains("amazon.ebook") -> "fmt-mobi"
+            type.contains("photoshop") -> "fmt-psd"
+            type == "image/tiff" -> "fmt-tiff"
+            type.contains("dwg") || type.contains("acad") -> "fmt-dwg"
+            type == "model/gltf-binary" -> "fmt-glb"
             else -> "document"
         }
     }
+
+    /**
+     * Karn reference formats (1.1.1): recognizable document-page icons drawn for
+     * Reader in assets/format-icons, overriding the pack for main formats.
+     */
+    private val REFERENCE_ICONS = mapOf(
+        "pdf" to "pdf",
+        "doc" to "word", "docx" to "word", "docm" to "word", "dot" to "word",
+        "dotx" to "word",
+        "ppt" to "ppt", "pptx" to "pptx", "pps" to "pps", "ppsx" to "pps",
+        "pptm" to "pptx", "pot" to "ppt", "potx" to "pptx",
+        "md" to "md", "markdown" to "md", "mdx" to "md", "mkd" to "md",
+        "xls" to "xls", "xlsx" to "xlsx", "xlsm" to "xlsm", "xlsb" to "xlsx",
+        "xlt" to "xls", "xltx" to "xlsx",
+        "txt" to "txt", "text" to "txt", "log" to "log",
+        "html" to "html", "htm" to "htm", "xhtml" to "html",
+        "csv" to "csv", "tsv" to "tsv",
+        "epub" to "epub",
+        "odt" to "odt", "ott" to "odt", "fodt" to "odt",
+        "ods" to "ods", "fods" to "ods",
+        "odp" to "odp",
+        "rtf" to "rtf",
+        "zip" to "zip",
+        "rar" to "rar", "cbr" to "rar",
+        "7z" to "7z", "cb7" to "7z",
+        "tar" to "tar", "tgz" to "tar", "tbz" to "tar", "tbz2" to "tar",
+        "txz" to "tar", "tar.gz" to "tar", "tar.bz2" to "tar", "tar.xz" to "tar",
+        "gz" to "tar", "bz2" to "tar", "xz" to "tar",
+        "mobi" to "mobi", "azw" to "mobi", "azw3" to "mobi", "prc" to "mobi",
+        "psd" to "psd",
+        "tif" to "tiff", "tiff" to "tiff",
+        "dwg" to "dwg",
+        "glb" to "glb",
+    )
 
     private val SPECIAL_NAMES = mapOf(
         "readme" to "readme", "readme.md" to "readme", "readme.txt" to "readme",

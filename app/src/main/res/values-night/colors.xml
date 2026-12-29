@@ -33,4 +33,5 @@
     <color name="reader_inverse_surface">#EDF3FA</color>
     <color name="reader_inverse_on_surface">#17212E</color>
     <color name="reader_inverse_primary">#185ABD</color>
+    <color name="ic_launcher_background">#1D2129</color>
 </resources>

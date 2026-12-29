@@ -101,17 +101,23 @@ internal fun badgeFor(name: String, mime: String?): Pair<String, Int> {
     val ext = FileKind.extOf(name)
     return when (FileKind.detect(ext, mime)) {
         FileKind.PDF, FileKind.PDF_SIMPLE -> PDF_BADGE
-        FileKind.PROSE -> if (FileKind.isLegacyDeck(ext, mime)) PPT_BADGE else DOC_BADGE
-        FileKind.DOCX, FileKind.EPUB -> DOC_BADGE
+        FileKind.PROSE -> if (FileKind.isDeckOutline(ext, mime)) PPT_BADGE else DOC_BADGE
+        FileKind.DOCX, FileKind.EPUB, FileKind.MOBI -> DOC_BADGE
         FileKind.XLSX -> XLS_BADGE
         FileKind.PPTX -> PPT_BADGE
-        FileKind.IMAGE, FileKind.IMAGE_WEB -> IMG_BADGE
+        FileKind.IMAGE, FileKind.IMAGE_WEB, FileKind.RASTER -> IMG_BADGE
         FileKind.PLAYER -> if (FileKind.isAudio(ext, mime)) AUD_BADGE else VID_BADGE
         FileKind.MD -> MD_BADGE
         FileKind.TEXT, FileKind.HTML -> TXT_BADGE
         FileKind.MODEL -> MODEL_BADGE
         FileKind.DRAWING -> DRAWING_BADGE
-        FileKind.ARCHIVE -> ZIP_BADGE
+        FileKind.ARCHIVE -> when (ext) {
+            "rar", "cbr" -> "RAR" to DIR_COLOR
+            "7z", "cb7" -> "7Z" to DIR_COLOR
+            "tar", "tgz", "tbz", "tbz2", "txz", "tar.gz", "tar.bz2", "tar.xz" ->
+                "TAR" to DIR_COLOR
+            else -> ZIP_BADGE
+        }
         FileKind.UNSUPPORTED -> FILE_BADGE
     }
 }
@@ -224,20 +230,72 @@ private val COMBINING_MARKS = Regex("\\p{Mn}+")
 internal data class SupportedFilterType(
     val badge: String,
     val color: Int,
-    val labelRes: Int
+    val labelRes: Int,
+    /** A sample file name whose real format icon stands for this type everywhere. */
+    val sample: String
 )
 
 internal val SUPPORTED_FILTER_TYPES = listOf(
-    SupportedFilterType(PDF_BADGE.first, PDF_BADGE.second, R.string.filter_pdf),
-    SupportedFilterType(DOC_BADGE.first, DOC_BADGE.second, R.string.filter_doc),
-    SupportedFilterType(XLS_BADGE.first, XLS_BADGE.second, R.string.filter_xls),
-    SupportedFilterType(PPT_BADGE.first, PPT_BADGE.second, R.string.filter_ppt),
-    SupportedFilterType(IMG_BADGE.first, IMG_BADGE.second, R.string.filter_img),
-    SupportedFilterType(VID_BADGE.first, VID_BADGE.second, R.string.filter_vid),
-    SupportedFilterType(AUD_BADGE.first, AUD_BADGE.second, R.string.filter_aud),
-    SupportedFilterType(MD_BADGE.first, MD_BADGE.second, R.string.filter_md),
-    SupportedFilterType(TXT_BADGE.first, TXT_BADGE.second, R.string.filter_txt),
-    SupportedFilterType(MODEL_BADGE.first, MODEL_BADGE.second, R.string.filter_model),
-    SupportedFilterType(DRAWING_BADGE.first, DRAWING_BADGE.second, R.string.filter_drawing),
-    SupportedFilterType(ZIP_BADGE.first, ZIP_BADGE.second, R.string.filter_archive),
+    SupportedFilterType(PDF_BADGE.first, PDF_BADGE.second, R.string.filter_pdf, "a.pdf"),
+    SupportedFilterType(DOC_BADGE.first, DOC_BADGE.second, R.string.filter_doc, "a.docx"),
+    SupportedFilterType(XLS_BADGE.first, XLS_BADGE.second, R.string.filter_xls, "a.xlsx"),
+    SupportedFilterType(PPT_BADGE.first, PPT_BADGE.second, R.string.filter_ppt, "a.pptx"),
+    SupportedFilterType(IMG_BADGE.first, IMG_BADGE.second, R.string.filter_img, "a.jpg"),
+    SupportedFilterType(VID_BADGE.first, VID_BADGE.second, R.string.filter_vid, "a.mp4"),
+    SupportedFilterType(AUD_BADGE.first, AUD_BADGE.second, R.string.filter_aud, "a.mp3"),
+    SupportedFilterType(MD_BADGE.first, MD_BADGE.second, R.string.filter_md, "a.md"),
+    SupportedFilterType(TXT_BADGE.first, TXT_BADGE.second, R.string.filter_txt, "a.txt"),
+    SupportedFilterType(MODEL_BADGE.first, MODEL_BADGE.second, R.string.filter_model, "a.glb"),
+    SupportedFilterType(DRAWING_BADGE.first, DRAWING_BADGE.second, R.string.filter_drawing, "a.dwg"),
+    SupportedFilterType(ZIP_BADGE.first, ZIP_BADGE.second, R.string.filter_archive, "a.zip"),
 )
+
+/** One tile of About's supported-formats grid: a short label and its real format icon. */
+internal data class SupportedFormat(val label: String, val sample: String)
+
+/**
+ * The formats About shows, in reading order. Twenty-four tiles in four columns is
+ * six full rows: no empty cell at the end, and every label is short enough to sit
+ * on one line in its cell without clipping. The icon for each tile is the same
+ * one a file of that type gets in a list, so the PDF tile is the red swirl page,
+ * the Word tile the W page, and so on.
+ */
+internal val SUPPORTED_FORMATS = listOf(
+    SupportedFormat("PDF", "a.pdf"),
+    SupportedFormat("Word", "a.docx"),
+    SupportedFormat("Excel", "a.xlsx"),
+    SupportedFormat("Slides", "a.pptx"),
+    SupportedFormat("Markdown", "a.md"),
+    SupportedFormat("HTML", "a.html"),
+    SupportedFormat("CSV", "a.csv"),
+    SupportedFormat("EPUB", "a.epub"),
+    SupportedFormat("ODT", "a.odt"),
+    SupportedFormat("ODS", "a.ods"),
+    SupportedFormat("ODP", "a.odp"),
+    SupportedFormat("Text", "a.txt"),
+    SupportedFormat("Image", "a.jpg"),
+    SupportedFormat("Video", "a.mp4"),
+    SupportedFormat("Audio", "a.mp3"),
+    SupportedFormat("MOBI", "a.mobi"),
+    SupportedFormat("ZIP", "a.zip"),
+    SupportedFormat("RAR", "a.rar"),
+    SupportedFormat("7z", "a.7z"),
+    SupportedFormat("TAR", "a.tar"),
+    SupportedFormat("PSD", "a.psd"),
+    SupportedFormat("TIFF", "a.tiff"),
+    SupportedFormat("DWG", "a.dwg"),
+    SupportedFormat("3D", "a.glb"),
+)
+
+/** The sample file whose icon stands for a welcome-grid badge. */
+internal fun welcomeSample(badge: String): String = when (badge) {
+    PDF_BADGE.first -> "a.pdf"
+    DOC_BADGE.first -> "a.docx"
+    XLS_BADGE.first -> "a.xlsx"
+    PPT_BADGE.first -> "a.pptx"
+    IMG_BADGE.first -> "a.jpg"
+    VID_BADGE.first -> "a.mp4"
+    AUD_BADGE.first -> "a.mp3"
+    MD_BADGE.first -> "a.md"
+    else -> "a.zip"
+}

@@ -4,6 +4,15 @@ var vwParams = new URLSearchParams(location.search);
 var vwName = vwParams.get("name") || "file";
 var vwExt = (vwParams.get("ext") || "").toLowerCase();
 
+/* Rows 50/51: theme-at-night AMOLED and the font set, on every page. */
+document.addEventListener("DOMContentLoaded", function () {
+  if (vwParams.get("amoled") === "1") document.body.classList.add("vw-amoled");
+  var fontSet = vwParams.get("font");
+  if (fontSet === "classic" || fontSet === "book" || fontSet === "modern") {
+    document.body.classList.add("vw-font-" + fontSet);
+  }
+});
+
 /* The page's card, emptied and on screen as [className], made where the page has none */
 function vwCard(className) {
   var el = document.getElementById("vw-status");
@@ -53,6 +62,13 @@ function vwError(title, detail, kept) {
   vwOnAppPort(function () {
     // Not if the card has gone or been written over since, by a password prompt or a later card
     if (el.className.indexOf("vw-error") < 0 || el.querySelector(".vw-elsewhere-btn")) return;
+    /* Decks' error panel: Choose another file, in the viewer. */
+    var choose = document.createElement("button");
+    choose.type = "button";
+    choose.className = "vw-choose-btn";
+    choose.textContent = "Choose another file";
+    choose.addEventListener("click", function () { vwTellApp("choose"); });
+    el.appendChild(choose);
     var button = document.createElement("button");
     button.type = "button";
     button.className = "vw-elsewhere-btn";
@@ -82,11 +98,10 @@ function vwOpenFailed(title, detail) {
  * answers the same question over a bridge; this is the cheaper half of that
  * trade, not a worse version of it.
  *
- * There is no cancel. Back leaves the viewer, which is what a reader without the
- * password would do anyway, and a cancel button would only trade that for an
- * error card saying the same thing.
+ * Cancel, where the page gives one, leaves the viewer, as PDF Viewer's does.
+ * The card itself cannot be dismissed any other way.
  */
-function vwAskPassword(heading, wrong, answer) {
+function vwAskPassword(heading, wrong, answer, cancel) {
   var el = vwCard("vw-status vw-ask");
 
   var title = document.createElement("div");
@@ -141,13 +156,44 @@ function vwAskPassword(heading, wrong, answer) {
   input.setAttribute("autocorrect", "off");
   input.spellcheck = false;
 
+  /* Show or hide what was typed, for a long password on a small keyboard. The field
+     keeps its value and focus; only its type changes, and it starts hidden again on
+     every ask, since the card is built from nothing each time. */
+  var show = document.createElement("button");
+  show.type = "button";
+  show.className = "vw-ask-show";
+  show.textContent = "Show";
+  show.setAttribute("aria-pressed", "false");
+  show.setAttribute("aria-label", "Show password");
+  show.addEventListener("click", function () {
+    var shown = input.type === "password";
+    input.type = shown ? "text" : "password";
+    show.textContent = shown ? "Hide" : "Show";
+    show.setAttribute("aria-pressed", shown ? "true" : "false");
+    show.setAttribute("aria-label", shown ? "Hide password" : "Show password");
+    input.focus();
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+  });
+
   var btn = document.createElement("button");
   btn.type = "submit";
   btn.className = "vw-ask-btn";
   btn.textContent = "Open";
 
   row.appendChild(input);
+  row.appendChild(show);
   row.appendChild(btn);
+  if (cancel) {
+    var cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "vw-ask-btn vw-ask-cancel";
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.addEventListener("click", function () {
+      input.value = "";
+      cancel();
+    });
+    row.appendChild(cancelBtn);
+  }
   el.appendChild(row);
 
   row.addEventListener("submit", function (e) {

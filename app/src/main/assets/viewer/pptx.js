@@ -580,7 +580,18 @@ document.getElementById("result").addEventListener("error", function (e) {
  * In a block too small for the sentence it is set smaller, and smaller still leaves the
  * outline alone.
  */
+/* Decks' onSlideError: every slide that could not be drawn whole is
+   reported by index, and the header carries the warning (the app reads
+   the count in vwDeckState). The in-place box stays as well. */
+window.vwSlideErrors = [];
 function markMissing(block, kind) {
+  var slideEl = block.closest(".slide");
+  var slidesNow = document.querySelectorAll("#result .slide");
+  var index = slideEl ? Array.prototype.indexOf.call(slidesNow, slideEl) : -1;
+  if (index >= 0 && window.vwSlideErrors.indexOf(index) < 0) {
+    window.vwSlideErrors.push(index);
+    if (window.vwOnSlideError) window.vwOnSlideError(index, kind);
+  }
   while (block.firstChild) block.removeChild(block.firstChild);
   var box = document.createElement("div");
   box.className = "vw-missing";
@@ -616,25 +627,185 @@ new MutationObserver(function (records, observer) {
  * took as long as one of eight photos, 8 MB. JSZip reads a package's parts only when asked,
  * so counting the slides here took 3 to 8 ms of that.
  */
+
+/*
+ * Lazy slides and media, as Decks opens a deck (lazySlides, lazyMedia):
+ * a slide off screen holds its pictures back, undecoded, until it
+ * nears the screen. The first slides stand whole at once. Present and Export
+ * clones restore held-back pictures (present.js), and printing
+ * restores every one first.
+ */
+function vwLazySlides(slides) {
+  var blank = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+  function restore(slide) {
+    slide.querySelectorAll("img[data-vw-lazy-src]").forEach(function (img) {
+      img.src = img.getAttribute("data-vw-lazy-src");
+      img.removeAttribute("data-vw-lazy-src");
+    });
+  }
+  window.vwRestoreLazyMedia = function () {
+    document.querySelectorAll("#result .slide").forEach(restore);
+  };
+  window.addEventListener("beforeprint", window.vwRestoreLazyMedia);
+  if (!("IntersectionObserver" in window)) return;
+  var near = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        restore(entry.target);
+        near.unobserve(entry.target);
+      }
+    });
+  }, { rootMargin: "100% 0px" });
+  slides.forEach(function (slide, i) {
+    if (i < 2) return;
+    slide.querySelectorAll("img").forEach(function (img) {
+      var src = img.getAttribute("src") || "";
+      if (src.indexOf("data:") === 0 && src.length > 1024) {
+        img.setAttribute("data-vw-lazy-src", src);
+        img.src = blank;
+      }
+    });
+    near.observe(slide);
+  });
+}
+
+/* Decks' RECOMMENDED_ZIP_LIMITS, enforced before PPTXjs reads a part. */
+var VW_ZIP_LIMITS = {
+  maxEntries: 4000,
+  maxEntryUncompressedBytes: 32 * 1024 * 1024,
+  maxTotalUncompressedBytes: 256 * 1024 * 1024,
+  maxMediaBytes: 192 * 1024 * 1024,
+  maxConcurrency: 8
+};
+function vwCheckZipLimits(content) {
+  var zip = vwOpenPackage.call(new JSZip(), content);
+  var names = Object.keys(zip.files).filter(function (name) { return !zip.files[name].dir; });
+  if (names.length > VW_ZIP_LIMITS.maxEntries) {
+    throw new Error("PPTX zip limit exceeded: entries " + names.length +
+      " > maxEntries " + VW_ZIP_LIMITS.maxEntries);
+  }
+  var total = 0, media = 0;
+  names.forEach(function (name) {
+    var data = zip.files[name]._data || {};
+    var size = data.uncompressedSize;
+    if (typeof size !== "number") return;
+    if (size > VW_ZIP_LIMITS.maxEntryUncompressedBytes) {
+      throw new Error("PPTX zip limit exceeded: " + name + " is " + size +
+        " bytes > maxEntryUncompressedBytes " + VW_ZIP_LIMITS.maxEntryUncompressedBytes);
+    }
+    total += size;
+    if (name.indexOf("ppt/media/") === 0) media += size;
+  });
+  if (total > VW_ZIP_LIMITS.maxTotalUncompressedBytes) {
+    throw new Error("PPTX zip limit exceeded: total uncompressed bytes " + total +
+      " > maxTotalUncompressedBytes " + VW_ZIP_LIMITS.maxTotalUncompressedBytes);
+  }
+  if (media > VW_ZIP_LIMITS.maxMediaBytes) {
+    throw new Error("PPTX zip limit exceeded: media bytes " + media +
+      " > maxMediaBytes " + VW_ZIP_LIMITS.maxMediaBytes);
+  }
+  return zip.file(/^ppt\/slides\/slide\d+\.xml$/).length;
+}
+
 var VW_SLIDE_BYTES = 80 * 1024;
 
 var vwFetchDeck = JSZipUtils.getBinaryContent;
 /* Whether the deck has arrived, however long whatever it is read from took to send it. */
 var vwDeckHere = false;
+var vwDeckFailed = false;
+function vwDeckError(message) {
+  vwDeckHere = true;
+  vwDeckFailed = true;
+  vwError("Couldn't render this file", message ||
+    "Check that this is a valid PowerPoint presentation.");
+}
+function vwLoadingText(text) {
+  var el = document.getElementById("vw-status");
+  if (el && el.style.display !== "none") el.textContent = text;
+}
 JSZipUtils.getBinaryContent = function (url, done) {
-  vwFetchDeck(url, function (err, content) {
+  function arrived(content) {
     vwDeckHere = true;
-    if (err || !content) return done(err, content);
+    if (!content || !content.byteLength) {
+      vwDeckError("The selected file is empty.");
+      return;
+    }
+    if (content.byteLength > 250 * 1024 * 1024) {
+      vwDeckError("This presentation is larger than the 250 MB safety limit.");
+      return;
+    }
     var slides = 0;
     try {
-      slides = vwOpenPackage.call(new JSZip(), content).file(/^ppt\/slides\/slide\d+\.xml$/).length;
+      slides = vwCheckZipLimits(content);
     } catch (e) {
+      if (String(e && e.message).indexOf("PPTX zip limit exceeded") === 0) {
+        vwDeckError(String(e.message));
+        return;
+      }
       // Not a package this can count in; PPTXjs says so itself when it reads it
     }
+    vwLoadingText("Rendering slides");
     var shown = vwShowBusy(content, content.byteLength + slides * VW_SLIDE_BYTES);
-    if (shown === content) return done(err, content);
-    // In a task of its own, so that anything PPTXjs throws still reaches window.onerror
-    shown.then(function () { setTimeout(function () { done(err, content); }, 0); });
+    if (shown === content) return done(null, content);
+    shown.then(function () { setTimeout(function () { done(null, content); }, 0); });
+  }
+  /* Read in chunks with Decks' percent, so a large deck says how far it
+     has got instead of standing silent. The 250 MB cap is read off the
+     length before the body is taken in. */
+  if (typeof fetch !== "function") {
+    vwFetchDeck(url, function (err, content) {
+      if (err || !content) { vwDeckHere = true; return done(err, content); }
+      arrived(content);
+    });
+    return;
+  }
+  fetch(url).then(function (response) {
+    if (!response.ok) throw new Error("Could not read the file (HTTP " + response.status + ")");
+    var size = Number(response.headers.get("Content-Length")) || 0;
+    if (size > 250 * 1024 * 1024) {
+      vwDeckError("This presentation is larger than the 250 MB safety limit.");
+      return null;
+    }
+    if (!response.body || !response.body.getReader) return response.arrayBuffer();
+    var reader = response.body.getReader();
+    // One buffer, filled in place as Decks fills its bytes, so a deck of
+    // photos is never held twice on a small heap
+    var all = size > 0 ? new Uint8Array(size) : null;
+    var chunks = [], got = 0, lastShown = -1;
+    function pump() {
+      return reader.read().then(function (part) {
+        if (part.done) {
+          if (all) return all.buffer.slice(0, got);
+          var joined = new Uint8Array(got), at = 0;
+          chunks.forEach(function (chunk) { joined.set(chunk, at); at += chunk.length; });
+          return joined.buffer;
+        }
+        if (all && got + part.value.length <= all.length) {
+          all.set(part.value, got);
+        } else {
+          if (all) { chunks.push(all.slice(0, got)); all = null; }
+          chunks.push(part.value);
+        }
+        got += part.value.length;
+        if (got > 250 * 1024 * 1024) {
+          vwDeckError("This presentation is larger than the 250 MB safety limit.");
+          return reader.cancel().then(function () { return null; });
+        }
+        if (size > 0) {
+          var percent = Math.min(100, Math.round(got / size * 100));
+          if (percent !== lastShown && (got % (48 * 1024 * 8) < part.value.length || percent === 100)) {
+            lastShown = percent;
+            vwLoadingText("Reading file\u2026 " + percent + "%");
+          }
+        }
+        return pump();
+      });
+    }
+    return pump();
+  }).then(function (content) {
+    if (content) arrived(content);
+  }).catch(function (e) {
+    if (!vwDeckFailed) vwDeckError(String(e && e.message || e));
   });
 };
 
@@ -646,12 +817,12 @@ try {
     mediaProcess: true
   });
 } catch (e) {
-  vwError("Could not render this presentation", String(e));
+  vwDeckError(String(e && e.message || e));
 }
 var vwChecks = 0;
 var vwPoll = setInterval(function () {
   // The wait is for the slides to be drawn, which cannot begin before the deck is here
-  if (!vwDeckHere) return;
+  if (!vwDeckHere || vwDeckFailed) return;
   vwChecks++;
   var slides = document.querySelectorAll("#result .slide");
   if (slides.length > 0) {
@@ -663,11 +834,9 @@ var vwPoll = setInterval(function () {
     vwStatusDone();
     clearInterval(vwPoll);
     vwSpot.keepParts(function () { return document.querySelectorAll("#result .slide"); });
+    vwLazySlides(slides);
   } else if (vwChecks > 40) {
     clearInterval(vwPoll);
-    vwError(
-      "Could not render this presentation",
-      "This .pptx may use features the built-in renderer does not understand yet."
-    );
+    vwDeckError("This .pptx may use features the built-in renderer does not understand yet.");
   }
 }, 500);

@@ -9,7 +9,7 @@
     <!-- Every kind Reader opens, the ones behind the ETC tile included, since a screen reader
          hears it in place of the first screen's tiles. FormatRegistryTest fails until a new
          kind is named here. -->
-    <string name="what_it_opens">Opens PDFs, Word, OpenDocument and Rich Text documents, Excel spreadsheets, PowerPoint slides, images, video, audio, Markdown, web pages, text files, books, zips, 3D models and CAD drawings.</string>
+    <string name="what_it_opens">Opens PDFs, Word, OpenDocument and Rich Text documents, Excel spreadsheets, PowerPoint slides, images, video, audio, Markdown, web pages, text files, books, archives, 3D models and CAD drawings.</string>
     <string name="open_a_file">Choose a file</string>
     <string name="recent_files">Recently opened</string>
     <string name="folders">Folders</string>
@@ -21,9 +21,9 @@
     <!-- What the list of a .zip says in place of its contents. The second is a zip handed
          over as a stream rather than a file, which has to be read from the start and so
          cannot be looked inside; a saved copy is a file. -->
-    <string name="archive_unreadable">Reader can\'t read this zip. It may be damaged, or not a zip at all.</string>
-    <string name="archive_not_seekable">Reader can\'t look inside this zip from where it is. Save a copy from the menu and open that instead.</string>
-    <string name="archive_too_large">This zip holds more files than Reader can list.</string>
+    <string name="archive_unreadable">Reader can\'t read this archive. It may be damaged, or its headers may be under a password.</string>
+    <string name="archive_not_seekable">Reader can\'t look inside this archive from where it is. Save a copy from the menu and open that instead.</string>
+    <string name="archive_too_large">This archive holds more files than Reader can list.</string>
     <!-- Beside a file in a zip that is listed and cannot be opened, and what tapping it says.
          A password-protected file opens with its password, and says why when it cannot: it is
          locked with PKWARE's Strong Encryption, which next to nothing writes. -->
@@ -120,6 +120,27 @@
          it is shown as the text it is written in -->
     <string name="show_as_text">Show as text</string>
     <string name="shown_as_text">Shown as text</string>
+    <!-- A CSV or TSV sheet, shown as the raw text it is written in, and back -->
+    <string name="show_raw_text">Show raw text</string>
+    <string name="shown_raw_text">Shown as raw text</string>
+    <!-- A web page file's JavaScript, off unless the reader asks for this open -->
+    <string name="html_js">Allow page JavaScript</string>
+    <string name="html_js_on">Page JavaScript on</string>
+    <!-- A Markdown link to a file beside it that Reader could not find, most
+         often because the file was opened on its own, without its folder -->
+    <string name="md_link_not_found">That linked file could not be found beside this one</string>
+    <!-- Choosing the app language in Settings -->
+    <string name="language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english">English</string>
+    <string name="language_bangla">বাংলা (Bangla)</string>
+    <string name="language_german" translatable="false">Deutsch</string>
+    <string name="language_spanish" translatable="false">Español</string>
+    <string name="language_french" translatable="false">Français</string>
+    <string name="language_hindi" translatable="false">हिन्दी</string>
+    <string name="language_italian" translatable="false">Italiano</string>
+    <string name="language_ukrainian" translatable="false">Українська</string>
+    <string name="language_chinese" translatable="false">中文（简体）</string>
     <!-- Under the name of a PDF in the simple view, on a phone whose WebView pdf.js can't run
          on: its pages are pictures, so there is no text to search, and the renderer draws no
          filled-in form fields, and draws highlights and comments only from Android 15. -->
@@ -142,6 +163,49 @@
     <string name="contents_page">%1$d</string>
     <string name="contents_page_spoken">Page %1$d</string>
     <string name="contents_here">You are here</string>
+    <!-- A PDF outline entry with entries under it: the chevron beside it opens that level -->
+    <string name="contents_open_level">Show entries under %1$s</string>
+    <!-- A PDF's reading mode, rotation, zoom and properties, in the viewer's menu.
+         100% zoom is the fitted width the document opens at. -->
+    <string name="pdf_open_document">Open document</string>
+    <string name="pdf_continuous">Continuous scroll</string>
+    <string name="pdf_one_page">One page</string>
+    <string name="pdf_outline">Outline</string>
+    <string name="pdf_no_outline">No outline available</string>
+    <string name="pdf_debug_text_layer">Toggle text layer visibility</string>
+    <string name="pdf_debug_crash">Crash WebView</string>
+    <string name="pdf_zoom_in">Zoom in</string>
+    <string name="pdf_zoom_out">Zoom out</string>
+    <string name="pdf_property_invalid_date">Invalid date</string>
+    <string name="pdf_property_unknown_size">Unknown</string>
+    <string name="pdf_properties_failed">Failed to obtain document metadata</string>
+    <string name="pdf_rotate_cw">Rotate clockwise</string>
+    <string name="pdf_rotate_ccw">Rotate counter-clockwise</string>
+    <string name="pdf_zoom">Zoom</string>
+    <string name="pdf_zoom_at">Zoom: %1$d%%</string>
+    <string name="pdf_zoom_custom">Custom zoom</string>
+    <string name="pdf_zoom_range">Percentage (%1$d\u2013%2$d%%)</string>
+    <string name="pdf_zoom_out_of_range">Enter a zoom between %1$d%% and %2$d%%</string>
+    <string name="pdf_properties">Properties</string>
+    <string name="pdf_property_file">File name</string>
+    <string name="pdf_property_size">File size</string>
+    <string name="pdf_property_pages">Pages</string>
+    <string name="pdf_property_title">Title</string>
+    <string name="pdf_property_author">Author</string>
+    <string name="pdf_property_subject">Subject</string>
+    <string name="pdf_property_keywords">Keywords</string>
+    <string name="pdf_property_creator">Creator</string>
+    <string name="pdf_property_producer">Producer</string>
+    <string name="pdf_property_created">Creation date</string>
+    <string name="pdf_property_modified">Modify date</string>
+    <string name="pdf_property_version">PDF version</string>
+    <string name="pdf_properties_none">This PDF carries no document information.</string>
+    <!-- The bar over a PDF while text is selected in it -->
+    <string name="selection_title">Select text</string>
+    <string name="selection_copy">Copy</string>
+    <string name="selection_copied">Copied</string>
+    <string name="selection_close">Clear selection</string>
+    <string name="selection_truncated">Long selection: Copy takes the first part. Long-press Copy takes all of it.</string>
     <string name="text_size">Text size</string>
     <!-- The two buttons show a small and a large letter. A screen reader says these. -->
     <string name="text_smaller">Smaller text</string>
@@ -170,6 +234,8 @@
     <string name="about_made_by">Made by Sudipto Kumar</string>
     <string name="about_made_by_spoken">Made by Sudipto Kumar, opens his GitHub profile</string>
     <string name="about_close">Close</string>
+    <string name="supported_formats">Supported formats</string>
+    <string name="about_licence">Free and open source under GPL-3.0-or-later. Built on Gander (MIT) by Arjun Maniyani, with read.me features from PilcrowMD by pleree (GPL-3.0-or-later). Full notices are in the source repository.</string>
     <string name="settings_title">Settings</string>
     <string name="about_and_settings">About and settings</string>
     <string name="show_app_icon">Show app icon</string>
@@ -314,8 +380,43 @@
     <string name="present">Present</string>
     <string name="first_page">First page</string>
     <string name="last_page">Last page</string>
-    <string name="copy_all">Copy all text</string>
+    <string name="copy_all">Copy all</string>
     <string name="open_in_browser">Open in browser</string>
-    <string name="export_slide_image">Export slide as image</string>
+    <string name="export_slide_image">Export</string>
+    <string name="prev_slide">Previous slide</string>
+    <string name="next_slide">Next slide</string>
+    <string name="zoom_percent">Zoom</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="open_another">Open</string>
+    <string name="about_portfolio">Portfolio</string>
+    <string name="about_portfolio_spoken">Portfolio, opens sudiptokumar.vercel.app</string>
+    <string name="url_portfolio" translatable="false">https://sudiptokumar.vercel.app</string>
     <string name="copied_all">Copied all text</string>
+    <string name="new_file">New file</string>
+    <string name="new_markdown_file">New Markdown file</string>
+    <string name="new_text_file">New text file</string>
+    <string name="mark_all_seen">Mark all seen</string>
+    <string name="wrap_code_lines">Wrap code lines</string>
+    <string name="code_line_numbers">Line numbers in code view</string>
+    <string name="confirm_exit">Confirm before exit</string>
+    <string name="confirm_exit_hint">Press Back again to exit</string>
+    <string name="open_in_edit_mode">Open text files in editor</string>
+    <string name="show_formatting_bar">Show formatting bar</string>
+    <string name="edit_text_size">Editor text size</string>
+    <string name="font_set">Reading and code fonts</string>
+    <string name="theme_at_night">Theme at night</string>
+    <string name="folders_markdown_only">Folders show Markdown only</string>
+    <string name="full_screen_reading">Full-screen reading</string>
+    <string name="open_source_licences">Open-source licences</string>
+    <string name="report_issue">Report an issue</string>
+    <string name="follow_on_x">Follow on X</string>
+    <string name="portfolio">Portfolio</string>
+    <string name="buy_coffee">Buy me a coffee</string>
+    <string name="html_tabs">Code / Preview / Browser</string>
+    <string name="match_case">Match case</string>
+    <string name="update_age_note">This copy of Reader is over two months old. A newer version may be available.</string>
+    <string name="rating_prompt">Enjoying Reader? A rating helps other people find it.</string>
+    <string name="draft_orphan_title">Unsaved draft found</string>
+    <string name="draft_orphan_message">A draft for %1$s was kept, but its file can no longer be opened. Save a copy of the draft?</string>
 </resources>

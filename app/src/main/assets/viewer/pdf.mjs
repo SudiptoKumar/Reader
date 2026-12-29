@@ -164,6 +164,21 @@ var doc = null;
  */
 var slots = [];
 var queue = [];
+
+/*
+ * One page at a time and quarter turns, restored from the URL as night mode is:
+ * pdfmode=one and pdfrot=90 arrive only when the reader left them that way, and the
+ * menu changes them over the port from then on. Rotation is on top of each page's own,
+ * so a document whose pages already say 90 turns to 180, as every other reader does.
+ */
+var userRotation = ((parseInt(vwParams.get("pdfrot"), 10) || 0) % 360 + 360) % 360;
+if (userRotation % 90) userRotation = 0;
+var onePage = vwParams.get("pdfmode") === "one";
+var currentPage = 1;
+
+function viewportFor(page) {
+  return page.getViewport({ scale: 1, rotation: (page.rotate + userRotation) % 360 });
+}
 var inFlight = 0;
 
 /* Tiles waiting for a turn, at most one per page on screen. Separate from the queue
@@ -221,6 +236,7 @@ function shape(box, unscaled) {
    through them in page order while the page being looked at waits its turn behind
    them. */
 function distance(slot) {
+  if (onePage) return Math.abs(slot.n - currentPage) * 10000;
   var r = slot.canvas.getBoundingClientRect();
   return Math.abs(r.top + r.height / 2 - window.innerHeight / 2);
 }
@@ -312,6 +328,7 @@ function blank(slot) {
      showing. */
   slot.mode = null;
   slot.shrink = null;
+  slot.padded = false;
   slot.pictures = null;
 
   /*
@@ -661,7 +678,7 @@ function draw(slot) {
     slot.page = page;
     if (slot.gone) throw new Error("The reader has gone past this page");
 
-    var unscaled = page.getViewport({ scale: 1 });
+    var unscaled = viewportFor(page);
     /* Correct the placeholder to this page's own shape. Page 1's shape was a
        stand-in for it until now, and in a document of uniform pages it was exact. */
     shape(slot.box, unscaled);
@@ -1063,12 +1080,18 @@ function refine() {
 
   var top = vv.offsetTop;
   var bottom = top + vv.height;
+  if (onePage) {
+    // Only the page showing can be tiled; the hidden neighbours have no rects
+    for (var j = 0; j < slots.length; j++) {
+      if (slots[j].n !== currentPage) dropTile(slots[j]);
+    }
+  }
   var left = vv.offsetLeft;
   var right = left + vv.width;
   var middle = top + vv.height / 2;
 
-  var lo = 0, hi = slots.length - 1, from = slots.length;
-  while (lo <= hi) {
+  var lo = 0, hi = slots.length - 1, from = onePage ? currentPage - 1 : slots.length;
+  while (!onePage && lo <= hi) {
     var mid = (lo + hi) >> 1;
     if (slots[mid].box.getBoundingClientRect().bottom > top) {
       from = mid; hi = mid - 1;
@@ -1079,6 +1102,7 @@ function refine() {
 
   var showing = [];
   for (i = from; i < slots.length; i++) {
+    if (onePage && slots[i].n !== currentPage) break;
     var r = slots[i].box.getBoundingClientRect();
     if (r.top >= bottom) break;
     showing.push({
@@ -1201,7 +1225,7 @@ function scheduleRefine() {
  * recognise, and a double tap has further to bring it back. The sheet's floor is the same
  * number.
  */
-var SHRINK_LEAST = 0.25;
+var SHRINK_LEAST = 0.2;
 
 /* The fraction the pages are laid out at now. 1 at the fitted width. */
 var shrink = 1;
@@ -1290,6 +1314,7 @@ function settle(s, at, y) {
      neither, so both are said here. */
   schedulePageReport();
   scheduleRefine();
+  reportZoom();
   if ((was < 1) !== (shrink < 1)) reportShrunk();
 }
 
@@ -1531,6 +1556,9 @@ function textLayerFor(slot, page, viewport) {
   slot.layer = layer;
   return layer.render().then(function () {
     padRows(slot.text, layer.textDivs);
+    /* A neighbour pre-rendered hidden in one-page mode has no rects to pad against;
+       applyOnePage pads it when it is shown. */
+    slot.padded = slot.box.getBoundingClientRect().height > 0;
   }, function () {
     if (slot.layer === layer) slot.layer = null;
     slot.text.replaceChildren();
@@ -1769,6 +1797,7 @@ function selectionEdgeScroll() {
 }
 
 document.addEventListener("selectionchange", selectionEdgeScroll);
+document.addEventListener("selectionchange", function () { reportSelection(); });
 
 /*
  * Points the text layer at the fonts the page was painted with, so a search highlight covers
@@ -2178,6 +2207,10 @@ function stepTo(i) {
   if (!n) { finding.active = -1; paint(); report(); return; }
   finding.active = ((i % n) + n) % n;
   var slot = slots[finding.matches[finding.active].page - 1];
+  if (onePage && slot.n !== currentPage) {
+    currentPage = slot.n;
+    applyOnePage();
+  }
   paint();
   if (!hitInView()) slot.box.scrollIntoView({ block: "center" });
   finding.seeking = slot.state === "drawn" ? 0 : slot.n;
@@ -2307,8 +2340,16 @@ var contentsKept = [];
 
 function readContents() {
   /* One page has nowhere to go, as it has no Go to page */
-  if (!doc || doc.numPages < 2) return;
+  if (!doc || doc.numPages < 2) {
+    if (searchPort) searchPort.postMessage("pdfoutline 0");
+    return;
+  }
   doc.getOutline().then(function (outline) {
+    /* Said before the destinations are resolved, so Outline stands in the
+       menu while they are, as PDF Viewer's does */
+    if (searchPort) {
+      searchPort.postMessage("pdfoutline " + (outline && outline.length ? 1 : 0));
+    }
     var flat = [];
     (function walk(items, depth) {
       for (var i = 0; items && i < items.length && flat.length < VW_CONTENTS_MOST; i++) {
@@ -2323,9 +2364,12 @@ function readContents() {
       }));
       contentsMessage = sent.message;
       contentsKept = sent.kept;
+      if (!sent.kept.length && searchPort) searchPort.postMessage("pdfoutline 0");
       reportContents();
     });
-  }).catch(function () { /* An outline that will not read is no list, and the pages are still fine */ });
+  }).catch(function () {
+    if (searchPort) searchPort.postMessage("pdfoutline 0");
+  });
 }
 
 /*
@@ -2364,7 +2408,7 @@ function reportPage() {
   if (!vv || !vv.height) return;
   /* A page bringIntoView() put on screen is named until the reader moves; see there. */
   if (askedFor && Math.abs(vv.pageTop - askedFor.top) > 1) askedFor = null;
-  var n = askedFor ? askedFor.n : pageOnScreen(vv);
+  var n = onePage ? currentPage : (askedFor ? askedFor.n : pageOnScreen(vv));
   if (n === lastPageSent) return;
   lastPageSent = n;
   searchPort.postMessage("page " + n + " " + doc.numPages);
@@ -2425,6 +2469,13 @@ var askedFor = null;
  * along with where it left the screen, and named until the reader moves.
  */
 function bringIntoView(slot) {
+  if (onePage) {
+    currentPage = slot.n;
+    applyOnePage();
+    window.scrollTo(0, 0);
+    askedFor = null;
+    return;
+  }
   var vv = window.visualViewport;
   var shortPage = !!vv && slot.box.getBoundingClientRect().height <= vv.height / 2;
   slot.box.scrollIntoView({ block: shortPage ? "center" : "start" });
@@ -2448,7 +2499,7 @@ function place(slot) {
   });
   return Promise.all(unshaped.map(function (n) {
     return doc.getPage(n).then(function (page) {
-      shape(slots[n - 1].box, page.getViewport({ scale: 1 }));
+      shape(slots[n - 1].box, viewportFor(page));
     }, function () {
       /* A page that will not load keeps the stand-in shape, as it does when drawn */
     });
@@ -2479,6 +2530,7 @@ function schedulePageReport() {
 function moved() {
   schedulePageReport();
   scheduleRefine();
+  reportZoom();
 }
 
 window.addEventListener("scroll", moved, { passive: true });
@@ -2497,7 +2549,463 @@ vwOnAppPort(function () {
   reportLocked();
   reportShrunk();
   reportContents();
+  reportZoom(true);
 });
+
+/*
+ * One page at a time, quarter turns, zoom presets, properties and the selection copy
+ * bar. The app holds the mode and rotation in its preferences and sends them here;
+ * this page holds the geometry, which only it can measure.
+ *
+ * One-page mode hides every box but the current page's and pre-renders its neighbours
+ * hidden, so a horizontal drag can slide the next page in following the finger. The
+ * neighbours are drawn by the same want()/pump() as any page; only the bands are off,
+ * since a hidden box intersects nothing. At most three pages are held: the one showing
+ * and either side of it.
+ */
+function pageHere() {
+  if (onePage) return currentPage;
+  if (lastPageSent) return lastPageSent;
+  var vv = window.visualViewport;
+  return doc && slots.length && PAGE_PITCH && vv && vv.height ? pageOnScreen(vv) : 1;
+}
+
+function applyOnePage() {
+  document.documentElement.classList.toggle("vw-onepage", onePage);
+  if (!slots.length) return;
+  currentPage = Math.min(slots.length, Math.max(1, currentPage));
+  slots.forEach(function (slot) {
+    var showing = !onePage || slot.n === currentPage;
+    slot.box.style.display = showing ? "" : "none";
+    if (showing) {
+      slot.box.style.transform = "";
+      slot.box.style.opacity = "";
+      slot.box.style.position = "";
+      slot.box.style.top = "";
+      slot.box.style.left = "";
+      slot.box.style.width = "";
+      slot.box.style.margin = "";
+      slot.box.style.transition = "";
+      if (onePage && slot.layer && !slot.padded) {
+        padRows(slot.text, slot.layer.textDivs);
+        slot.padded = true;
+      }
+    }
+    if (onePage && Math.abs(slot.n - currentPage) > 1) {
+      if (slot.state === "drawn") release(slot);
+      else if (slot.state === "queued" || slot.state === "drawing") unwant(slot);
+    }
+  });
+  if (onePage) {
+    [currentPage - 1, currentPage, currentPage + 1].forEach(function (n) {
+      if (n >= 1 && n <= slots.length) want(slots[n - 1]);
+    });
+    pump();
+  }
+}
+
+/* Present mode puts every box back on show when it leaves; this puts one-page back. */
+window.vwReapplyPageMode = function () { if (onePage) applyOnePage(); };
+
+/* Present, as PDF Viewer has it: the page on show and its neighbours are
+   drawn before they are stepped to, the readout follows the page being
+   presented, and leaving lands on that page. present.js clones the page
+   onto its black stage; these are the parts only this page can do. */
+window.vwPresentWant = function (at) {
+  [at, at + 1, at + 2].forEach(function (n) {
+    if (n >= 1 && n <= slots.length) want(slots[n - 1]);
+  });
+  pump();
+};
+window.vwPresentSync = function (at) {
+  if (!slots.length) return;
+  currentPage = Math.min(slots.length, Math.max(1, at + 1));
+  lastPageSent = 0;
+  reportPage();
+};
+window.vwPresentLand = function (at) {
+  if (!slots.length) return;
+  currentPage = Math.min(slots.length, Math.max(1, at + 1));
+  if (onePage) {
+    applyOnePage();
+    window.scrollTo(0, 0);
+  } else {
+    goToPage(currentPage);
+  }
+  lastPageSent = 0;
+  reportPage();
+  scheduleRefine();
+};
+
+function setOnePage(on) {
+  if (on === onePage) { if (on) applyOnePage(); return; }
+  if (on) {
+    currentPage = pageHere();
+    onePage = true;
+    if (draws) draws.disconnect();
+    if (keeps) keeps.disconnect();
+    draws = keeps = null;
+    applyOnePage();
+    window.scrollTo(0, 0);
+  } else {
+    onePage = false;
+    applyOnePage();
+    if (slots.length > 1) observePages();
+    goToPage(currentPage);
+  }
+  lastPageSent = 0;
+  reportPage();
+  scheduleRefine();
+}
+
+/*
+ * Turn every page by [degrees] in all. Every drawn page is the wrong shape and the
+ * wrong way round, so all of them are let go and the band (or the neighbours) asks
+ * again; the page the reader was on is kept. Link boxes are read against a viewport,
+ * so their cache goes too.
+ */
+function setRotation(degrees) {
+  degrees = ((degrees % 360) + 360) % 360;
+  if (degrees % 90 || degrees === userRotation) return;
+  userRotation = degrees;
+  linksOn = {};
+  var at = pageHere();
+  currentPage = at;
+  slots.forEach(function (slot) {
+    slot.box.style.aspectRatio = "";
+    if (slot.state === "drawn") blank(slot);
+    else if (slot.state === "queued" || slot.state === "drawing") unwant(slot);
+  });
+  if (!doc) return;
+  doc.getPage(1).then(function (page) {
+    var unscaled = viewportFor(page);
+    notePageWidth(unscaled);
+    pages.style.setProperty("--pg-ratio", String(unscaled.width / unscaled.height));
+    PAGE_PITCH = PAGE_WIDTH * (unscaled.height / unscaled.width) +
+      (parseFloat(getComputedStyle(document.documentElement)
+        .getPropertyValue("--pg-gap")) || 8);
+    if (onePage) {
+      applyOnePage();
+      window.scrollTo(0, 0);
+    } else {
+      if (slots.length > 1) observePages();
+      goToPage(at);
+    }
+    lastPageSent = 0;
+    reportPage();
+    scheduleRefine();
+  }).catch(function () { /* The pages redraw at the new turn either way */ });
+}
+
+/*
+ * Zoom as PDF Viewer counts it: 100% is the page at its own point size, one
+ * point to 1/72 inch, which is 96/72 CSS pixels. The fitted width a document
+ * opens at is therefore some other percentage on every phone and page size
+ * (an A4 page fitted to a 360px screen is about 45%), and the presets, the
+ * typed zoom and the readout all speak that point scale. pointFitPercent is
+ * the fitted width in it, from page 1's width in points; the shrink this
+ * page owns times the WebView's magnification is the zoom relative to the
+ * fitted width, and the two multiply. A target under the fitted width is
+ * the shrink alone; above it the shrink comes back to 1 and the app is
+ * asked for the magnification, since only the WebView can zoom itself.
+ * See PortMessage.ZoomBy.
+ */
+var pointFitPercent = 100;
+function notePageWidth(unscaled) {
+  if (unscaled && unscaled.width > 0) {
+    pointFitPercent = PAGE_WIDTH / (unscaled.width * 96 / 72) * 100;
+  }
+}
+function effectiveZoomPercent() {
+  var vv = window.visualViewport;
+  var web = vv && vv.width > 0 ? window.innerWidth / vv.width : 1;
+  return Math.round(shrink * web * pointFitPercent);
+}
+
+var lastZoomSent = 0;
+function reportZoom(force) {
+  if (!searchPort || !doc) return;
+  var percent = effectiveZoomPercent();
+  if (!force && percent === lastZoomSent) return;
+  lastZoomSent = percent;
+  searchPort.postMessage("zoom " + percent);
+}
+
+function setZoomPercent(target) {
+  target = Math.min(1000, Math.max(20, Math.round(target) || 100));
+  var vv = window.visualViewport;
+  var webNow = vv && vv.width > 0 ? window.innerWidth / vv.width : 1;
+  var relative = target / pointFitPercent;
+  var webWanted = Math.max(1, relative);
+  var shrinkWanted = Math.min(1, relative);
+  if (Math.abs(shrinkWanted - shrink) > 0.001) {
+    settle(shrinkWanted, under(window.innerHeight / 2), window.innerHeight / 2);
+    if (onePage) window.scrollTo(0, 0);
+  }
+  var factor = webWanted / webNow;
+  if (searchPort && Math.abs(factor - 1) > 0.01) {
+    var permille = Math.min(30000, Math.max(10, Math.round(factor * 1000)));
+    searchPort.postMessage("zoomby " + permille);
+  }
+  /* The WebView zooms over a moment; the readout is corrected again as it moves */
+  setTimeout(function () { reportZoom(true); scheduleRefine(); }, 400);
+  reportZoom(true);
+}
+
+/* The document's properties, as pdf.js read them, flattened to one line per field. */
+function sendProperties() {
+  if (!searchPort) return;
+  if (!doc) { searchPort.postMessage("props"); return; }
+  var pagesLine = "Pages\t" + doc.numPages;
+  doc.getMetadata().then(function (got) {
+    var info = (got && got.info) || {};
+    var keys = ["Title", "Author", "Subject", "Keywords", "Creator", "Producer",
+      "CreationDate", "ModDate", "PDFFormatVersion"];
+    var lines = [pagesLine];
+    keys.forEach(function (key) {
+      var value = info[key];
+      if (value === null || value === undefined) return;
+      value = String(value).replace(/[\t\r\n]+/g, " ").trim().slice(0, 500);
+      if (value) lines.push(key + "\t" + value);
+    });
+    searchPort.postMessage("props\n" + lines.join("\n"));
+  }).catch(function () {
+    searchPort.postMessage("props\n" + pagesLine);
+  });
+}
+
+/*
+ * The selected text, for the app's copy bar, sent once the selection settles rather
+ * than on every change of a drag. Capped where PortMessage caps it; a longer
+ * selection says so and the system copy still takes the whole of it.
+ */
+var selectionTimer = 0;
+var lastSelectionSent = null;
+function sendSelection() {
+  if (!searchPort) return;
+  var sel = window.getSelection();
+  var text = sel && !sel.isCollapsed ? sel.toString() : "";
+  var truncated = text.length > 50000;
+  var sent = truncated ? text.slice(0, 50000) : text;
+  var message = "sel " + (truncated ? 1 : 0) + "\n" + sent;
+  if (message === lastSelectionSent) return;
+  lastSelectionSent = message;
+  searchPort.postMessage(message);
+}
+function reportSelection() {
+  clearTimeout(selectionTimer);
+  selectionTimer = setTimeout(sendSelection, 180);
+}
+
+/*
+ * The drag that turns a page in one-page mode, as PDF Viewer has it. It follows
+ * the finger at 0.85 of its travel and fades as it goes, and either lands past
+ * the threshold (past 60dp sideways, under 80dp up or down, inside 800ms, as
+ * PdfFeatures.swipeTurn has it) or snaps
+ * back. Only at about the fitted width: pinched in, a horizontal drag is a pan. Only
+ * a drag that starts moving sideways at once: a held finger is selecting text, and a
+ * mostly vertical drag is scrolling down a tall page.
+ */
+var pageDrag = null;
+var swipeSuppressUntil = 0;
+var dragAnimating = false;
+
+function dragNeighbour(turn) {
+  var slot = slots[currentPage - 1 + turn];
+  return slot || null;
+}
+
+function styleDrag(drag) {
+  var dx = drag.dx * 0.85;
+  var current = slots[currentPage - 1];
+  if (!drag.neighbour) dx = drag.dx * 0.35;
+  current.box.style.transform = "translateX(" + dx + "px)";
+  current.box.style.opacity =
+    String(Math.max(0.35, 1 - Math.abs(drag.dx) / window.innerWidth));
+}
+
+function clearDragStyles(drag) {
+  var current = slots[currentPage - 1];
+  [current, drag.neighbour].forEach(function (slot) {
+    if (!slot) return;
+    slot.box.style.transform = "";
+    slot.box.style.opacity = "";
+    slot.box.style.transition = "";
+    slot.box.style.position = "";
+    slot.box.style.top = "";
+    slot.box.style.left = "";
+    slot.box.style.width = "";
+    slot.box.style.margin = "";
+    slot.box.style.zIndex = "";
+  });
+  if (drag.neighbour && drag.neighbour.n !== currentPage) {
+    drag.neighbour.box.style.display = "none";
+  }
+}
+
+function finishDrag(drag, turn) {
+  var reduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var current = slots[currentPage - 1];
+  dragAnimating = true;
+  if (turn && drag.neighbour) {
+    /* The page leaves the way the finger went, then the next arrives from
+       the other side: PDF Viewer's 160ms out and 220ms in */
+    var direction = turn > 0 ? -1 : 1;
+    current.box.style.transition = reduced ? "none" :
+      "transform 160ms ease-in, opacity 160ms ease-in";
+    current.box.style.transform =
+      "translateX(" + (direction * window.innerWidth * 0.55) + "px)";
+    current.box.style.opacity = "0.15";
+    setTimeout(function () {
+      currentPage += turn;
+      clearDragStyles(drag);
+      applyOnePage();
+      window.scrollTo(0, 0);
+      var next = slots[currentPage - 1];
+      next.box.style.transition = "none";
+      next.box.style.transform = "translateX(" + (-direction * 70) + "px)";
+      next.box.style.opacity = "0.3";
+      requestAnimationFrame(function () {
+        next.box.style.transition = reduced ? "none" :
+          "transform 220ms ease-out, opacity 220ms ease-out";
+        next.box.style.transform = "translateX(0px)";
+        next.box.style.opacity = "1";
+        setTimeout(function () {
+          dragAnimating = false;
+          next.box.style.transition = "";
+          next.box.style.transform = "";
+          next.box.style.opacity = "";
+        }, reduced ? 0 : 230);
+      });
+      lastPageSent = 0;
+      reportPage();
+      scheduleRefine();
+    }, reduced ? 0 : 165);
+  } else {
+    current.box.style.transition = reduced ? "none" :
+      "transform 180ms ease-out, opacity 180ms ease-out";
+    current.box.style.transform = "translateX(0px)";
+    current.box.style.opacity = "1";
+    setTimeout(function () {
+      dragAnimating = false;
+      clearDragStyles(drag);
+      applyOnePage();
+    }, reduced ? 0 : 180);
+  }
+}
+
+document.addEventListener("touchstart", function (e) {
+  if (!onePage || dragAnimating || window.vwPresentActive) return;
+  if (!doc || slots.length < 2 || e.touches.length !== 1) return;
+  if (effectiveZoomPercent() > 110) return;
+  var sel = window.getSelection();
+  if (sel && !sel.isCollapsed) return;
+  var box = e.target.closest ? e.target.closest(".pg") : null;
+  if (!box || !box._slot || box._slot.n !== currentPage) return;
+  pageDrag = {
+    x0: e.touches[0].clientX, y0: e.touches[0].clientY, t0: Date.now(),
+    dx: 0, dy: 0, taken: false, turn: 0, neighbour: null,
+    boxW: box.getBoundingClientRect().width || PAGE_WIDTH
+  };
+}, { passive: true });
+
+document.addEventListener("touchmove", function (e) {
+  var drag = pageDrag;
+  if (!drag || e.touches.length !== 1) return;
+  drag.dx = e.touches[0].clientX - drag.x0;
+  drag.dy = e.touches[0].clientY - drag.y0;
+  if (!drag.taken) {
+    var slop = 12 * perDp();
+    if (Date.now() - drag.t0 > 350) { pageDrag = null; return; }
+    if (Math.abs(drag.dy) > slop && Math.abs(drag.dy) >= Math.abs(drag.dx)) {
+      pageDrag = null;
+      return;
+    }
+    if (Math.abs(drag.dx) <= slop || Math.abs(drag.dx) <= Math.abs(drag.dy) * 1.2) return;
+    drag.taken = true;
+  }
+  e.preventDefault();
+  var turn = drag.dx < 0 ? 1 : -1;
+  if (turn !== drag.turn) {
+    if (drag.neighbour) {
+      drag.neighbour.box.style.display = "none";
+      drag.neighbour.box.style.transform = "";
+      drag.neighbour.box.style.position = "";
+    }
+    drag.turn = turn;
+    drag.neighbour = dragNeighbour(turn);
+    if (drag.neighbour) {
+      want(drag.neighbour);
+      pump();
+    }
+  }
+  styleDrag(drag);
+}, { passive: false });
+
+function endPageDrag() {
+  var drag = pageDrag;
+  pageDrag = null;
+  if (!drag || !drag.taken) return;
+  swipeSuppressUntil = Date.now() + 400;
+  var dp = perDp() || 1;
+  var dxDp = drag.dx / dp;
+  var dyDp = drag.dy / dp;
+  var millis = Date.now() - drag.t0;
+  var turn = 0;
+  if (drag.neighbour && Math.abs(dxDp) > 60 && Math.abs(dyDp) < 80 &&
+      millis < 800) {
+    turn = drag.dx < 0 ? 1 : -1;
+  }
+  finishDrag(drag, turn);
+}
+document.addEventListener("touchend", endPageDrag, { passive: true });
+document.addEventListener("touchcancel", function () {
+  var drag = pageDrag;
+  pageDrag = null;
+  if (drag && drag.taken) finishDrag(drag, 0);
+}, { passive: true });
+
+/*
+ * Copy all, as PDF Viewer copies it: every page's text items joined with a
+ * space, pages separated by a blank line.
+ */
+function copyAllText() {
+  if (!doc || !searchPort) return;
+  var pages = [];
+  var chain = Promise.resolve();
+  for (var n = 1; n <= doc.numPages; n++) {
+    (function (pageNumber) {
+      chain = chain.then(function () {
+        return doc.getPage(pageNumber).then(function (page) {
+          return page.getTextContent();
+        }).then(function (content) {
+          pages[pageNumber - 1] =
+            content.items.map(function (item) { return item.str; }).join(" ");
+        });
+      });
+    })(n);
+  }
+  chain.then(function () {
+    var text = pages.join("\n\n");
+    var truncated = text.length > 10000000;
+    if (searchPort) {
+      searchPort.postMessage(
+        "copyall " + (truncated ? 1 : 0) + "\n" +
+        (truncated ? text.slice(0, 10000000) : text)
+      );
+    }
+  }).catch(function () { /* nothing copied, and the reader still has the page */ });
+}
+
+/* PDF Viewer's debug toggle: the text layer in red, or back to invisible */
+var textLayerShown = false;
+function toggleTextLayer() {
+  textLayerShown = !textLayerShown;
+  document.documentElement.style.setProperty(
+    "--text-layer-foreground", textLayerShown ? "red" : "transparent"
+  );
+}
 
 /* One letter of command, then the rest is payload. A query is arbitrary text and
    deliberately never parsed as anything but text. */
@@ -2534,6 +3042,23 @@ function onCommand(msg) {
     /* An entry of the contents list, by its number in the list sent */
     var entry = vwContentsEntry(contentsKept, msg);
     if (entry && entry.place) goToPage(entry.place);
+  } else if (verb === "m") {
+    setOnePage(msg.charAt(1) === "1");
+  } else if (verb === "r") {
+    setRotation(Math.floor(Number(msg.slice(1))));
+  } else if (verb === "z") {
+    setZoomPercent(Number(msg.slice(1)));
+  } else if (verb === "d") {
+    sendProperties();
+  } else if (verb === "a") {
+    copyAllText();
+  } else if (verb === "y") {
+    toggleTextLayer();
+  } else if (verb === "k") {
+    var sel = window.getSelection();
+    if (sel) sel.removeAllRanges();
+    lastSelectionSent = null;
+    sendSelection();
   }
 }
 
@@ -2588,7 +3113,7 @@ function linksOf(n) {
     linksOn[n] = doc.getPage(n).then(function (page) {
       return page.getAnnotations({ intent: "display" }).then(function (all) {
         return {
-          viewport: page.getViewport({ scale: 1 }),
+          viewport: viewportFor(page),
           links: all.filter(function (a) {
             return a.subtype === "Link" && !(a.annotationFlags & LINK_UNSEEN) &&
               (a.url || a.dest || /^(Next|Prev|First|Last)Page$/.test(a.action || ""));
@@ -2660,7 +3185,7 @@ function downTo(page, explicit) {
   var a = explicit.slice(2);
   var top = { XYZ: a[1], FitH: a[0], FitBH: a[0], FitR: a[3] }[explicit[1].name];
   if (typeof top !== "number") return 0;
-  var viewport = page.getViewport({ scale: 1 });
+  var viewport = viewportFor(page);
   var y = viewport.convertToViewportPoint(0, top)[1] / viewport.height;
   return Math.min(1, Math.max(0, y));
 }
@@ -2678,6 +3203,7 @@ document.addEventListener("click", function (e) {
   clearTimeout(linkTimer);
   linkTimer = 0;
   if (second || selectedAtDown || !doc || e.defaultPrevented) return;
+  if (Date.now() < swipeSuppressUntil) return;
   var box = e.target.closest ? e.target.closest(".pg") : null;
   var slot = box && box._slot;
   if (!slot) return;
@@ -2711,7 +3237,12 @@ document.addEventListener("click", function (e) {
 function askPassword(updatePassword, reason) {
   locked = true;
   reportLocked();
-  vwAskPassword("This PDF is password protected", reason === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD, updatePassword);
+  vwAskPassword(
+    "Enter the password to decrypt this PDF file",
+    reason === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD,
+    updatePassword,
+    function () { if (searchPort) searchPort.postMessage("pwcancel"); }
+  );
 }
 
 /*
@@ -2861,6 +3392,13 @@ var keeps = null;
 function observePages() {
   if (draws) draws.disconnect();
   if (keeps) keeps.disconnect();
+  if (onePage) {
+    // No bands: the page showing and its neighbours are asked for by applyOnePage,
+    // and a hidden box intersecting nothing would only be unwant()ed by a band
+    draws = keeps = null;
+    applyOnePage();
+    return;
+  }
   var pitch = PAGE_PITCH * shrink;
 
   draws = new IntersectionObserver(function (entries) {
@@ -2923,7 +3461,7 @@ if (!vwPdfBlocked) {
           layer: null, unscaled: null, tile: null, pending: null,
           /* The picture being drawn to replace this page's, until it does, and whether
              the page is keeping an old picture up while it waits: see redraw(). */
-          fresh: null, held: false,
+          fresh: null, held: false, padded: false,
           /* Whether the reader left it while it was being drawn: see unwant() */
           gone: false
         };
@@ -2954,7 +3492,8 @@ if (!vwPdfBlocked) {
        * shape until each page is drawn and its own from then on, which is a
        * placeholder being briefly wrong rather than the layout being wrong.
        */
-      var unscaled = page.getViewport({ scale: 1 });
+      var unscaled = viewportFor(page);
+      notePageWidth(unscaled);
       pages.style.setProperty(
         "--pg-ratio", String(unscaled.width / unscaled.height));
       /* Derived rather than measured: the same number the CSS in pdf.html will lay out to,
@@ -2975,6 +3514,7 @@ if (!vwPdfBlocked) {
       var first = slots[0];
       var resumeAt = Math.floor(Number(vwParams.get("resume")));
       if (resumeAt >= 2 && resumeAt <= slots.length) {
+        currentPage = resumeAt;
         first = slots[resumeAt - 1];
         return place(first).then(function () { return draw(first); });
       }
@@ -2982,11 +3522,16 @@ if (!vwPdfBlocked) {
     })
     .then(function () {
       vwStatusDone();
+      if (onePage) applyOnePage();
       if (doc.numPages > 1) observePages();
       /* Once, unprompted. Somebody who opens a document and reads the first page
          without scrolling still has to be told how long it is, and the jump-to-page
          control has no total to check against until this has been sent. */
       reportPage();
+      reportZoom(true);
+      /* The metadata, unprompted: the title bar may need its title, and the
+         properties dialog then opens at once */
+      sendProperties();
       /* After the first page, which nobody should wait on for a list they may never open */
       readContents();
       /* Asked for before there was anything to ask. */

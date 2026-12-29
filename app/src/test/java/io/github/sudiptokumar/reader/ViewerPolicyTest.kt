@@ -23,8 +23,9 @@ class ViewerPolicyTest {
     @Test
     fun everyViewerPageIsChecked() {
         assertThat(PAGES.map { it.name }).containsExactly(
-            "docx.html", "drawing.html", "epub.html", "html.html", "imgweb.html", "md.html", "model.html", "pdf.html",
-            "pdfsimple.html", "pptx.html", "prose.html", "text.html", "unsupported.html",
+            "docx.html", "drawing.html", "epub.html", "html.html", "imgweb.html", "md.html", "mobi.html",
+            "model.html", "pdf.html", "pdfsimple.html", "pptx.html", "prose.html", "raster.html",
+            "text.html", "unsupported.html",
             "xlsx.html",
         )
     }
@@ -33,7 +34,11 @@ class ViewerPolicyTest {
     fun everyPageCarriesThePolicyWordForWord() {
         for (page in PAGES) {
             val found = META.findAll(page.readText()).map { it.groupValues[1] }.toList()
-            assertWithMessage(page.name).that(found).containsExactly(ViewerPolicy.CSP)
+            // html.html carries the JavaScript variant, which DocumentServer's
+            // tighter header overrules until the reader asks for the file's
+            // script: see ViewerPolicy.HTML_JS_CSP.
+            val wanted = if (page.name == "html.html") ViewerPolicy.HTML_JS_CSP else ViewerPolicy.CSP
+            assertWithMessage(page.name).that(found).containsExactly(wanted)
         }
     }
 

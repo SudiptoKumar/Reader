@@ -269,3 +269,12 @@ def test_a_reader_who_is_pinched_in_is_shown_each_hit(viewer, page, port, html, 
         if by < -1:
             out[n] = by
     assert out == {}
+
+
+def test_every_match_is_counted_past_ten_thousand(viewer, page, port, made):
+    """read.me counts them all; the old ceiling stopped the count at 10,000."""
+    viewer("md.html", made("many.md", "needle " * 12000))
+    page.wait_for_function(DRAWN, arg="#content", timeout=40000)
+    p = port()
+    p.query("needle")
+    assert p.wait_for_count(1, 12000, done=True)

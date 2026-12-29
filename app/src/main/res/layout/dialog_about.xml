@@ -1,29 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Short by design: version, one description line, the Show app icon switch
-     and who made it. Nothing here needs scrolling on a phone. -->
+<!-- Version, one description line, the supported-formats icon grid, the
+     Show app icon switch, language, licence and who made it. The whole
+     dialog scrolls, so no tile or label is ever clipped on a small phone. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
     <LinearLayout
+        android:id="@+id/aboutRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingTop="4dp"
         android:paddingBottom="8dp">
 
-    <TextView
-        android:id="@+id/aboutVersion"
-        style="@style/Widget.Reader.About.Body"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        tools:text="Version 1.0.2" />
+    <!-- Brand row: the Universal Docs logo, white tile in light and dark
+         tile at night, beside the name and version. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_brand" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/aboutVersion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                tools:text="Version 1.0.2" />
+        </LinearLayout>
+    </LinearLayout>
 
     <TextView
         style="@style/Widget.Reader.About.Body"
         android:layout_marginTop="10dp"
         android:text="@string/main_subtitle" />
+
+    <!-- Supported formats: filled by MainActivity from SUPPORTED_FORMATS.
+         Four equal columns, twenty-four tiles, six full rows, so there is
+         no empty cell. One spoken sentence stands in for the whole grid. -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="18dp"
+        android:layout_marginEnd="24dp"
+        android:text="@string/supported_formats"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="?attr/colorOnSurface" />
+
+    <GridLayout
+        android:id="@+id/aboutFormatGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:columnCount="4"
+        android:focusable="true" />
 
     <View
         style="@style/Widget.Reader.About.Divider"
@@ -61,6 +120,48 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:contentDescription="@string/show_app_icon" />
+    </LinearLayout>
+
+    <!-- The app language: System, English or Bangla. Tapping opens the choice. -->
+    <LinearLayout
+        android:id="@+id/languageRow"
+        style="@style/Widget.Reader.About.Row"
+        android:contentDescription="@string/language">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Widget.Reader.About.Row.Title"
+                android:text="@string/language" />
+
+            <TextView
+                android:id="@+id/languageValue"
+                style="@style/Widget.Reader.About.Row.Subtitle"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        style="@style/Widget.Reader.About.Body"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="8dp"
+        android:text="@string/about_licence"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <!-- Decks' developer links: GitHub and Portfolio, each row the link. -->
+    <LinearLayout
+        android:id="@+id/aboutPortfolio"
+        style="@style/Widget.Reader.About.Row"
+        android:contentDescription="@string/about_portfolio_spoken">
+
+        <TextView
+            style="@style/Widget.Reader.About.Row.Title"
+            android:text="@string/about_portfolio" />
     </LinearLayout>
 
     <!-- Clickable, but no link text is shown: the row itself is the link. -->

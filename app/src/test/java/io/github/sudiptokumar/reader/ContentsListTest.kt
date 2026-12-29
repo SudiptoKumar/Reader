@@ -113,13 +113,13 @@ class ContentsListTest {
         assertThat(screen.window!!.attributes.height).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
         assertThat(screen.bar().title.toString()).isEqualTo(context.getString(R.string.contents))
         val rows = screen.rows()
+        // A PDF outline opens at its top level; the sections are under Chapter 1
         assertThat(rows.map { it.title().text.toString() })
-            .containsExactly("Front matter", "Chapter 1", "Section 1.1", "Section 1.2", "On the web", "Chapter 2")
+            .containsExactly("Front matter", "Chapter 1", "On the web", "Chapter 2")
             .inOrder()
         // Before the document says where it is, the readout is at nought and nothing is marked
         assertThat(rows.none { it.title().typeface?.isBold == true }).isTrue()
         assertThat(rows[1].page().text.toString()).isEqualTo("2")
-        assertThat(rows[2].paddingStart).isGreaterThan(rows[1].paddingStart)
     }
 
     @Test
@@ -216,5 +216,59 @@ class ContentsListTest {
         assertThat(rows[0].title().textLocale).isEqualTo(Locale.forLanguageTag("ar"))
         assertThat(rows[2].title().textLocale).isEqualTo(Locale.forLanguageTag("ja"))
         assertThat(rows[3].title().textLocale).isEqualTo(Locale.getDefault())
+    }
+
+    /** The chevron opens the level under an entry, and Back climbs out of it. */
+    @Test
+    fun aPdfOutlineDrillsDownLevelByLevel() {
+        val viewer = openPdf()
+        var went = -1
+        val screen = ContentsList.show(
+            viewer, outline, 4, 6, byChapter = false, drillDown = true
+        ) { went = it }
+        // Top level, with the chapter the reader is in marked through its section
+        var rows = screen.rows()
+        assertThat(rows.map { it.title().text.toString() })
+            .containsExactly("Front matter", "Chapter 1", "On the web", "Chapter 2")
+            .inOrder()
+        assertThat(rows[1].title().typeface?.style).isEqualTo(Typeface.BOLD)
+        val chevron = rows[1].findViewById<TextView>(R.id.contents_drill)
+        assertThat(chevron.visibility).isEqualTo(View.VISIBLE)
+        assertThat(rows[0].findViewById<TextView>(R.id.contents_drill).visibility)
+            .isEqualTo(View.GONE)
+        chevron.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(screen.bar().title.toString()).isEqualTo("Chapter 1")
+        rows = screen.rows()
+        assertThat(rows.map { it.title().text.toString() })
+            .containsExactly("Section 1.1", "Section 1.2").inOrder()
+        assertThat(rows[1].title().typeface?.style).isEqualTo(Typeface.BOLD)
+        // Tapping a section goes to it by its number in the whole list
+        val list = screen.list()
+        list.performItemClick(list.adapter.getView(1, null, list), 1, 1)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(went).isEqualTo(3)
+        assertThat(screen.isShowing).isFalse()
+    }
+
+    /** Back from a level returns to the level above, not out of the list. */
+    @Test
+    fun backFromALevelClimbsOutOneLevel() {
+        val viewer = openPdf()
+        val screen = ContentsList.show(
+            viewer, outline, 1, 6, byChapter = false, drillDown = true
+        ) { }
+        screen.rows()[1].findViewById<TextView>(R.id.contents_drill).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(screen.bar().title.toString()).isEqualTo("Chapter 1")
+        val arrow = (0 until screen.bar().childCount).map { screen.bar().getChildAt(it) }
+            .single { it.contentDescription == context.getString(R.string.back) }
+        arrow.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(screen.isShowing).isTrue()
+        assertThat(screen.bar().title.toString()).isEqualTo(context.getString(R.string.contents))
+        arrow.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertThat(screen.isShowing).isFalse()
     }
 }

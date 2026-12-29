@@ -63,11 +63,11 @@ internal const val HIGHLIGHT_MIN_CHROMIUM_MAJOR = 105
 internal fun searchesInPage(kind: FileKind, major: Int?): Boolean = when (kind) {
     FileKind.PDF -> true
     FileKind.DOCX, FileKind.PROSE, FileKind.MD, FileKind.HTML, FileKind.TEXT, FileKind.XLSX,
-    FileKind.PPTX, FileKind.EPUB ->
+    FileKind.PPTX, FileKind.EPUB, FileKind.MOBI ->
         major == null || major >= HIGHLIGHT_MIN_CHROMIUM_MAJOR
     // The simple view shows pictures of a PDF's pages, with no text in them
     FileKind.PDF_SIMPLE, FileKind.IMAGE, FileKind.IMAGE_WEB, FileKind.PLAYER, FileKind.MODEL,
-    FileKind.DRAWING, FileKind.ARCHIVE, FileKind.UNSUPPORTED -> false
+    FileKind.DRAWING, FileKind.ARCHIVE, FileKind.RASTER, FileKind.UNSUPPORTED -> false
 }
 
 /**
@@ -92,7 +92,7 @@ internal fun minChromiumMajor(kind: FileKind): Int? = when (kind) {
     // and the Highlight API, and places with left and right, not the logical properties of 87.
     FileKind.HTML, FileKind.IMAGE, FileKind.IMAGE_WEB, FileKind.PLAYER, FileKind.XLSX, FileKind.PPTX,
     FileKind.PROSE, FileKind.TEXT, FileKind.MODEL, FileKind.DRAWING, FileKind.EPUB, FileKind.ARCHIVE,
-    FileKind.UNSUPPORTED -> null
+    FileKind.MOBI, FileKind.RASTER, FileKind.UNSUPPORTED -> null
     // The view for the engines pdf.js can't run on, so a floor of its own would defeat it
     FileKind.PDF_SIMPLE -> null
 }

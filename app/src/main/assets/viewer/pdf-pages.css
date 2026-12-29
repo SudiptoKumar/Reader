@@ -7,6 +7,7 @@
    matched on lightness rather than picked by eye: this is L* 29.0 where the Blue Grey
    700 it replaces was 29.1, so a page sits against exactly as much contrast as it did
    before and only the temperature has moved. */
+html, body { overscroll-behavior: none; }
 body { background: #48443D; }
 
 /* The strip between two pages. One declaration, three consumers: .pg's margin draws

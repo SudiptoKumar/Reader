@@ -173,6 +173,7 @@ body { background: var(--vw-ground); }
 /* A way out as wide as the card, like the unknown-format card's View as text: Open in another
    app, on an error card and over a PowerPoint outline, and a PDF's simple view */
 .vw-error .vw-elsewhere-btn,
+.vw-error .vw-choose-btn,
 .vw-error .vw-simple-btn,
 .vw-outline-note .vw-elsewhere-btn {
   display: block;
@@ -228,6 +229,18 @@ body { background: var(--vw-ground); }
   border: calc(1px * var(--vw-zoom)) solid var(--vw-field-line);
   border-radius: calc(6px * var(--vw-zoom));
   background: var(--vw-field);
+  color: var(--vw-ink);
+}
+.vw-ask-show {
+  flex: 0 0 auto;
+  font: inherit;
+  box-sizing: border-box;
+  min-height: calc(48px * var(--vw-zoom));
+  min-width: calc(48px * var(--vw-zoom));
+  padding: 0 calc(10px * var(--vw-zoom));
+  border: calc(1px * var(--vw-zoom)) solid var(--vw-field-line);
+  border-radius: calc(6px * var(--vw-zoom));
+  background: transparent;
   color: var(--vw-ink);
 }
 .vw-ask-btn {
@@ -297,3 +310,25 @@ body { background: var(--vw-ground); }
   body { background: none; padding-top: 0; padding-bottom: 0; }
   ::highlight(vw-find), ::highlight(vw-find-active) { background-color: transparent; }
 }
+
+/* Row 51: read.me font sets, bundled SIL OFL families (fonts/). Classic is
+   Source Serif 4 + JetBrains Mono, Book is Merriweather + IBM Plex Mono,
+   Modern is Atkinson Hyperlegible + JetBrains Mono. */
+@font-face { font-family: "VW Source Serif"; src: url("fonts/source_serif_4_regular.ttf"); }
+@font-face { font-family: "VW Source Serif"; src: url("fonts/source_serif_4_bold.ttf"); font-weight: bold; }
+@font-face { font-family: "VW Merriweather"; src: url("fonts/merriweather_regular.ttf"); }
+@font-face { font-family: "VW Merriweather"; src: url("fonts/merriweather_bold.ttf"); font-weight: bold; }
+@font-face { font-family: "VW Atkinson"; src: url("fonts/atkinson_hyperlegible_regular.ttf"); }
+@font-face { font-family: "VW Atkinson"; src: url("fonts/atkinson_hyperlegible_bold.ttf"); font-weight: bold; }
+@font-face { font-family: "VW JetBrains Mono"; src: url("fonts/jetbrains_mono_regular.ttf"); }
+@font-face { font-family: "VW JetBrains Mono"; src: url("fonts/jetbrains_mono_bold.ttf"); font-weight: bold; }
+@font-face { font-family: "VW Plex Mono"; src: url("fonts/ibm_plex_mono_regular.ttf"); }
+@font-face { font-family: "VW Plex Mono"; src: url("fonts/ibm_plex_mono_bold.ttf"); font-weight: bold; }
+body.vw-font-classic #content { font-family: "VW Source Serif", Georgia, serif; }
+body.vw-font-classic pre, body.vw-font-classic code { font-family: "VW JetBrains Mono", monospace; }
+body.vw-font-book #content { font-family: "VW Merriweather", Georgia, serif; }
+body.vw-font-book pre, body.vw-font-book code { font-family: "VW Plex Mono", monospace; }
+body.vw-font-modern #content { font-family: "VW Atkinson", Roboto, sans-serif; }
+body.vw-font-modern pre, body.vw-font-modern code { font-family: "VW JetBrains Mono", monospace; }
+/* Row 50: AMOLED ground on every viewer page that links this file. */
+body.vw-amoled { background: #000000 !important; }

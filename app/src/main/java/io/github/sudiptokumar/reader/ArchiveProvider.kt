@@ -83,6 +83,8 @@ class ArchiveProvider : ContentProvider() {
                 .appendPath(at.size.toString())
                 .appendPath(java.lang.Long.toHexString(at.crc))
                 .appendPath(at.lock.token)
+                .appendPath(at.format)
+                .appendPath(at.extra.ifEmpty { "-" })
                 // Last, and the file's own name, for anything that names a file after the end
                 // of its URI rather than asking, as some share targets do
                 .appendPath(entry.name)
@@ -93,17 +95,24 @@ class ArchiveProvider : ContentProvider() {
         /** What [uri] names, or null if it is not one of these. */
         internal fun parse(uri: Uri): EntryRef? {
             val parts = uri.pathSegments
-            if (parts.size != 7) return null
+            // Seven parts is a zip entry named before the other archives
+            // were listed; nine adds the format and what opening it takes.
+            if (parts.size != 7 && parts.size != 9) return null
             val offset = parts[0].toLongOrNull() ?: return null
             val method = parts[1].toIntOrNull() ?: return null
             val compressed = parts[2].toLongOrNull() ?: return null
             val size = parts[3].toLongOrNull() ?: return null
             val crc = parts[4].toLongOrNull(16) ?: return null
             val lock = Lock.of(parts[5]) ?: return null
-            val name = parts[6]
+            val format = if (parts.size == 9) parts[6] else "zip"
+            val extra = if (parts.size == 9) parts[7].takeIf { it != "-" }.orEmpty() else ""
+            val name = parts.last()
             val archive = uri.getQueryParameter(ARCHIVE)?.let(Uri::parse) ?: return null
             if (offset < 0 || compressed < 0 || size < 0 || name.isEmpty()) return null
-            return EntryRef(archive, name, EntryLocation(offset, method, compressed, size, crc, lock))
+            return EntryRef(
+                archive, name,
+                EntryLocation(offset, method, compressed, size, crc, lock, format, extra),
+            )
         }
     }
 
@@ -139,7 +148,7 @@ class ArchiveProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri): String? =
-        parse(uri)?.let { documentMime(it.name.substringAfterLast('.', "").lowercase()) }
+        parse(uri)?.let { documentMime(FileKind.extOf(it.name)) }
 
     override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor {
         if (mode != "r") throw FileNotFoundException("read only")
@@ -149,6 +158,23 @@ class ArchiveProvider : ContentProvider() {
             throw FileNotFoundException("the file needs its password")
         }
         val resolver = requireNotNull(context).contentResolver
+        if (ref.location.format in ArchiveFormats.STREAMED) {
+            // A wrapped tar is read from the start, so a pipe is all it
+            // needs and all it gets: the file is unpacked on its way through.
+            val identity = Binder.clearCallingIdentity()
+            val input = try {
+                resolver.openInputStream(ref.archive)
+            } finally {
+                Binder.restoreCallingIdentity(identity)
+            } ?: throw FileNotFoundException("the archive could not be opened")
+            val (read, write) = ParcelFileDescriptor.createReliablePipe()
+            writers.execute {
+                pump(write, { ArchiveFormats.openStream(input, ref.location) }) {
+                    runCatching { input.close() }
+                }
+            }
+            return AssetFileDescriptor(read, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+        }
         // As Gander, whoever is asking: the archive is Gander's to read, and an app a file was
         // shared with holds a grant for that one file and nothing else. The archive of a file
         // in a zip inside a zip is one of these URIs again, asked of this same provider on this
@@ -165,7 +191,8 @@ class ArchiveProvider : ContentProvider() {
             val source = ZipSource.open(archive)
                 ?: throw FileNotFoundException("the archive cannot be read in place")
             val at = ref.location
-            val start = ZipReader.dataStart(source, at)
+            val start = if (at.format == "zip") ZipReader.dataStart(source, at)
+            else at.headerOffset
 
             // A stored file is already the bytes a viewer wants, in one run: hand over that
             // run of the archive. Only below 2 GB, because before Android 14 the stream made
@@ -190,7 +217,14 @@ class ArchiveProvider : ContentProvider() {
 
             val (read, write) = ParcelFileDescriptor.createReliablePipe()
             handedOver = true
-            writers.execute { pump(source, at, password, write) }
+            writers.execute {
+                pump(write, {
+                    if (at.format == "zip") ZipReader.open(source, at, password)
+                    else ArchiveFormats.open(
+                        ArchiveSource(source.length, source::read, source::stream), at
+                    )
+                }) { runCatching { source.close() } }
+            }
             return AssetFileDescriptor(read, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
         } catch (e: IOException) {
             throw e as? FileNotFoundException ?: FileNotFoundException(e.message)
@@ -205,9 +239,13 @@ class ArchiveProvider : ContentProvider() {
      * short read for the end of the file. A reader that closes early is not an error worth
      * reporting to anybody: the write fails, and the thread ends.
      */
-    private fun pump(source: ZipSource, at: EntryLocation, password: String?, write: ParcelFileDescriptor) {
+    private fun pump(
+        write: ParcelFileDescriptor,
+        open: () -> java.io.InputStream,
+        close: () -> Unit,
+    ) {
         try {
-            ZipReader.open(source, at, password).use { input ->
+            open().use { input ->
                 input.copyTo(FileOutputStream(write.fileDescriptor), BUFFER)
             }
             write.close()
@@ -216,7 +254,7 @@ class ArchiveProvider : ContentProvider() {
             // one takes the whole app down, viewer and all, where this ends one read
             runCatching { write.closeWithError(e.message ?: "the file could not be read") }
         } finally {
-            runCatching { source.close() }
+            close()
         }
     }
 
