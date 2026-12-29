@@ -112,15 +112,18 @@ class EditorActivity : ComponentActivity() {
             textSize = 14f
             gravity = Gravity.TOP or Gravity.START
             setPadding(24, 16, 24, 16)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
             )
+            minHeight = 600
         }
         editor.isEnabled = false
         root.addView(ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
             )
+            isFillViewport = true
             addView(editor)
         })
         setContentView(root)
