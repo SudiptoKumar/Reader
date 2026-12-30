@@ -39,7 +39,7 @@
     <color name="reader_night_on_surface_variant">#A9BCD0</color>
     <color name="reader_night_surface_container">#182230</color>
     <color name="audio_backdrop">#FF0B0F14</color>
-    <!-- Adaptive icon tile: rounded white in light, dark slate at night
-         (values-night/colors.xml), matching the Universal Docs logo kit. -->
+    <!-- Adaptive icon tile: white under the 4 sheets in light and dark
+         alike (values-night keeps it white too). -->
     <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

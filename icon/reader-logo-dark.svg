@@ -3,14 +3,14 @@
   <title>Universal Docs App Icon (Rounded Dark)</title>
   <defs>
     <linearGradient id="darkBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#272B33"/>
-      <stop offset="100%" stop-color="#15181E"/>
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
     </linearGradient>
     <filter id="darkShadow" x="-12%" y="-12%" width="124%" height="130%">
       <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.28"/>
     </filter>
   </defs>
-  <rect x="36" y="32" width="440" height="440" rx="108" ry="108" fill="url(#darkBg)" filter="url(#darkShadow)" stroke="#3A404D" stroke-width="1.5"/>
+  <rect x="36" y="32" width="440" height="440" rx="108" ry="108" fill="url(#darkBg)" filter="url(#darkShadow)" stroke="#E8ECF2" stroke-width="1.5"/>
   <g transform="translate(256 258) scale(0.76) translate(-256 -256)">
 
   <g id="universal-docs-mark" transform="translate(256 256) scale(1.02) translate(-256 -256)">

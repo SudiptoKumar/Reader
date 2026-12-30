@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="icon/reader-logo-dark.png" />
-    <img src="icon/reader-logo-light.png" width="120" alt="Reader logo" />
-  </picture>
+  <img src="icon/reader-logo-light.png" width="120" alt="Reader logo" />
 </p>
 
 <h1 align="center">Reader</h1>
@@ -56,7 +53,7 @@ Layout previews of the app screens. Real phone screenshots replace these after d
 - Recently opened files and granted folders, kept on the device
 - Find in document, pinch zoom, night mode, resume where you left off
 - Light and dark theme in the Decks design framework, led by the logo blue
-- Universal Docs 4-sheet logo everywhere: launcher, splash, home, About and notifications, white tile in light and dark tile in dark
+- Universal Docs 4-sheet logo everywhere: launcher, splash, home, About and notifications, white tile under the sheets in light and dark alike
 - Optional hidden app icon: turn off Show app icon in Settings and files still open with Reader
 - File type icons from a bundled icon pack in folders, recents, search and archives
 - Edit text, Markdown, code, CSV and HTML in the read.me editor design: dark top bar, line numbers, live colours, B I T list checkbox link formatting bar with a More row (code, quote, table, strikethrough, divider, indent, outdent, HTML tags), Search and Replace with match case, contents jump, undo and redo
@@ -101,7 +98,7 @@ Build with JDK 21 and the Android SDK (platform 36):
 - `app/src/main/assets/viewer` - offline document viewers
 - `app/src/main/res` - Decks-framework theme, layouts and icon
 - `screenshots` - phone screenshots
-- `icon` - Reader logo (light, dark, transparent and full-bleed, PNG and SVG)
+- `icon` - Reader logo (white tile, transparent and full-bleed, PNG and SVG)
 
 ## The story
 

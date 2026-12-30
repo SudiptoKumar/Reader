@@ -1112,7 +1112,16 @@ class EditorActivity : ComponentActivity() {
 
     private fun applyAmoled(on: Boolean) {
         val bg = if (on) Color.BLACK else Color.TRANSPARENT
-        editor.setBackgroundColor(bg); gutter.setBackgroundColor(bg)
+        editor.setBackgroundColor(bg)
+        // The gutter keeps its themed strip when AMOLED goes off, and its
+        // numbers stay readable on black when it goes on.
+        gutter.setBackgroundColor(
+            if (on) Color.BLACK else colour(R.color.reader_surface_container_low)
+        )
+        gutter.setTextColor(
+            if (on) Color.rgb(189, 189, 189)
+            else colour(R.color.reader_on_surface_variant)
+        )
         editor.setTextColor(
             if (on) Color.WHITE else colour(R.color.reader_on_surface)
         )

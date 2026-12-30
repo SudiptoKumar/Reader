@@ -16,8 +16,8 @@
         android:paddingTop="4dp"
         android:paddingBottom="16dp">
 
-    <!-- Brand row: the Universal Docs logo, white tile in light and dark
-         tile at night, beside the name and version. -->
+    <!-- Brand row: the Universal Docs logo on its white tile, light and
+         dark alike, beside the name and version. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

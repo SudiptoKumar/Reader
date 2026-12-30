@@ -987,6 +987,9 @@ class MainActivityTest {
         }
         assertThat(texts.none { it.contains("GPL-3.0") }).isTrue()
         assertThat(texts.none { it.contains("github.com") }).isTrue()
+        // Developer section: heading and the author's name, URL hidden.
+        assertThat(texts).contains(context.getString(R.string.developer))
+        assertThat(texts).contains(context.getString(R.string.developer_name))
         assertThat(texts.none { it.contains("Permissions") }).isTrue()
         assertThat(texts.none { it.contains("Source code") }).isTrue()
         assertThat(texts.none { it.startsWith("Tip:") }).isTrue()

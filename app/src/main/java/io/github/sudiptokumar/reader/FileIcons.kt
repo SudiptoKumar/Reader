@@ -133,9 +133,10 @@ internal object FileIcons {
 
     /**
      * Karn reference formats (1.1.1): recognizable document-page icons in
-     * assets/format-icons, overriding the pack for main formats. PDF, Excel
-     * and PowerPoint use the pack's own pdf/table/powerpoint pages on the
-     * same white tile, with no tiny extension label under the glyph.
+     * assets/format-icons, overriding the pack for main formats. Excel is
+     * the green sheet-grid page and PowerPoint the orange slide-chart page,
+     * with no tiny extension label or band in the artwork; the grid and
+     * chart fill the page instead.
      */
     private val REFERENCE_ICONS = mapOf(
         "pdf" to "pdf",

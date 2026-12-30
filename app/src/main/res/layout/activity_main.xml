@@ -42,9 +42,9 @@
                 android:orientation="horizontal"
                 android:visibility="gone">
 
-                <!-- Universal Docs logo at full size: white tile in light, dark
-                     tile at night (drawable-night/ic_brand). The launcher
-                     foreground alone would leave this mark too small. -->
+                <!-- Universal Docs logo at full size: white tile under the
+                     sheets in light and dark. The launcher foreground alone
+                     would leave this mark too small. -->
                 <ImageView
                     android:layout_width="32dp"
                     android:layout_height="32dp"

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Excel and PowerPoint icons are the reference pages again everywhere: the green sheet-grid page and the orange slide-chart page, with no tiny .XLSX/PPTX band or extension text in the artwork; the grid and chart are enlarged to fill the page. ODS and ODP follow the same rule.
+- The logo's tile is white under the 4 sheets everywhere, light and dark alike: launcher, splash, home, About, legacy icons and the README art. The dark tile is gone.
+- Text/code view in dark theme: the line-number gutter no longer stays a white strip; it follows light, dark and AMOLED, with readable numbers. The editor gutter does the same.
+- Settings gains a Developer section: the GitHub icon and Sudipto Kumar, tapping opens the author's GitHub page; no URL is shown.
+
+## 1.4.1
+
 - Check for updates in About: tap Check and Reader asks GitHub Releases for the latest version, shows short notes when one is newer, and Download APK opens the release asset in the browser so Android's installer asks first. This is the app's only network call and its only permission (internet); files stay offline and nothing is uploaded.
 
 - Home header: no stray 3-dot overflow peeking beside the gear. New file now lives only in a folder's overflow; theme and gear are the only home header tools.

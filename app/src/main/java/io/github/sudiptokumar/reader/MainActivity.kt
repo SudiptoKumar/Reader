@@ -673,7 +673,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** The read.me settings rows under About. No licence or link rows. */
+    /** The read.me settings rows under About, then the Developer row. No licence rows, no shown URLs. */
     private fun addReadMeSettings(view: View) {
         val root = view.findViewById<android.widget.LinearLayout>(R.id.aboutRoot) ?: return
         fun addRow(line: View) = root.addView(line)
@@ -805,6 +805,34 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
+        // Developer: the GitHub mark and the author's name. Tapping opens
+        // the author's GitHub page; no URL is shown.
+        addRow(TextView(this).apply {
+            text = getString(R.string.developer)
+            textSize = 14f
+            setPadding((24 * density).toInt(), (20 * density).toInt(),
+                (24 * density).toInt(), (4 * density).toInt())
+        })
+        val developerRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((24 * density).toInt(), (12 * density).toInt(),
+                (24 * density).toInt(), (12 * density).toInt())
+            isClickable = true
+            contentDescription = getString(R.string.developer_github)
+            setOnClickListener { openUrl("https://github.com/SudiptoKumar") }
+        }
+        developerRow.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_github)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, android.widget.LinearLayout.LayoutParams(
+            (24 * density).toInt(), (24 * density).toInt()))
+        developerRow.addView(TextView(this).apply {
+            text = getString(R.string.developer_name)
+            textSize = 16f
+            setPadding((14 * density).toInt(), 0, 0, 0)
+        })
+        addRow(developerRow)
     }
 
     /**
