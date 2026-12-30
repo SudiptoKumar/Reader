@@ -257,7 +257,7 @@ internal data class SupportedFormat(val label: String, val sample: String)
  * The formats About shows, in reading order. Twenty-four tiles in four columns is
  * six full rows: no empty cell at the end, and every label is short enough to sit
  * on one line in its cell without clipping. The icon for each tile is the same
- * one a file of that type gets in a list, so the PDF tile is the red swirl page,
+ * one a file of that type gets in a list, so the PDF tile is the red Acrobat page,
  * the Word tile the W page, and so on.
  */
 internal val SUPPORTED_FORMATS = listOf(

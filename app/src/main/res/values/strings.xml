@@ -4,7 +4,6 @@
     <!-- About's one description line. It names the main kinds only. -->
     <string name="main_subtitle">Opens documents, spreadsheets, slides, photos, video, audio and more. Everything renders on your phone, nothing is uploaded.</string>
     <!-- The site's own h1, docs/index.html -->
-    <string name="welcome_headline">Open a document.</string>
     <string name="welcome_promise">Read files on your device. Your files stay yours.</string>
     <!-- Every kind Reader opens, the ones behind the ETC tile included, since a screen reader
          hears it in place of the first screen's tiles. FormatRegistryTest fails until a new
@@ -218,7 +217,6 @@
          play and pause on the lock screen while a track plays on with the screen off -->
     <string name="audio_controls_channel">Audio controls</string>
     <!-- Non-breaking spaces keep the menu path on one line, so "Gander." never wraps alone -->
-    <string name="open_with_hint">Tip: in your file manager, tap any file and choose Open\u00A0with\u00A0&gt;\u00A0Reader.</string>
     <string name="back">Back</string>
     <string name="about_reader">About Reader</string>
     <!-- The two home menu items above About Gander. That one already names the app, so
@@ -231,11 +229,8 @@
          works for whoever receives it, however they install. -->
     <string name="share_app_text">Reader, an offline file viewer for Android: %1$s</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_made_by">Made by Sudipto Kumar</string>
-    <string name="about_made_by_spoken">Made by Sudipto Kumar, opens his GitHub profile</string>
     <string name="about_close">Close</string>
     <string name="supported_formats">Supported formats</string>
-    <string name="about_licence">Free and open source under GPL-3.0-or-later. Built on Gander (MIT) by Arjun Maniyani, with read.me features from PilcrowMD by pleree (GPL-3.0-or-later). Full notices are in the source repository.</string>
     <string name="settings_title">Settings</string>
     <string name="about_and_settings">About and settings</string>
     <string name="show_app_icon">Show app icon</string>
@@ -340,7 +335,6 @@
     <string name="print">Print</string>
     <string name="print_locked">This PDF has a password, so Android can\'t print it</string>
     <string name="print_failed">This file can\'t be printed</string>
-    <string name="url_author" translatable="false">https://github.com/SudiptoKumar</string>
     <string name="url_site" translatable="false">https://github.com/SudiptoKumar/Reader</string>
     <!-- Only reached when the Play Store app will not open the listing itself -->
     <string name="url_play_listing" translatable="false">https://play.google.com/store/apps/details?id=%1$s</string>
@@ -389,9 +383,6 @@
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
     <string name="open_another">Open</string>
-    <string name="about_portfolio">Portfolio</string>
-    <string name="about_portfolio_spoken">Portfolio, opens sudiptokumar.vercel.app</string>
-    <string name="url_portfolio" translatable="false">https://sudiptokumar.vercel.app</string>
     <string name="copied_all">Copied all text</string>
     <string name="new_file">New file</string>
     <string name="new_markdown_file">New Markdown file</string>
@@ -408,15 +399,18 @@
     <string name="theme_at_night">Theme at night</string>
     <string name="folders_markdown_only">Folders show Markdown only</string>
     <string name="full_screen_reading">Full-screen reading</string>
-    <string name="open_source_licences">Open-source licences</string>
-    <string name="report_issue">Report an issue</string>
-    <string name="follow_on_x">Follow on X</string>
-    <string name="portfolio">Portfolio</string>
-    <string name="buy_coffee">Buy me a coffee</string>
     <string name="html_tabs">Code / Preview / Browser</string>
     <string name="match_case">Match case</string>
     <string name="update_age_note">This copy of Reader is over two months old. A newer version may be available.</string>
     <string name="rating_prompt">Enjoying Reader? A rating helps other people find it.</string>
     <string name="draft_orphan_title">Unsaved draft found</string>
     <string name="draft_orphan_message">A draft for %1$s was kept, but its file can no longer be opened. Save a copy of the draft?</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="update_disclosure">Version %1$s · Only checks GitHub. Your files stay offline.</string>
+    <string name="update_check">Check</string>
+    <string name="update_checking">Checking GitHub…</string>
+    <string name="update_current">You are on the latest version (%1$s).</string>
+    <string name="update_available">Version %1$s is available.</string>
+    <string name="update_download">Download APK</string>
+    <string name="update_failed">Could not check. Try again.</string>
 </resources>

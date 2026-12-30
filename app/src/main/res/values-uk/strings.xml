@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Reader</string>
     <string name="main_subtitle">Відкриває документи, таблиці, слайди, фото, відео, аудіо тощо. Все відображається на вашому телефоні, нічого не завантажується.</string>
-    <string name="welcome_headline">Відкрити документ.</string>
     <string name="welcome_promise">Читайте файли на своєму пристрої. Ваші файли залишаються вашими.</string>
     <string name="what_it_opens">Відкриває PDF, документи Word, OpenDocument і Rich Text, таблиці Excel, слайди PowerPoint, зображення, відео, аудіо, Markdown, вебсторінки, текстові файли, книги, архіви, 3D-моделі та креслення CAD.</string>
     <string name="open_a_file">Вибрати файл</string>
@@ -148,7 +147,6 @@
     <string name="text_size_spoken">Розмір тексту %1$d%%</string>
     <string name="done">Готово</string>
     <string name="audio_controls_channel">Керування аудіо</string>
-    <string name="open_with_hint">Підказка: у файловому менеджері торкніться файлу і виберіть Відкрити за допомогою > Reader.</string>
     <string name="back">Назад</string>
     <string name="about_reader">Про Reader</string>
     <string name="rate_app">Оцінити</string>
@@ -156,11 +154,8 @@
     <string name="share_app">Поділитися</string>
     <string name="share_app_text">Reader, офлайн-переглядач файлів для Android: %1$s</string>
     <string name="about_version">Версія %1$s</string>
-    <string name="about_made_by">Зроблено Sudipto Kumar</string>
-    <string name="about_made_by_spoken">Зроблено Sudipto Kumar, відкриває його профіль GitHub</string>
     <string name="about_close">Закрити</string>
     <string name="supported_formats">Підтримувані формати</string>
-    <string name="about_licence">Вільний і відкритий під GPL-3.0-or-later. Побудовано на Gander (MIT) від Arjun Maniyani, з функціями read.me від PilcrowMD від pleree (GPL-3.0-or-later). Повні повідомлення у вихідному репозиторії.</string>
     <string name="settings_title">Налаштування</string>
     <string name="about_and_settings">Про програму і налаштування</string>
     <string name="show_app_icon">Показувати значок застосунку</string>
@@ -246,8 +241,6 @@
     <string name="zoom_in">Збільшити</string>
     <string name="zoom_out">Зменшити</string>
     <string name="open_another">Відкрити</string>
-    <string name="about_portfolio">Портфоліо</string>
-    <string name="about_portfolio_spoken">Портфоліо, відкриває sudiptokumar.vercel.app</string>
     <string name="copied_all">Весь текст скопійовано</string>
     <string name="new_file">Новий файл</string>
     <string name="new_markdown_file">Новий файл Markdown</string>
@@ -264,11 +257,6 @@
     <string name="theme_at_night">Тема вночі</string>
     <string name="folders_markdown_only">Папки показують лише Markdown</string>
     <string name="full_screen_reading">Читання на весь екран</string>
-    <string name="open_source_licences">Ліцензії відкритого коду</string>
-    <string name="report_issue">Повідомити про проблему</string>
-    <string name="follow_on_x">Стежити в X</string>
-    <string name="portfolio">Портфоліо</string>
-    <string name="buy_coffee">Купи мені каву</string>
     <string name="html_tabs">Код / Попередній перегляд / Браузер</string>
     <string name="match_case">Враховувати регістр</string>
     <string name="update_age_note">Цій копії Reader понад два місяці. Може бути новіша версія.</string>

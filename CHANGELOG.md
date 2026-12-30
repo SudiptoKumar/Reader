@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Check for updates in About: tap Check and Reader asks GitHub Releases for the latest version, shows short notes when one is newer, and Download APK opens the release asset in the browser so Android's installer asks first. This is the app's only network call and its only permission (internet); files stay offline and nothing is uploaded.
+
+- Home header: no stray 3-dot overflow peeking beside the gear. New file now lives only in a folder's overflow; theme and gear are the only home header tools.
+
+- PDF, Excel and PowerPoint icons replaced everywhere (folder, recents, search, About grid, welcome and filter tiles share the one format icon): the icon pack's red Acrobat PDF page, green X Excel page and orange P PowerPoint page on the white tile, with no tiny .XLSX/.PPTX label in the artwork. Word and Markdown keep their reference icons.
+- About dialog: the huge empty gap after Show app icon is gone (the language row stretched vertically) and the format grid rows no longer stretch. The licence paragraph, Portfolio, Made by, Open-source licences, Report an issue, Follow on X and Buy me a coffee rows are removed from the app; licences stay in the repository (LICENSE, NOTICE, docs/licences.md).
+
+- Home empty state: the "Open with > Reader" tip is gone from the first-run block and from the end of the home list. The supported-format icon grid now shows centred in the empty area above Add a folder, with no extra subtext.
+
 - PDF icon redrawn as the reference red page with a white swirl loop and PDF label everywhere it appears (folder, recents, search, About grid, welcome and filter tiles all share the one format icon), and the About and folder screenshots re-shot at Version 1.4.0 with the real icons.
 
 - Parity closing pass: search counts every match on a large file (no 10,000 ceiling), HTML sibling scripts, styles, images, fonts and media load beside the file in JavaScript mode, the editor colours by a TextMate-order tokenizer, TalkBack gets a real HTML tablist and document landmarks, Reader speaks read.me's eight languages plus Bangla in full, Markdown prints images and Mermaid diagrams whole to PDF, PDF zoom counts in point scale (100% is the page at its own size), and the PDF zoom and properties dialogs return after rotation. Dynamic colour and the hidden-by-default launcher stay Reader's own by design; see docs/PARITY.md.

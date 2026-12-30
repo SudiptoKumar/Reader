@@ -382,7 +382,7 @@ class ListingTest {
     @Test
     fun supportedFormatsGridHasNoEmptyCellAndPdfFirst() {
         // Four columns in About: the count divides by four, labels are unique
-        // and short enough for one line, and PDF leads with its swirl icon
+        // and short enough for one line, and PDF leads with its Acrobat icon
         assertThat(SUPPORTED_FORMATS.size % 4).isEqualTo(0)
         assertThat(SUPPORTED_FORMATS.map { it.label }).containsNoDuplicates()
         assertThat(SUPPORTED_FORMATS.all { it.label.length <= 8 }).isTrue()

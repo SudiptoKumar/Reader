@@ -17,7 +17,7 @@
     android:focusable="true">
 
     <!-- The real format icon at the folder list's icon size, fit-centred so
-         it is never clipped: PDF is the red swirl page here too -->
+         it is never clipped: PDF is the red Acrobat page here too -->
     <ImageView
         android:id="@+id/filterBadge"
         android:layout_width="48dp"

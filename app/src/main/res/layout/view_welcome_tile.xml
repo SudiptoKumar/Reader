@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One tile of the welcome grid: the real format icon for its kind, the
      same icon a file of that type gets in a list, so the PDF tile is the
-     red swirl page rather than a letter badge. MainActivity fills it from
+     red Acrobat page rather than a letter badge. MainActivity fills it from
      WELCOME_BADGES through welcomeSample.
 
      Not important for accessibility: the GridLayout carries one description for all nine,

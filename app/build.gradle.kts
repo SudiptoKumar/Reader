@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.sudiptokumar.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.4.0"
+        versionCode = 9
+        versionName = "1.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // A device test that hangs blocks the whole nightly run behind it, and
@@ -227,12 +227,15 @@ androidComponents.onVariants { variant ->
             }
             val requested = elements("uses-permission", "uses-permission-sdk-23")
                 .map { it.getAttributeNS(android, "name") }
-            val allowed = allowedSuffixes.map { applicationId.get() + it }.toSet()
+            // INTERNET is the one signed-off permission: the tap-only GitHub
+            // update check. Everything else still fails the build.
+            val allowed = allowedSuffixes.map { applicationId.get() + it }.toSet() +
+                "android.permission.INTERNET"
             val unexpected = requested.filterNot { it in allowed }
             if (unexpected.isNotEmpty()) {
                 throw GradleException(
                     buildString {
-                        appendLine("Gander ships with no permissions, but $suffix requests:")
+                        appendLine("Reader ships with INTERNET only, but $suffix requests:")
                         unexpected.forEach { appendLine("    $it") }
                         appendLine()
                         appendLine("A dependency added these. Either strip each one with")

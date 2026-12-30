@@ -131,6 +131,9 @@ class MainActivity : AppCompatActivity() {
         Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    /** The update check's fetch, swapped by tests so no test touches the network. */
+    internal var updateFetcher: () -> ReleaseInfo = { UpdateCheck.fetchLatest() }
+
     /**
      * Bumped by every render. A load that finishes after another has been asked for is
      * dropped rather than drawn, since only the last describes where the reader is.
@@ -326,13 +329,11 @@ class MainActivity : AppCompatActivity() {
         welcome = findViewById(R.id.welcome)
         fillFormatGrid(findViewById(R.id.formatGrid))
 
-        // Three controls, two destinations. The FAB and the welcome block's filled button
-        // are the same action seen in two states of the screen, and the outlined button is
-        // what the "+ Add a folder" row does once there is a list to put it in.
+        // The FAB and the header bar are the same action; the welcome block's outlined
+        // button is what the "+ Add a folder" row does once there is a list to put it in.
         fab = findViewById(R.id.openFab)
         val openFile = View.OnClickListener { openDocument.launch(arrayOf("*/*")) }
         fab.setOnClickListener(openFile)
-        findViewById<View>(R.id.openFileButton).setOnClickListener(openFile)
         findViewById<View>(R.id.chooseFileBar).setOnClickListener(openFile)
         findViewById<View>(R.id.addFolderButton).setOnClickListener { openTree.launch(null) }
 
@@ -467,7 +468,7 @@ class MainActivity : AppCompatActivity() {
      */
     /**
      * About's supported-formats grid: every tile is the real icon a file of
-     * that type gets in a list (the PDF tile is the red swirl page), over a
+     * that type gets in a list (the PDF tile is the red Acrobat page), over a
      * short label. Four equal columns and a tile count that divides by four,
      * so no cell is empty; each label is one centred line inside its cell,
      * so nothing clips. TalkBack hears one sentence for the whole grid.
@@ -479,8 +480,10 @@ class MainActivity : AppCompatActivity() {
                 .setImageDrawable(FileIcons.iconFor(this, format.sample, null))
             tile.findViewById<TextView>(R.id.formatLabel).text = format.label
             tile.tag = format.label
+            // Column weight only: a row weight stretches the six rows to fill
+            // whatever height the dialog offers, opening huge gaps.
             tile.layoutParams = GridLayout.LayoutParams(
-                GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                GridLayout.spec(GridLayout.UNDEFINED),
                 GridLayout.spec(GridLayout.UNDEFINED, 1f)
             ).apply { width = 0 }
             grid.addView(tile)
@@ -534,17 +537,56 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
-        view.findViewById<View>(R.id.aboutAuthor)
-            .setOnClickListener { openUrl(getString(R.string.url_author)) }
+        wireUpdateCheck(view, version)
         addReadMeSettings(view)
-        view.findViewById<View>(R.id.aboutPortfolio)
-            .setOnClickListener { openUrl(getString(R.string.url_portfolio)) }
 
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.about_reader)
             .setView(view)
             .setPositiveButton(R.string.about_close, null)
             .show()
+    }
+
+    /**
+     * Check for updates: tap-only GitHub Releases check. Download opens the
+     * APK asset in the browser, so Android's installer asks before installing.
+     */
+    private fun wireUpdateCheck(view: View, currentVersion: String) {
+        val status = view.findViewById<TextView>(R.id.updateStatus)
+        val notes = view.findViewById<TextView>(R.id.updateNotes)
+        val check = view.findViewById<View>(R.id.updateCheckButton)
+        val download = view.findViewById<View>(R.id.updateDownloadButton)
+        status.text = getString(R.string.update_disclosure, currentVersion)
+        check.setOnClickListener {
+            check.isEnabled = false
+            download.visibility = View.GONE
+            notes.visibility = View.GONE
+            status.text = getString(R.string.update_checking)
+            loader.execute {
+                val result = runCatching { updateFetcher() }
+                main.post {
+                    check.isEnabled = true
+                    result.onSuccess { release ->
+                        if (UpdateCheck.isNewer(release.version, currentVersion)) {
+                            status.text =
+                                getString(R.string.update_available, release.version)
+                            if (release.notes.isNotEmpty()) {
+                                notes.text = release.notes
+                                notes.visibility = View.VISIBLE
+                            }
+                            val target = release.apkUrl ?: release.pageUrl
+                            download.visibility = View.VISIBLE
+                            download.setOnClickListener { openUrl(target) }
+                        } else {
+                            status.text =
+                                getString(R.string.update_current, currentVersion)
+                        }
+                    }.onFailure {
+                        status.text = getString(R.string.update_failed)
+                    }
+                }
+            }
+        }
     }
 
     /** Row 4: create a Markdown or text file and edit it. */
@@ -631,9 +673,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Rows 48/50/51/54/59/60: the read.me settings and links, under About. */
+    /** The read.me settings rows under About. No licence or link rows. */
     private fun addReadMeSettings(view: View) {
         val root = view.findViewById<android.widget.LinearLayout>(R.id.aboutRoot) ?: return
+        fun addRow(line: View) = root.addView(line)
         val density = resources.displayMetrics.density
         fun row(label: String, value: String?, action: () -> Unit) {
             val line = android.widget.LinearLayout(this).apply {
@@ -654,7 +697,7 @@ class MainActivity : AppCompatActivity() {
                 text = value
                 textSize = 14f
             })
-            root.addView(line)
+            addRow(line)
         }
         fun switchRow(label: String, on: Boolean, set: (Boolean) -> Unit) {
             val line = android.widget.LinearLayout(this).apply {
@@ -673,7 +716,7 @@ class MainActivity : AppCompatActivity() {
                 contentDescription = label
                 setOnCheckedChangeListener { _, checked -> set(checked) }
             })
-            root.addView(line)
+            addRow(line)
         }
         switchRow(getString(R.string.wrap_code_lines), Settings.wrapCodeLines(this)) {
             Settings.setWrapCodeLines(this, it)
@@ -762,38 +805,6 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
-        row(getString(R.string.open_source_licences), null) { showLicences() }
-        row(getString(R.string.report_issue), null) {
-            openUrl("https://github.com/SudiptoKumar/Reader/issues/new/choose")
-        }
-        row(getString(R.string.follow_on_x), null) { openUrl("https://x.com/SudiptoKarn") }
-        row(getString(R.string.portfolio), null) {
-            openUrl("https://sudiptokumar.vercel.app")
-        }
-        row(getString(R.string.buy_coffee), null) {
-            openUrl("https://buymeacoffee.com/sudiptokumar")
-        }
-    }
-
-    /** Row 59: every bundled licence, named, in one screen. */
-    private fun showLicences() {
-        val text = runCatching {
-            assets.open("licences.txt").bufferedReader().readText()
-        }.getOrElse {
-            listOf(
-                "Reader: GPL-3.0-or-later",
-                "Gander base: MIT, Copyright Arjun Maniyani",
-                "PilcrowMD / read.me features: GPL-3.0-or-later, Copyright pleree",
-                "marked, DOMPurify, KaTeX, Mermaid, highlight.js, pdf.js,",
-                "SheetJS and the other viewer libraries keep their own",
-                "licences; full texts are in docs/licences.md in the source."
-            ).joinToString("\n")
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.open_source_licences)
-            .setMessage(text)
-            .setPositiveButton(R.string.about_close, null)
-            .show()
     }
 
     /**
@@ -960,7 +971,9 @@ class MainActivity : AppCompatActivity() {
             isEnabled = !picking.isNullOrEmpty()
             showDelete(this@MainActivity)
         }
-        toolbar.menu.findItem(R.id.action_new_file)?.isVisible = picking == null
+        // New file lives in a folder's overflow only: at home it was the one
+        // visible overflow item, its 3-dot peeking out behind the gear button.
+        toolbar.menu.findItem(R.id.action_new_file)?.isVisible = inFolder && picking == null
         toolbar.menu.findItem(R.id.action_mark_all_seen)?.isVisible =
             inFolder && picking == null
         toolbar.menu.findItem(R.id.action_play)?.isVisible = false
@@ -1219,9 +1232,6 @@ class MainActivity : AppCompatActivity() {
         }
         rows += Row.Item(ADD_BADGE, ADD_COLOR, getString(R.string.add_folder), null,
             onClick = { openTree.launch(null) })
-        // The first run's tip, which goes with the welcome block: neither the button nor the
-        // Add row opens a file from another app.
-        rows += Row.Hint(getString(R.string.open_with_hint))
         return Screen(rows)
     }
 
@@ -1409,7 +1419,7 @@ class MainActivity : AppCompatActivity() {
             val title = row.findViewById<TextView>(R.id.filterTitle)
             val checkbox = row.findViewById<MaterialCheckBox>(R.id.filterCheckbox)
 
-            // The real format icon, as in a file list: PDF is the red swirl page
+            // The real format icon, as in a file list: PDF is the red Acrobat page
             badge.setImageDrawable(FileIcons.iconFor(this, item.sample, null))
             badge.tag = item.badge
             title.setText(item.labelRes)

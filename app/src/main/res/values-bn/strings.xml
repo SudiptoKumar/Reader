@@ -5,7 +5,6 @@
 <resources>
     <string name="app_name">Reader</string>
     <string name="main_subtitle">ডকুমেন্ট, স্প্রেডশিট, স্লাইড, ছবি, ভিডিও, অডিও আরো অনেক কিছু খোলে। সবকিছু আপনার ফোনেই দেখানো হয়, কিছুই আপলোড হয় না।</string>
-    <string name="welcome_headline">একটি ডকুমেন্ট খুলুন।</string>
     <string name="welcome_promise">আপনার ডিভাইসেই ফাইল পড়ুন। আপনার ফাইল আপনারই থাকে।</string>
     <string name="open_a_file">ফাইল বেছে নিন</string>
     <string name="recent_files">সম্প্রতি খোলা</string>
@@ -68,10 +67,8 @@
     <string name="rate_app">রেটিং দিন</string>
     <string name="share_app">শেয়ার</string>
     <string name="about_version">সংস্করণ %1$s</string>
-    <string name="about_made_by">তৈরি করেছেন Sudipto Kumar</string>
     <string name="about_close">বন্ধ করুন</string>
     <string name="supported_formats">সমর্থিত ফরম্যাট</string>
-    <string name="about_licence">GPL-3.0-or-later লাইসেন্সে ফ্রি ও ওপেন সোর্স। Arjun Maniyani-এর Gander (MIT)-এর উপর তৈরি, pleree-এর PilcrowMD (GPL-3.0-or-later) থেকে read.me-এর ফিচারসহ। পূর্ণ নোটিশ সোর্স রিপোজিটরিতে আছে।</string>
     <string name="settings_title">সেটিংস</string>
     <string name="about_and_settings">সম্পর্কে ও সেটিংস</string>
     <string name="show_app_icon">অ্যাপ আইকন দেখান</string>
@@ -203,10 +200,8 @@
     <string name="selection_truncated">লম্বা নির্বাচন: কপি প্রথম অংশ নেয়। কপি চেপে ধরলে সব আসে।</string>
     <string name="text_size_spoken">টেক্সটের আকার %1$d%%</string>
     <string name="audio_controls_channel">অডিও নিয়ন্ত্রণ</string>
-    <string name="open_with_hint">পরামর্শ: ফাইল ম্যানেজারে যেকোনো ফাইলে ট্যাপ করে এর মাধ্যমে খুলুন > Reader বেছে নিন।</string>
     <string name="switch_to_play">Google Play-তে যান</string>
     <string name="share_app_text">Reader, Android-এর জন্য অফলাইন ফাইল ভিউয়ার: %1$s</string>
-    <string name="about_made_by_spoken">Sudipto Kumar তৈরি, তার GitHub প্রোফাইল খোলে</string>
     <string name="render_gone_reclaimed">Android মেমোরি খালি করতে এই ডকুমেন্ট বন্ধ করেছে</string>
     <string name="render_gone_crashed">ডকুমেন্ট ভিউয়ার অপ্রত্যাশিতভাবে থেমেছে</string>
     <string name="render_gone_detail">ফাইল নিজে অক্ষত। আবার লোড করলে সাধারণত কাজ করে।</string>
@@ -250,8 +245,6 @@
     <string name="zoom_in">জুম ইন</string>
     <string name="zoom_out">জুম আউট</string>
     <string name="open_another">খুলুন</string>
-    <string name="about_portfolio">পোর্টফোলিও</string>
-    <string name="about_portfolio_spoken">পোর্টফোলিও, sudiptokumar.vercel.app খোলে</string>
     <string name="new_file">নতুন ফাইল</string>
     <string name="new_markdown_file">নতুন Markdown ফাইল</string>
     <string name="new_text_file">নতুন টেক্সট ফাইল</string>
@@ -267,11 +260,6 @@
     <string name="theme_at_night">রাতে থিম</string>
     <string name="folders_markdown_only">ফোল্ডার শুধু Markdown দেখায়</string>
     <string name="full_screen_reading">পূর্ণ স্ক্রিনে পড়া</string>
-    <string name="open_source_licences">ওপেন-সোর্স লাইসেন্স</string>
-    <string name="report_issue">সমস্যা জানান</string>
-    <string name="follow_on_x">X-এ ফলো করুন</string>
-    <string name="portfolio">পোর্টফোলিও</string>
-    <string name="buy_coffee">আমাকে কফি খাওয়ান</string>
     <string name="html_tabs">কোড / প্রিভিউ / ব্রাউজার</string>
     <string name="match_case">কেস মেলান</string>
     <string name="update_age_note">Reader-এর এই কপি দুই মাসের বেশি পুরনো। নতুন সংস্করণ থাকতে পারে।</string>

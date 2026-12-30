@@ -18,7 +18,7 @@
 
 Reader opens your files on your phone. Nothing is uploaded. The app has no internet permission, no account, no ads and no tracking.
 
-Reader is one viewer with a family story. It began as [Gander](https://github.com/mokshablr/gander) by Arjun Maniyani, whose offline document engine and zero-permission promise still power it. Onto that base came the Markdown, text, code, CSV and HTML reading and editing of read.me, Sudipto Kumar's fork of [PilcrowMD](https://github.com/pilcrowmd/pilcrow) by pleree, plus the slide presenting of Decks and the PDF reading of PDF Viewer, Karn's own apps. Four readers, one app: every file opens here, privately, on the device.
+Reader is one viewer with a family story. It began as [Gander](https://github.com/mokshablr/gander) by Arjun Maniyani, whose offline document engine still powers it. Onto that base came the Markdown, text, code, CSV and HTML reading and editing of read.me, Sudipto Kumar's fork of [PilcrowMD](https://github.com/pilcrowmd/pilcrow) by pleree, plus the slide presenting of Decks and the PDF reading of PDF Viewer, Karn's own apps. Four readers, one app: every file opens here, privately, on the device.
 
 Reader is free and open source under GPL-3.0-or-later, the same freedom PilcrowMD gave its readers, passed on with the source. Gander's MIT notice stays intact, as it should. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [docs/licences.md](docs/licences.md).
 
@@ -66,12 +66,12 @@ Layout previews of the app screens. Real phone screenshots replace these after d
 - PDF reading as in PDF Viewer: continuous or one page, tap to hide the title bar, selection Copy and Copy all, zoom presets from 20% to 1000%, rotate, outline, document properties, Open document from inside the viewer, and no rubber-band overscroll
 - Export picked slides as PNG or JPG images or one PDF with selectable text, behind an opaque cover with a loading line and percent, so no slide flashes while it is captured
 - Open HTML in your browser from the menu
-- About shows every supported format as its real file icon in one grid, PDF swirl first, with the licence line in plain words
+- About shows every supported format as its real file icon in one grid, PDF first
 - English and Bangla interface
 
 ## How it works
 
-You pick a file, or tap it in your file manager and choose Reader. Android hands Reader only that file. Documents render offline in a locked-down viewer inside the app. Reader never asks for storage permission and cannot phone home, because it does not hold the internet permission.
+You pick a file, or tap it in your file manager and choose Reader. Android hands Reader only that file. Documents render offline in a locked-down viewer inside the app. Reader never asks for storage permission. Its one permission is internet, used only when you tap Check for updates in About, which asks GitHub for the latest release; your files stay offline and nothing is uploaded.
 
 ## Privacy and safety
 
@@ -105,7 +105,7 @@ Build with JDK 21 and the Android SDK (platform 36):
 
 ## The story
 
-- **Gander** by Arjun Maniyani (MIT) is the foundation: the offline document engine, the zero-permission promise and much of the careful engineering.
+- **Gander** by Arjun Maniyani (MIT) is the foundation: the offline document engine and much of the careful engineering.
 - **read.me**, Sudipto Kumar's rebranded fork of **PilcrowMD** by pleree (GPL-3.0-or-later), brings the Markdown, text, code, CSV and HTML reading and editing.
 - **Decks** and **PDF Viewer**, Karn's own apps, bring slide presenting and PDF reading.
 - Reader unites all four in one viewer, so one app opens the document, the sheet, the slides, the book, the photo and the archive, with nothing uploaded.

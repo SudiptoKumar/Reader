@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Reader</string>
     <string name="main_subtitle">दस्तावेज़, स्प्रेडशीट, स्लाइड, फ़ोटो, वीडियो, ऑडियो और बहुत कुछ खोलता है। सब कुछ आपके फ़ोन पर दिखता है, कुछ भी अपलोड नहीं होता।</string>
-    <string name="welcome_headline">दस्तावेज़ खोलें।</string>
     <string name="welcome_promise">अपने डिवाइस पर फ़ाइलें पढ़ें। आपकी फ़ाइलें आपकी ही रहती हैं।</string>
     <string name="what_it_opens">PDF, Word, OpenDocument और Rich Text दस्तावेज़, Excel स्प्रेडशीट, PowerPoint स्लाइड, छवियाँ, वीडियो, ऑडियो, Markdown, वेब पेज, टेक्स्ट फ़ाइलें, किताबें, आर्काइव, 3D मॉडल और CAD ड्रॉइंग खोलता है।</string>
     <string name="open_a_file">फ़ाइल चुनें</string>
@@ -148,7 +147,6 @@
     <string name="text_size_spoken">टेक्स्ट आकार %1$d%%</string>
     <string name="done">हो गया</string>
     <string name="audio_controls_channel">ऑडियो नियंत्रण</string>
-    <string name="open_with_hint">सुझाव: अपने फ़ाइल मैनेजर में किसी फ़ाइल पर टैप करें और इसके साथ खोलें > Reader चुनें।</string>
     <string name="back">वापस</string>
     <string name="about_reader">Reader के बारे में</string>
     <string name="rate_app">रेटिंग दें</string>
@@ -156,11 +154,8 @@
     <string name="share_app">साझा करें</string>
     <string name="share_app_text">Reader, Android के लिए ऑफ़लाइन फ़ाइल व्यूअर: %1$s</string>
     <string name="about_version">संस्करण %1$s</string>
-    <string name="about_made_by">Sudipto Kumar द्वारा बनाया</string>
-    <string name="about_made_by_spoken">Sudipto Kumar द्वारा बनाया, उनका GitHub प्रोफ़ाइल खोलता है</string>
     <string name="about_close">बंद करें</string>
     <string name="supported_formats">समर्थित फ़ॉर्मेट</string>
-    <string name="about_licence">GPL-3.0-or-later के तहत मुफ़्त और ओपन सोर्स। Arjun Maniyani के Gander (MIT) पर बना, pleree के PilcrowMD से read.me सुविधाओं के साथ (GPL-3.0-or-later)। पूरे नोटिस सोर्स रिपॉज़िटरी में हैं।</string>
     <string name="settings_title">सेटिंग्स</string>
     <string name="about_and_settings">बारे में और सेटिंग्स</string>
     <string name="show_app_icon">ऐप आइकन दिखाएँ</string>
@@ -246,8 +241,6 @@
     <string name="zoom_in">ज़ूम इन</string>
     <string name="zoom_out">ज़ूम आउट</string>
     <string name="open_another">खोलें</string>
-    <string name="about_portfolio">पोर्टफ़ोलियो</string>
-    <string name="about_portfolio_spoken">पोर्टफ़ोलियो, sudiptokumar.vercel.app खोलता है</string>
     <string name="copied_all">सभी टेक्स्ट कॉपी किया</string>
     <string name="new_file">नई फ़ाइल</string>
     <string name="new_markdown_file">नई Markdown फ़ाइल</string>
@@ -264,11 +257,6 @@
     <string name="theme_at_night">रात में थीम</string>
     <string name="folders_markdown_only">फ़ोल्डर केवल Markdown दिखाएँ</string>
     <string name="full_screen_reading">पूरी स्क्रीन में पढ़ना</string>
-    <string name="open_source_licences">ओपन-सोर्स लाइसेंस</string>
-    <string name="report_issue">समस्या बताएँ</string>
-    <string name="follow_on_x">X पर फ़ॉलो करें</string>
-    <string name="portfolio">पोर्टफ़ोलियो</string>
-    <string name="buy_coffee">मुझे कॉफ़ी पिलाएँ</string>
     <string name="html_tabs">कोड / पूर्वावलोकन / ब्राउज़र</string>
     <string name="match_case">केस मिलाएँ</string>
     <string name="update_age_note">Reader की यह कॉपी दो महीने से पुरानी है। नया संस्करण उपलब्ध हो सकता है।</string>

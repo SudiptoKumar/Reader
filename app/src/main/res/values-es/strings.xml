@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Reader</string>
     <string name="main_subtitle">Abre documentos, hojas de cálculo, diapositivas, fotos, vídeo, audio y más. Todo se muestra en tu teléfono, nada se sube.</string>
-    <string name="welcome_headline">Abre un documento.</string>
     <string name="welcome_promise">Lee archivos en tu dispositivo. Tus archivos siguen siendo tuyos.</string>
     <string name="what_it_opens">Abre PDF, documentos de Word, OpenDocument y texto enriquecido, hojas de Excel, diapositivas de PowerPoint, imágenes, vídeo, audio, Markdown, páginas web, archivos de texto, libros, archivos comprimidos, modelos 3D y dibujos CAD.</string>
     <string name="open_a_file">Elegir un archivo</string>
@@ -148,7 +147,6 @@
     <string name="text_size_spoken">Tamaño del texto %1$d%%</string>
     <string name="done">Listo</string>
     <string name="audio_controls_channel">Controles de audio</string>
-    <string name="open_with_hint">Consejo: en tu gestor de archivos, toca cualquier archivo y elige Abrir con > Reader.</string>
     <string name="back">Atrás</string>
     <string name="about_reader">Acerca de Reader</string>
     <string name="rate_app">Valorar</string>
@@ -156,11 +154,8 @@
     <string name="share_app">Compartir</string>
     <string name="share_app_text">Reader, un visor de archivos sin conexión para Android: %1$s</string>
     <string name="about_version">Versión %1$s</string>
-    <string name="about_made_by">Hecho por Sudipto Kumar</string>
-    <string name="about_made_by_spoken">Hecho por Sudipto Kumar, abre su perfil de GitHub</string>
     <string name="about_close">Cerrar</string>
     <string name="supported_formats">Formatos compatibles</string>
-    <string name="about_licence">Libre y de código abierto bajo GPL-3.0-or-later. Construido sobre Gander (MIT) de Arjun Maniyani, con funciones de read.me de PilcrowMD de pleree (GPL-3.0-or-later). Los avisos completos están en el repositorio de código.</string>
     <string name="settings_title">Ajustes</string>
     <string name="about_and_settings">Acerca de y ajustes</string>
     <string name="show_app_icon">Mostrar icono de la app</string>
@@ -246,8 +241,6 @@
     <string name="zoom_in">Acercar</string>
     <string name="zoom_out">Alejar</string>
     <string name="open_another">Abrir</string>
-    <string name="about_portfolio">Portafolio</string>
-    <string name="about_portfolio_spoken">Portafolio, abre sudiptokumar.vercel.app</string>
     <string name="copied_all">Todo el texto copiado</string>
     <string name="new_file">Archivo nuevo</string>
     <string name="new_markdown_file">Nuevo archivo Markdown</string>
@@ -264,11 +257,6 @@
     <string name="theme_at_night">Tema de noche</string>
     <string name="folders_markdown_only">Las carpetas muestran solo Markdown</string>
     <string name="full_screen_reading">Lectura a pantalla completa</string>
-    <string name="open_source_licences">Licencias de código abierto</string>
-    <string name="report_issue">Informar de un problema</string>
-    <string name="follow_on_x">Seguir en X</string>
-    <string name="portfolio">Portafolio</string>
-    <string name="buy_coffee">Cómprame un café</string>
     <string name="html_tabs">Código / Vista previa / Navegador</string>
     <string name="match_case">Coincidir mayúsculas</string>
     <string name="update_age_note">Esta copia de Reader tiene más de dos meses. Puede haber una versión más nueva.</string>

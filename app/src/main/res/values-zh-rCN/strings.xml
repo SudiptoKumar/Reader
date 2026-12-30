@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Reader</string>
     <string name="main_subtitle">打开文档、电子表格、幻灯片、照片、视频、音频等。所有内容都在手机上显示，不会上传任何内容。</string>
-    <string name="welcome_headline">打开文档。</string>
     <string name="welcome_promise">阅读设备上的文件。您的文件始终属于您。</string>
     <string name="what_it_opens">打开 PDF、Word、OpenDocument 和富文本文档、Excel 电子表格、PowerPoint 幻灯片、图片、视频、音频、Markdown、网页、文本文件、书籍、压缩包、3D 模型和 CAD 图纸。</string>
     <string name="open_a_file">选择文件</string>
@@ -148,7 +147,6 @@
     <string name="text_size_spoken">文本大小 %1$d%%</string>
     <string name="done">完成</string>
     <string name="audio_controls_channel">音频控制</string>
-    <string name="open_with_hint">提示：在文件管理器中点按任意文件，选择用以下方式打开 > Reader。</string>
     <string name="back">返回</string>
     <string name="about_reader">关于 Reader</string>
     <string name="rate_app">评分</string>
@@ -156,11 +154,8 @@
     <string name="share_app">分享</string>
     <string name="share_app_text">Reader，一款 Android 离线文件查看器：%1$s</string>
     <string name="about_version">版本 %1$s</string>
-    <string name="about_made_by">由 Sudipto Kumar 制作</string>
-    <string name="about_made_by_spoken">由 Sudipto Kumar 制作，打开他的 GitHub 个人资料</string>
     <string name="about_close">关闭</string>
     <string name="supported_formats">支持的格式</string>
-    <string name="about_licence">在 GPL-3.0-or-later 下免费开源。基于 Arjun Maniyani 的 Gander (MIT) 构建，带有 pleree 的 PilcrowMD 的 read.me 功能 (GPL-3.0-or-later)。完整声明在源代码仓库中。</string>
     <string name="settings_title">设置</string>
     <string name="about_and_settings">关于与设置</string>
     <string name="show_app_icon">显示应用图标</string>
@@ -246,8 +241,6 @@
     <string name="zoom_in">放大</string>
     <string name="zoom_out">缩小</string>
     <string name="open_another">打开</string>
-    <string name="about_portfolio">作品集</string>
-    <string name="about_portfolio_spoken">作品集，打开 sudiptokumar.vercel.app</string>
     <string name="copied_all">已复制全部文本</string>
     <string name="new_file">新建文件</string>
     <string name="new_markdown_file">新建 Markdown 文件</string>
@@ -264,11 +257,6 @@
     <string name="theme_at_night">夜间主题</string>
     <string name="folders_markdown_only">文件夹仅显示 Markdown</string>
     <string name="full_screen_reading">全屏阅读</string>
-    <string name="open_source_licences">开源许可证</string>
-    <string name="report_issue">报告问题</string>
-    <string name="follow_on_x">在 X 上关注</string>
-    <string name="portfolio">作品集</string>
-    <string name="buy_coffee">请我喝咖啡</string>
     <string name="html_tabs">代码 / 预览 / 浏览器</string>
     <string name="match_case">区分大小写</string>
     <string name="update_age_note">这份 Reader 已超过两个月。可能有更新版本。</string>
