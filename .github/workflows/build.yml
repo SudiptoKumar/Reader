@@ -34,8 +34,8 @@ jobs:
       - name: Build release APK
         run: ./gradlew :app:assembleRelease
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk Reader-1.4.2.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Reader-1.4.3.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Reader-1.4.2
-          path: Reader-1.4.2.apk
+          name: Reader-1.4.3
+          path: Reader-1.4.3.apk
