@@ -204,3 +204,8 @@
   /* The note is about the screen, and its button does nothing on paper */
   .vw-paper > .vw-outline-note { display: none; }
 }
+
+/* One slide of a deck outline (legacy PowerPoint, OpenDocument presentation).
+   The section is what Present shows alone, the counter counts and Export
+   crops, so it carries a little white room of its own. */
+.vw-paper .vw-slide { background: #ffffff; padding: 6pt 8pt; }

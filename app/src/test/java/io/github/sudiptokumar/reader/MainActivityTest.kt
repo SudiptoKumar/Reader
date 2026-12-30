@@ -177,9 +177,13 @@ class MainActivityTest {
     fun theExplainerShowsEveryKindGanderOpens() {
         val grid = home().get().findViewById<ViewGroup>(R.id.formatGrid)
         assertThat(grid.childCount).isEqualTo(WELCOME_BADGES.size)
+        // Real format icons, not letter badges: the PDF tile is the red Acrobat page
         val labels = (0 until grid.childCount)
-            .map { (grid.getChildAt(it) as TextView).text.toString() }
+            .map { grid.getChildAt(it).tag.toString() }
         assertThat(labels).containsExactlyElementsIn(WELCOME_BADGES.map { it.first }).inOrder()
+        val icons = (0 until grid.childCount)
+            .map { (grid.getChildAt(it) as android.widget.ImageView).drawable }
+        assertThat(icons.all { it != null }).isTrue()
     }
 
     /**
@@ -194,14 +198,21 @@ class MainActivityTest {
     }
 
     /**
-     * Neither button opens a file from another app, so a first run is told that route too,
-     * not only About.
+     * No tip or subtext under the explainer: the format grid and Add a folder
+     * are the whole block, both shown.
      */
     @Test
-    fun theExplainerSaysHowToOpenAFileFromAFileManager() {
-        val tip = home().welcome().findViewById<TextView>(R.id.openWithHint)
-        assertThat(tip.text.toString()).isEqualTo(context.getString(R.string.open_with_hint))
-        assertThat(tip.isShown).isTrue()
+    fun theExplainerIsJustTheFormatGridAndAddAFolder() {
+        val welcome = home().welcome()
+        assertThat(welcome.findViewById<View>(R.id.formatGrid).isShown).isTrue()
+        assertThat(welcome.findViewById<View>(R.id.addFolderButton).isShown).isTrue()
+        val texts = mutableListOf<String>()
+        fun walk(view: View) {
+            if (view is TextView) texts += view.text.toString()
+            if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
+        }
+        walk(welcome)
+        assertThat(texts).containsExactly(context.getString(R.string.add_folder))
     }
 
     @Test
@@ -212,9 +223,9 @@ class MainActivityTest {
         assertThat(controller.list().visibility).isEqualTo(View.VISIBLE)
     }
 
-    /** The tip goes with the explainer, so the list ends with it instead. */
+    /** No tip row trails the list either: it ends with Add a folder. */
     @Test
-    fun theListEndsWithTheOpenWithTipOnceTheExplainerHasGone() {
+    fun theListEndsWithAddAFolderOnceTheExplainerHasGone() {
         granted("six-pages.pdf", "Alder Court.pdf")
         val rv = home().list()
         val adapter = rv.adapter!!
@@ -222,8 +233,9 @@ class MainActivityTest {
         val holder = adapter.createViewHolder(rv, adapter.getItemViewType(last))
         adapter.bindViewHolder(holder, last)
 
-        assertThat(holder.itemView.findViewById<TextView>(R.id.hintText)?.text?.toString())
-            .isEqualTo(context.getString(R.string.open_with_hint))
+        assertThat(holder.itemView.findViewById<TextView>(R.id.hintText)).isNull()
+        assertThat(holder.itemView.findViewById<TextView>(R.id.title)?.text?.toString())
+            .isEqualTo(context.getString(R.string.add_folder))
     }
 
     // ---------------------------------------------------------------
@@ -936,12 +948,13 @@ class MainActivityTest {
     // ---------------------------------------------------------------
 
     /**
-     * About is short: version, description, the Show app icon switch and Made
-     * by. No permissions box, tip, file types, source row or licence footer,
-     * and no link text anywhere. The Made by row itself is the link.
+     * About: version, description, the supported-formats icon grid, the Show
+     * app icon switch, language and the settings rows. No licence paragraph,
+     * Portfolio, Made by, open-source licences, report, X or coffee rows:
+     * licences live in the repository only, and no link text anywhere.
      */
     @Test
-    fun aboutIsCleanAndMadeByIsClickableWithNoLinkShown() {
+    fun aboutIsCleanWithNoLicenceOrLinkRows() {
         val controller = home()
         controller.get().findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
             .menu.performIdentifierAction(R.id.action_about, 0)
@@ -960,26 +973,107 @@ class MainActivityTest {
         assertThat(texts).contains(context.getString(R.string.main_subtitle))
         assertThat(texts).contains(context.getString(R.string.show_app_icon))
         assertThat(texts).contains(context.getString(R.string.show_app_icon_detail))
-        assertThat(texts).contains(context.getString(R.string.about_made_by))
         assertThat(texts).contains(context.getString(R.string.about_close))
         val iconSwitch = dialog.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
             R.id.showAppIconSwitch
         )
         assertThat(iconSwitch.isChecked).isTrue()
+        assertThat(texts).contains(context.getString(R.string.supported_formats))
+        for (gone in listOf(
+            "Made by Sudipto Kumar", "Portfolio", "Open-source licences",
+            "Report an issue", "Follow on X", "Buy me a coffee"
+        )) {
+            assertThat(texts.none { it.contains(gone) }).isTrue()
+        }
+        assertThat(texts.none { it.contains("GPL-3.0") }).isTrue()
         assertThat(texts.none { it.contains("github.com") }).isTrue()
+        // Developer section: heading and the author's name, URL hidden.
+        assertThat(texts).contains(context.getString(R.string.developer))
+        assertThat(texts).contains(context.getString(R.string.developer_name))
         assertThat(texts.none { it.contains("Permissions") }).isTrue()
-        assertThat(texts.none { it.contains("File types") }).isTrue()
         assertThat(texts.none { it.contains("Source code") }).isTrue()
-        assertThat(texts.none { it.contains("MIT licence") }).isTrue()
         assertThat(texts.none { it.startsWith("Tip:") }).isTrue()
+        // The supported grid: twenty-four tiles, four columns, no empty cell,
+        // every tile a real format icon over a one-line label, PDF first
+        val grid = dialog.findViewById<android.widget.GridLayout>(R.id.aboutFormatGrid)
+        assertThat(grid.columnCount).isEqualTo(4)
+        assertThat(grid.childCount).isEqualTo(SUPPORTED_FORMATS.size)
+        assertThat(grid.childCount % grid.columnCount).isEqualTo(0)
+        val labels = (0 until grid.childCount).map { grid.getChildAt(it).tag.toString() }
+        assertThat(labels).containsExactlyElementsIn(SUPPORTED_FORMATS.map { it.label }).inOrder()
+        assertThat(labels.first()).isEqualTo("PDF")
+        for (i in 0 until grid.childCount) {
+            val tile = grid.getChildAt(i)
+            val icon = tile.findViewById<android.widget.ImageView>(R.id.formatIcon)
+            val label = tile.findViewById<TextView>(R.id.formatLabel)
+            assertThat(icon.drawable).isNotNull()
+            assertThat(label.text.toString()).isEqualTo(labels[i])
+            assertThat(label.maxLines).isEqualTo(1)
+        }
 
-        val author = dialog.findViewById<View>(R.id.aboutAuthor)
-        assertThat(author.isClickable).isTrue()
-        author.performClick()
-        shadowOf(context.mainLooper).idle()
-        val started = shadowOf(controller.get()).nextStartedActivity
-        assertThat(started.action).isEqualTo(Intent.ACTION_VIEW)
-        assertThat(started.data.toString()).isEqualTo("https://github.com/SudiptoKumar")
+        // No stretched gap: the language row is horizontal (its weighted
+        // child filled the dialog height when the row was vertical).
+        val languageRow = dialog.findViewById<android.widget.LinearLayout>(R.id.languageRow)
+        assertThat(languageRow.orientation)
+            .isEqualTo(android.widget.LinearLayout.HORIZONTAL)
+    }
+
+    /** Check for updates, mocked: newer shows Download, same says latest,
+     *  failure says try again. No test touches the network. */
+    @Test
+    fun checkForUpdatesShowsDownloadLatestAndErrorStates() {
+        val controller = home()
+        val activity = controller.get()
+        fun openAboutAndCheck() {
+            activity.findViewById<com.google.android.material.appbar.MaterialToolbar>(
+                R.id.toolbar
+            ).menu.performIdentifierAction(R.id.action_about, 0)
+            shadowOf(context.mainLooper).idle()
+            val dialog = ShadowDialog.getLatestDialog()
+            dialog.findViewById<View>(R.id.updateCheckButton).performClick()
+            shadowOf(context.mainLooper).idle()
+        }
+        activity.updateFetcher = {
+            ReleaseInfo("99.0.0", "Shiny new things", "https://example.invalid/r.apk", "")
+        }
+        openAboutAndCheck()
+        var dialog = ShadowDialog.getLatestDialog()
+        assertThat(dialog.findViewById<TextView>(R.id.updateStatus).text.toString())
+            .contains("99.0.0")
+        assertThat(dialog.findViewById<View>(R.id.updateDownloadButton).visibility)
+            .isEqualTo(View.VISIBLE)
+        assertThat(dialog.findViewById<TextView>(R.id.updateNotes).text.toString())
+            .isEqualTo("Shiny new things")
+        dialog.dismiss()
+
+        activity.updateFetcher = { ReleaseInfo("0.0.1", "", null, "") }
+        openAboutAndCheck()
+        dialog = ShadowDialog.getLatestDialog()
+        assertThat(dialog.findViewById<TextView>(R.id.updateStatus).text.toString())
+            .contains("latest version")
+        assertThat(dialog.findViewById<View>(R.id.updateDownloadButton).visibility)
+            .isEqualTo(View.GONE)
+        dialog.dismiss()
+
+        activity.updateFetcher = { throw java.io.IOException("offline") }
+        openAboutAndCheck()
+        dialog = ShadowDialog.getLatestDialog()
+        assertThat(dialog.findViewById<TextView>(R.id.updateStatus).text.toString())
+            .contains("Could not check")
+    }
+
+    /** At home no toolbar menu item is visible, so no 3-dot overflow peeks
+     *  out beside the gear; theme and gear are the only header tools. */
+    @Test
+    fun homeHeaderHasNoOverflowMenu() {
+        val controller = home()
+        val toolbar = controller.get()
+            .findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
+        for (i in 0 until toolbar.menu.size()) {
+            assertThat(toolbar.menu.getItem(i).isVisible).isFalse()
+        }
+        assertThat(controller.get().findViewById<View>(R.id.themeButton).isShown).isTrue()
+        assertThat(controller.get().findViewById<View>(R.id.settingsButton).isShown).isTrue()
     }
 
     // ---------------------------------------------------------------
@@ -1108,8 +1202,9 @@ class MainActivityTest {
 
         for (i in 0 until container.childCount) {
             val row = container.getChildAt(i)
-            val badge = row.findViewById<TextView>(R.id.filterBadge)
-            if (badge.text == "PDF") {
+            val badge = row.findViewById<android.widget.ImageView>(R.id.filterBadge)
+            if (badge.tag == "PDF") {
+                assertThat(badge.drawable).isNotNull()
                 row.performClick()
             }
         }

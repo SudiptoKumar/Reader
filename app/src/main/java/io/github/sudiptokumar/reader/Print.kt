@@ -27,12 +27,14 @@ internal enum class PrintRoute { FILE, PAGE }
 
 internal fun printRoute(kind: FileKind): PrintRoute? = when (kind) {
     FileKind.PDF, FileKind.PDF_SIMPLE -> PrintRoute.FILE
-    FileKind.DOCX, FileKind.PROSE, FileKind.PPTX, FileKind.MD, FileKind.HTML, FileKind.TEXT -> PrintRoute.PAGE
+    FileKind.DOCX, FileKind.PROSE, FileKind.PPTX, FileKind.MD, FileKind.HTML, FileKind.TEXT,
+    FileKind.MOBI -> PrintRoute.PAGE
     // A book has one chapter on its page at a time, so printing the page would print that
     // chapter and call it the book. A sheet on screen has no pages: what fits on paper is set
     // by print areas, page breaks and scaling the sheet keeps and the screen does not show.
     FileKind.IMAGE, FileKind.IMAGE_WEB, FileKind.PLAYER, FileKind.XLSX,
-    FileKind.MODEL, FileKind.DRAWING, FileKind.EPUB, FileKind.ARCHIVE, FileKind.UNSUPPORTED -> null
+    FileKind.MODEL, FileKind.DRAWING, FileKind.EPUB, FileKind.ARCHIVE, FileKind.RASTER,
+    FileKind.UNSUPPORTED -> null
 }
 
 /**

@@ -35,7 +35,11 @@ import java.util.zip.ZipException
 
 /** Where one file's bytes are and how they are packed, as the index describes them. */
 internal class EntryLocation(
-    /** Where its local header starts, counted from the start of the zip. */
+    /**
+     * Where its local header starts, counted from the start of the zip. For
+     * the other archives Reader lists (see ArchiveFormats) this is where the
+     * file's packed bytes start, or for a tar its place in the unpacked tar.
+     */
     val headerOffset: Long,
     /**
      * How it is compressed. For a file under AES this is the method inside the encryption, from
@@ -46,6 +50,14 @@ internal class EntryLocation(
     val size: Long,
     val crc: Long,
     val lock: Lock = Lock.NONE,
+    /** Which archive holds it: "zip", "rar", "7z", "tar", "tar.gz" and the like. */
+    val format: String = "zip",
+    /**
+     * What else opening it takes, in a form a URI path segment can carry:
+     * for a 7z file, the folder it sits in and the coders that packed it.
+     * Empty for everything else.
+     */
+    val extra: String = "",
 )
 
 /**
@@ -105,7 +117,17 @@ internal class ArchiveEntry(
      * Anything else here is bzip2, LZMA, zstd or rarer, and is listed and refused.
      */
     val readable: Boolean
-        get() = location.lock != Lock.UNSUPPORTED && location.method in ZipReader.READABLE_METHODS
+        get() = when (location.format) {
+            "zip" -> location.lock != Lock.UNSUPPORTED &&
+                location.method in ZipReader.READABLE_METHODS
+            // Method 0 is stored as it is; a 7z file's method 2 is a folder
+            // whose coders Reader reads, described in EntryLocation.extra.
+            // Anything else was packed a way Reader does not unpack: a RAR
+            // file under compression, whose algorithm is not Reader's to
+            // copy, is listed and refused rather than guessed at.
+            "7z" -> location.lock == Lock.NONE && location.method in setOf(0, 2)
+            else -> location.lock == Lock.NONE && location.method == 0
+        }
 }
 
 /** What reading a zip's index came to. */

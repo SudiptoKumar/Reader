@@ -65,6 +65,12 @@ internal class PageReadout(
     /** Markdown headings: entries are heading numbers, not pages. */
     var contentsByHeading = false
 
+    /** A PDF outline opens one level at a time; other lists stay flat. */
+    var contentsDrillDown = false
+
+    /** Whether the PDF said it has an outline, before its entries arrive. */
+    var pdfOutline: Boolean? = null
+
     /** The text zoom the WebView came with, which is the phone's own font size setting. */
     var phoneTextZoom = 100
 
@@ -144,8 +150,12 @@ internal class PageReadout(
      * document's list can come before its first page count, and a tap then did nothing.
      */
     fun showContentsItem() {
-        contentsItem?.isVisible = listedContents.isNotEmpty() &&
-            (book || contentsByHeading || pageTotal >= 2)
+        contentsItem?.isVisible =
+            (listedContents.isNotEmpty() &&
+                (book || contentsByHeading || pageTotal >= 2)) ||
+                // A PDF's Outline stands once the file says it has one, while
+                // its entries are still being resolved, as PDF Viewer's does
+                (contentsDrillDown && pdfOutline == true && pageTotal >= 2)
     }
 
     /**
@@ -155,13 +165,32 @@ internal class PageReadout(
      * not count past.
      */
     fun showContentsList() {
+        if (contentsDrillDown && listedContents.isEmpty()) {
+            // Still resolving, or resolved to nothing: PDF Viewer's spinner
+            // and its No outline available, in the dialog Reader has
+            val spinner = android.widget.ProgressBar(nightChrome.dialogs).apply {
+                val pad = (24 * activity.resources.displayMetrics.density).toInt()
+                setPadding(pad, pad, pad, pad)
+            }
+            DialogBuilder(nightChrome.dialogs)
+                .setTitle(R.string.pdf_outline)
+                .setView(if (pdfOutline == true) spinner else null)
+                .setMessage(
+                    if (pdfOutline == true) null
+                    else activity.getString(R.string.pdf_no_outline)
+                )
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
         if (listedContents.isEmpty() || (!book && !contentsByHeading && pageTotal < 2)) return
         val here = if (book) (docPlace?.chapter ?: -1) + 1 else pageAt
         val last = if (book || contentsByHeading) Int.MAX_VALUE else pageTotal
         // Dark over a document in night mode, like Go to page
         ContentsList.show(
             nightChrome.dialogs, listedContents, here, last,
-            byChapter = book || contentsByHeading
+            byChapter = book || contentsByHeading,
+            drillDown = contentsDrillDown,
         ) {
             channel.tell(PortCommand.contentsEntry(it))
         }

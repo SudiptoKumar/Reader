@@ -27,7 +27,20 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:paddingStart="16dp"
-        android:paddingEnd="0dp"
+        android:paddingEnd="4dp"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant" />
+    <!-- Opens the level under this entry, in a PDF outline that has levels. Gone
+         where there is nothing under the entry, and in a flat list. -->
+    <TextView
+        android:id="@+id/contents_drill"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:gravity="center"
+        android:text="›"
+        android:textAppearance="?attr/textAppearanceTitleLarge"
+        android:textColor="?attr/colorPrimary"
+        android:visibility="gone" />
+
 </LinearLayout>

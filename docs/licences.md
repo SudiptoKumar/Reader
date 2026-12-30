@@ -1,19 +1,58 @@
 # Open source licences
 
-Reader is free software, based on Gander by Arjun Maniyani (MIT). It also renders your documents with open source
-JavaScript libraries that are bundled into the app rather than fetched, because
-Reader has no network access at all. Their notices are reproduced in full below and kept with the source
-in this repository.
+Reader is free and open source software, licensed under the GNU General
+Public License, version 3 or (at your option) any later version
+(GPL-3.0-or-later). The full licence text is in `LICENSE` at the root of
+this repository, and the short credits are in `NOTICE`.
 
-## Reader and Gander
+Reader also renders your documents with open source JavaScript libraries
+that are bundled into the app rather than fetched, because Reader has no
+network access at all. Their notices are reproduced in full below and kept
+with the source in this repository.
 
-Reader by Sudipto Kumar, based on Gander.
+## Reader, Gander and PilcrowMD
+
+Reader by Sudipto Kumar, Copyright (C) 2026 Sudipto Kumar, GPL-3.0-or-later.
+
+Reader is built on Gander by Arjun Maniyani.
 
 Copyright (c) 2026 Arjun Maniyani
 
 Source: https://github.com/mokshablr/gander
 
-Released under the MIT Licence, the full text of which appears below.
+Gander is used under the MIT licence. Its copyright notice above and the
+full MIT licence text below are kept with Reader, as that licence requires.
+MIT code may be combined into a GPL work; the combined work is GPL, and
+Gander's own code remains available from its author under MIT.
+
+Reader also carries read.me features. read.me is Sudipto Kumar's rebranded
+fork of PilcrowMD by pleree, Copyright (C) 2026 pleree, used under
+GPL-3.0-or-later. That is why Reader is GPL-3.0-or-later: the freedom
+PilcrowMD gave its readers passes on to Reader's readers, with the source.
+
+Reader's PDF reading also carries code and behaviour from PDF Viewer by
+Sudipto Kumar, itself built on GrapheneOS's PdfViewer.
+
+Copyright (c) 2017-2025 GrapheneOS
+Modifications (c) 2026 Sudipto Kumar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 ## Bundled libraries
 
@@ -26,6 +65,7 @@ Released under the MIT Licence, the full text of which appears below.
 | NVD3 | 1.8.1-dev | Apache-2.0 |
 | marked | 18.1.1 | MIT |
 | KaTeX | 0.19.1 | MIT |
+| Mermaid | 11.12.0 | MIT |
 | JSZip | 3.10.1 | MIT (elected) |
 | JSZip | 2.4.0 | MIT (elected) |
 | pako (inside JSZip) | bundled | MIT |
@@ -348,21 +388,22 @@ as evidence of GDI's behaviour. No Wine code or data is copied.
 
 ## Dual-licensed components
 
-Three of the libraries above are offered under a choice of licences. Gander
+Three of the libraries above are offered under a choice of licences. Reader
 takes the permissive option in each case, and this is the record of that
 election:
 
 - **JSZip 3.10.1** and **JSZip 2.4.0** are offered under the MIT licence or
-  GPL-3.0. Gander elects **MIT**.
+  GPL-3.0. Reader elects **MIT**.
 - **DOMPurify 3.4.17** is offered under the Apache License 2.0 or the Mozilla
-  Public License 2.0. Gander elects **Apache-2.0**.
+  Public License 2.0. Reader elects **Apache-2.0**.
 
 ## The MIT Licence
 
-Applies to Gander itself and to the following bundled libraries:
+Applies to Gander itself (Copyright (c) 2026 Arjun Maniyani) and to the following bundled libraries:
 
 - marked 18.1.1, Copyright (c) 2018+ MarkedJS, and Copyright (c) 2011-2018 Christopher Jeffrey
 - KaTeX 0.19.1, Copyright (c) 2013-2020 Khan Academy and other contributors
+- Mermaid 11.12.0, Copyright (c) 2014-2022 Knut Sveidqvist
 - JSZip 3.10.1, Copyright (c) 2009-2016 Stuart Knightley
 - JSZip 2.4.0, Copyright (c) 2009-2014 Stuart Knightley
 - pako, Copyright (c) 2014-2017 Vitaly Puzrin and Andrei Tuputcyn
@@ -760,3 +801,23 @@ Copyright (c) 2006-2024 Josh Goebel and contributors.
 
 AndroidSVG 1.4 (`com.caverock:androidsvg-aar`) is Apache-2.0, by Paul LeBeau.
 It renders the icon pack offline and runs no script.
+
+## Editor formatting code from read.me
+
+The editor's formatting rules (`MarkdownFormatting.kt` and
+`ListContinuation.kt`, with their tests) are copied from read.me by
+Sudipto Kumar, Copyright (C) 2026 pleree, under the GNU General Public
+Licence version 3 or later (GPL-3.0-or-later). Their SPDX and copyright
+headers are kept in each file, and the full GPL text is in
+`docs/GPL-3.0.txt`. Because GPL code is combined into Reader, Reader as
+distributed is subject to the GPL for that combined work; the MIT notice
+above still covers the Gander-derived parts.
+
+
+## Emoji shortcodes and font sets (read.me parity)
+
+The emoji shortcode table (`assets/viewer/emoji.js`) is from gemoji
+v4.1.0, MIT, Copyright (c) 2019 GitHub, Inc., the same table read.me
+ships. The bundled font sets (`assets/viewer/fonts/`) are Source Serif 4,
+Merriweather, Atkinson Hyperlegible, JetBrains Mono and IBM Plex Mono,
+each under the SIL Open Font License 1.1, copied from read.me.

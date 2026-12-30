@@ -33,4 +33,6 @@
     <color name="reader_inverse_surface">#EDF3FA</color>
     <color name="reader_inverse_on_surface">#17212E</color>
     <color name="reader_inverse_primary">#185ABD</color>
+    <!-- White under the 4 sheets at night too: the logo tile never goes dark. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

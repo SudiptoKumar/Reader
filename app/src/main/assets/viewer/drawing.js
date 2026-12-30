@@ -95,6 +95,10 @@ function vwDrawFail(title, detail) {
 
 function vwDrawStart() {
   vwDrawCanvas.setAttribute("data-state", "loading");
+  if (vwExt === "dwg") {
+    vwDwgShow();
+    return;
+  }
   vwFetchDoc("buffer")
     .then(function (buffer) {
       var sketch;

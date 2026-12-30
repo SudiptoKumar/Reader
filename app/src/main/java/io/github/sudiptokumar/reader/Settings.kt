@@ -3,7 +3,9 @@ package io.github.sudiptokumar.reader
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
+import androidx.core.os.LocaleListCompat
 
 /**
  * The reader's own preferences, as opposed to [Recents], which is a record of what
@@ -26,6 +28,20 @@ object Settings {
     private const val KEY_TEXT_SIZE = "book_text_size"
     private const val KEY_DELETE_FOR_GOOD = "delete_for_good"
     private const val KEY_THEME = "theme_mode"
+    private const val KEY_PDF_ONE_PAGE = "pdf_one_page"
+    private const val KEY_PDF_ROTATION = "pdf_rotation"
+    private const val KEY_LANGUAGE = "language"
+    private const val KEY_WRAP_CODE = "wrap_code_lines"
+    private const val KEY_CODE_LINES = "code_line_numbers"
+    private const val KEY_CONFIRM_EXIT = "confirm_exit"
+    private const val KEY_OPEN_EDIT = "open_in_edit_mode"
+    private const val KEY_FORMAT_BAR = "show_formatting_bar"
+    private const val KEY_EDIT_TEXT_SIZE = "edit_text_size"
+    private const val KEY_FONT_SET = "font_set"
+    private const val KEY_THEME_NIGHT = "theme_at_night"
+    private const val KEY_MD_ONLY = "folders_markdown_only"
+    private const val KEY_FIRST_SEEN = "first_seen_ms"
+    private const val KEY_RATING_ASKED = "rating_asked"
 
     /**
      * The sizes the text of a book, a text file or a Markdown file can be set to, as a
@@ -58,6 +74,37 @@ object Settings {
     }
 
     /**
+     * Whether a PDF shows one page at a time, turned by a horizontal drag, rather than
+     * the continuous column. Global, as night mode is: it is how the reader reads, and
+     * the next document opens the way the last was left. The page itself is still kept
+     * per document by [Positions].
+     */
+    fun pdfOnePage(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PDF_ONE_PAGE, false)
+
+    fun setPdfOnePage(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putBoolean(KEY_PDF_ONE_PAGE, on) }
+    }
+
+    /**
+     * The quarter turns a PDF is rotated by, 0, 90, 180 or 270, on top of each page's
+     * own rotation. Kept with the one-page choice, for the same reason: a sideways
+     * scan is usually a run of them from one source, and the menu turns it back.
+     */
+    fun pdfRotation(context: Context): Int =
+        PdfFeatures.normaliseRotation(
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_PDF_ROTATION, 0)
+        )
+
+    fun setPdfRotation(context: Context, degrees: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putInt(KEY_PDF_ROTATION, PdfFeatures.normaliseRotation(degrees)) }
+    }
+
+    /**
      * The reader's text size, one of [TEXT_SIZES]. The same for every book, text file and
      * Markdown file, since it suits the reader's eyes and not the file.
      */
@@ -84,13 +131,46 @@ object Settings {
             .edit { putBoolean(KEY_DELETE_FOR_GOOD, on) }
     }
 
-    /** App theme: -1 follow system, 1 light, 2 dark. */
+    /** App theme: -1 follow system, 1 light, 2 dark, 3 AMOLED (row 50). */
+    fun amoledActive(context: Context, nightUi: Boolean): Boolean =
+        themeMode(context) == 3 || (nightUi && themeAtNight(context) == "amoled")
+
     fun themeMode(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_THEME, -1)
 
     fun setThemeMode(context: Context, mode: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit { putInt(KEY_THEME, mode) }
+    }
+
+    /**
+     * The app language the reader chose: "" for the phone's own, else "en" or
+     * "bn" (values-bn carries the main screens in Bangla, the rest falls back
+     * to English). Applied through AppCompat's per-app locales, which Android
+     * 13 and later also shows in the phone's own settings for Reader.
+     */
+    fun language(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_LANGUAGE, "").orEmpty()
+            .takeIf { it == "en" || it == "bn" } ?: ""
+
+    fun setLanguage(context: Context, tag: String) {
+        val chosen = tag.takeIf { it == "en" || it == "bn" } ?: ""
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putString(KEY_LANGUAGE, chosen) }
+        applyLanguage(chosen)
+    }
+
+    /** Puts [tag] ("" for the phone's own) into effect, if it is not already. */
+    fun applyLanguage(tag: String) {
+        val wanted = if (tag.isEmpty()) {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(tag)
+        }
+        if (AppCompatDelegate.getApplicationLocales() != wanted) {
+            AppCompatDelegate.setApplicationLocales(wanted)
+        }
     }
 
     fun sortOrder(context: Context): SortOrder {
@@ -126,6 +206,82 @@ object Settings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit { putString(KEY_SORT_ORDER, order.name) }
     }
+
+
+    private fun bool(context: Context, key: String, fallback: Boolean): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(key, fallback)
+
+    private fun putBool(context: Context, key: String, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(key, on) }
+    }
+
+    /** read.me wrap code lines (rows 28/54). Reader has always wrapped, so on is the kept default. */
+    fun wrapCodeLines(context: Context): Boolean = bool(context, KEY_WRAP_CODE, true)
+    fun setWrapCodeLines(context: Context, on: Boolean) = putBool(context, KEY_WRAP_CODE, on)
+
+    /** Line numbers in the code view (row 27), on as read.me shows them. */
+    fun codeLineNumbers(context: Context): Boolean = bool(context, KEY_CODE_LINES, true)
+    fun setCodeLineNumbers(context: Context, on: Boolean) = putBool(context, KEY_CODE_LINES, on)
+
+    /** Confirm before exit: a second Back on the start screen (row 60). */
+    fun confirmExit(context: Context): Boolean = bool(context, KEY_CONFIRM_EXIT, false)
+    fun setConfirmExit(context: Context, on: Boolean) = putBool(context, KEY_CONFIRM_EXIT, on)
+
+    /** Editor settings (row 48): open text files in the editor, formatting bar, edit size. */
+    fun openInEditMode(context: Context): Boolean = bool(context, KEY_OPEN_EDIT, false)
+    fun setOpenInEditMode(context: Context, on: Boolean) = putBool(context, KEY_OPEN_EDIT, on)
+    fun showFormattingBar(context: Context): Boolean = bool(context, KEY_FORMAT_BAR, true)
+    fun setShowFormattingBar(context: Context, on: Boolean) = putBool(context, KEY_FORMAT_BAR, on)
+
+    fun editTextSize(context: Context): Int {
+        val kept = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt(KEY_EDIT_TEXT_SIZE, 100)
+        return if (kept in TEXT_SIZES) kept else 100
+    }
+
+    fun setEditTextSize(context: Context, percent: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putInt(KEY_EDIT_TEXT_SIZE, percent) }
+    }
+
+    /** Reading and code font set (row 51): classic, book or modern. */
+    fun fontSet(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_FONT_SET, "classic")?.takeIf { it in FONT_SETS } ?: "classic"
+
+    fun setFontSet(context: Context, set: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putString(KEY_FONT_SET, set.takeIf { it in FONT_SETS } ?: "classic") }
+    }
+
+    val FONT_SETS = listOf("classic", "book", "modern")
+
+    /** Theme at night (row 50): "", "dark" or "amoled", applied when the phone is dark. */
+    fun themeAtNight(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_THEME_NIGHT, "")?.takeIf { it in setOf("", "dark", "amoled") } ?: ""
+
+    fun setThemeAtNight(context: Context, choice: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putString(KEY_THEME_NIGHT, choice.takeIf { it in setOf("", "dark", "amoled") } ?: "") }
+    }
+
+    /** Added folders show Markdown only, read.me's tree (row 3). Off keeps every file. */
+    fun foldersMarkdownOnly(context: Context): Boolean = bool(context, KEY_MD_ONLY, false)
+    fun setFoldersMarkdownOnly(context: Context, on: Boolean) = putBool(context, KEY_MD_ONLY, on)
+
+    /** First run stamp for the update-age note and rating prompt (row 61). */
+    fun firstSeenMs(context: Context): Long {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val kept = prefs.getLong(KEY_FIRST_SEEN, 0L)
+        if (kept > 0) return kept
+        val now = System.currentTimeMillis()
+        prefs.edit { putLong(KEY_FIRST_SEEN, now) }
+        return now
+    }
+
+    fun ratingAsked(context: Context): Boolean = bool(context, KEY_RATING_ASKED, false)
+    fun setRatingAsked(context: Context) = putBool(context, KEY_RATING_ASKED, true)
 
     /** The manifest alias that carries the LAUNCHER entry, and nothing else. */
     const val LAUNCHER_ALIAS = "io.github.sudiptokumar.reader.LauncherAlias"

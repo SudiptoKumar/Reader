@@ -204,7 +204,7 @@ class WebViewFloorTest {
     fun pagesSearchThemselvesWhereTheEngineCanMarkWhatItFound() {
         val finders = listOf(
             FileKind.DOCX, FileKind.PROSE, FileKind.MD, FileKind.HTML, FileKind.TEXT, FileKind.XLSX,
-            FileKind.PPTX, FileKind.EPUB
+            FileKind.PPTX, FileKind.EPUB, FileKind.MOBI
         )
         for (kind in finders) {
             assertThat(searchesInPage(kind, HIGHLIGHT_MIN_CHROMIUM_MAJOR)).isTrue()

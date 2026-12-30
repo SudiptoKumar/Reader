@@ -55,6 +55,10 @@ get xlsx.full.min.js    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.f
 get highlight.min.js    "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"
 get marked.umd.js       "https://cdn.jsdelivr.net/npm/marked@18/lib/marked.umd.js"
 get purify.min.js       "https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"
+# Mermaid draws ```mermaid diagrams in Markdown. Pinned, and loaded only for a
+# file that has one: at 2.7 MB (about 0.79 MB in the APK) it is the largest
+# library here, which docs/VENDORED.md records.
+get mermaid.min.js      "https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js"
 
 # KaTeX draws a Markdown file's formulas. Only the fonts common notation needs are kept, to
 # save 124 KB: Fraktur, script, sans-serif and typewriter letters fall back to the page's font.

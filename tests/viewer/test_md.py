@@ -594,3 +594,42 @@ def test_a_tapped_link_to_a_website_asks_to_go_there(viewer, page, made):
     page.wait_for_timeout(300)
     assert went == [("https://example.invalid/ferry", True)]
     assert page.text_content("#content h1") == "Links"
+
+
+def test_a_mermaid_diagram_is_drawn_with_its_source_behind_a_button(viewer, page, made):
+    viewer("md.html", made("diagram.md",
+                           "# Plan\n\n```mermaid\nflowchart TD\n  A[Start] --> B[Done]\n```\n\n"
+                           "```mermaid\nsequenceDiagram\n  Ann->>Bob: Hello\n```\n"))
+    page.wait_for_selector(".vw-mermaid-diagram svg", timeout=30000)
+    page.wait_for_function(
+        "() => document.querySelectorAll('.vw-mermaid-diagram svg').length === 2",
+        timeout=30000,
+    )
+    text = page.text_content("#content")
+    assert "Start" in text and "Done" in text and "Hello" in text
+    # Source is one tap away, and back
+    page.click(".vw-mermaid-toggle >> nth=0")
+    assert page.is_visible(".vw-mermaid-source >> nth=0")
+    assert "flowchart TD" in page.text_content(".vw-mermaid-source >> nth=0")
+    page.click(".vw-mermaid-toggle >> nth=0")
+    assert page.is_visible(".vw-mermaid-diagram >> nth=0")
+
+
+def test_a_mermaid_diagram_that_cannot_be_drawn_shows_its_source(viewer, page, made):
+    viewer("md.html", made("broken.md", "```mermaid\nnot a diagram at all {{{\n```\n"))
+    page.wait_for_selector(".vw-mermaid-source:not([hidden])", timeout=30000)
+    assert "not a diagram" in page.text_content(".vw-mermaid-source")
+    assert page.query_selector(".vw-mermaid-note") is not None
+    assert "Syntax error" not in page.text_content("body")
+
+
+def test_a_link_to_another_markdown_file_asks_the_app(viewer, page, made, port):
+    viewer("md.html", made("index.md",
+                           "[Next](guide/start.md#install) [Web](https://example.com/x.md) "
+                           "[Jump](#plan)\n\n# Plan\n"))
+    wait_for_render(page)
+    channel = port()
+    page.click("a.vw-md-link")
+    # The app is asked over the channel; the page itself goes nowhere
+    assert channel.wait_for(r"mdlink .*") == "mdlink guide%2Fstart.md%23install"
+    assert page.get_attribute("a[href^='https']", "class") is None

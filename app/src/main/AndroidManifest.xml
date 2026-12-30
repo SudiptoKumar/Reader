@@ -2,9 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No permissions at all: files arrive via SAF or Open-with grants, rendering is fully offline.
-         Media3 contributes ACCESS_NETWORK_STATE for streaming bitrate choice, stripped below because
-         Gander only ever plays local files. The checkPermissions task fails the build on any others. -->
+    <!-- One permission: INTERNET, used only when the reader taps Check for updates
+         (GitHub Releases, see UpdateCheck). Files arrive via SAF or Open-with grants and
+         rendering is fully offline; nothing is uploaded. Media3 contributes
+         ACCESS_NETWORK_STATE for streaming bitrate choice, stripped below because
+         Reader only ever plays local files. The checkPermissions task fails the
+         build on any permission beyond INTERNET. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
@@ -35,6 +39,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Reader"
         tools:targetApi="31">
@@ -52,6 +57,19 @@
         <meta-data
             android:name="android.webkit.WebView.EnableSafeBrowsing"
             android:value="false" />
+
+        <!-- AppCompat's per-app language store for Android 12 and older, where
+             the phone has no language setting of its own for an app. Disabled
+             and unexported, as AppCompat asks: it is a marker, not a service
+             anything starts. See Settings.language. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
 
         <!-- Lets the Share action hand out the shared-text temp file; grants are
              per-share and read-only, so the zero-permission story is unchanged -->
@@ -99,13 +117,13 @@
         <activity
             android:name=".EditorActivity"
             android:exported="false"
-            android:label="@string/edit_file" />
+            android:label="@string/edit_file"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ViewerActivity"
             android:exported="true"
-            android:documentLaunchMode="always"
-            android:autoRemoveFromRecents="true"
+            android:launchMode="singleTop"
             android:persistableMode="persistNever"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
             <intent-filter>
@@ -154,12 +172,26 @@
                 <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
                 <data android:mimeType="application/vnd.oasis.opendocument.text" />
                 <data android:mimeType="application/vnd.oasis.opendocument.text-template" />
+                <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
+                <data android:mimeType="application/vnd.oasis.opendocument.presentation-template" />
                 <data android:mimeType="application/msword" />
                 <data android:mimeType="application/vnd.ms-powerpoint" />
                 <data android:mimeType="application/rtf" />
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/vnd.rar" />
+                <data android:mimeType="application/x-rar-compressed" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-bzip2" />
+                <data android:mimeType="application/x-xz" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="model/gltf-binary" />
+                <data android:mimeType="image/vnd.dwg" />
+                <data android:mimeType="application/acad" />
                 <!-- An STL, by every type it is sent as. The last is the one Android itself
                      gives a .stl, and so the one a file manager sends: see FileKind. -->
                 <data android:mimeType="model/stl" />
@@ -184,6 +216,19 @@
                      clean unsupported card. -->
                 <data android:mimeType="*/*" />
                 <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <!-- read.me row 6: another app may ask Reader to edit a text file.
+                 Text types only, so Reader never claims to edit a photo or PDF. -->
+            <intent-filter>
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="application/javascript" />
+                <data android:mimeType="application/x-ruby" />
+                <data android:mimeType="application/x-sql" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -219,12 +264,26 @@
                 <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
                 <data android:mimeType="application/vnd.oasis.opendocument.text" />
                 <data android:mimeType="application/vnd.oasis.opendocument.text-template" />
+                <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
+                <data android:mimeType="application/vnd.oasis.opendocument.presentation-template" />
                 <data android:mimeType="application/msword" />
                 <data android:mimeType="application/vnd.ms-powerpoint" />
                 <data android:mimeType="application/rtf" />
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/vnd.rar" />
+                <data android:mimeType="application/x-rar-compressed" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-bzip2" />
+                <data android:mimeType="application/x-xz" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="model/gltf-binary" />
+                <data android:mimeType="image/vnd.dwg" />
+                <data android:mimeType="application/acad" />
                 <data android:mimeType="model/stl" />
                 <data android:mimeType="model/x.stl-binary" />
                 <data android:mimeType="model/x.stl-ascii" />

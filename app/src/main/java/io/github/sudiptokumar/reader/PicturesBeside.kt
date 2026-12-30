@@ -50,13 +50,53 @@ internal class PicturesBeside(
         }.getOrNull()
     }
 
+    /**
+     * Row 33: a sibling resource of an HTML file whose JavaScript the reader
+     * asked for: script, style, picture, font or media beside the file, and
+     * nothing else. Only DocumentServer calls this, only with htmlJs on, and
+     * the file runs in a sandboxed opaque-origin frame.
+     */
+    fun respondResource(src: String?): WebResourceResponse? {
+        val child = src?.let { findBeside(it) } ?: return null
+        val ext = child.name.substringAfterLast('.', "").lowercase()
+        val type = when {
+            child.mime.startsWith("image/") -> child.mime
+            ext == "css" -> "text/css"
+            ext in setOf("js", "mjs") -> "text/javascript"
+            ext in setOf("woff", "woff2", "ttf", "otf") -> "font/$ext"
+            child.mime.startsWith("audio/") || child.mime.startsWith("video/") -> child.mime
+            else -> return null
+        }
+        return runCatching {
+            val bytes = resolver.openInputStream(
+                DocumentsContract.buildDocumentUriUsingTree(document, child.docId)
+            ) ?: return null
+            WebResourceResponse(
+                type, null, 200, "OK", mapOf("X-Content-Type-Options" to "nosniff"), bytes
+            )
+        }.getOrNull()
+    }
+
     /** One lookup at a time, since the page asks for its pictures at once and they share the listings. */
     @Synchronized
-    private fun find(src: String): ChildDoc? {
+    private fun find(src: String): ChildDoc? =
+        findBeside(src)?.takeIf { it.mime.startsWith("image/") }
+
+    /**
+     * The file [src] names beside the document, whatever kind it is, or null.
+     * The walk never goes above the folder that was added: see [walkBeside].
+     * A Markdown link to another Markdown file is found this way.
+     */
+    @Synchronized
+    fun findBeside(src: String): ChildDoc? {
         val steps = pictureSteps(src) ?: return null
         val folders = trail ?: return null
-        return walkBeside(folders, steps, ::listing)?.takeIf { it.mime.startsWith("image/") }
+        return walkBeside(folders, steps, ::listing)
     }
+
+    /** The URI of a file [findBeside] found, in the same tree as the document. */
+    fun uriFor(child: ChildDoc): Uri =
+        DocumentsContract.buildDocumentUriUsingTree(document, child.docId)
 
     private fun listing(folder: String): List<ChildDoc>? {
         if (folder in listings) return listings[folder]

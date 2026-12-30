@@ -2,9 +2,11 @@
 <html>
 <head>
 <meta charset="utf-8">
-<!-- The policy in ViewerPolicy.kt, which says why each part is there. ViewerPolicyTest
-     keeps this copy word for word the same as that one, in every page. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<!-- The policy in ViewerPolicy.kt (HTML_JS_CSP here, CSP in every other page),
+     which says why each part is there. ViewerPolicyTest keeps this copy word
+     for word the same as that one. DocumentServer sends the tighter CSP as a
+     header until the reader asks for this file's JavaScript. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Web page</title>
 <link rel="stylesheet" href="app.css">
@@ -12,15 +14,39 @@
   /* White in a dark theme too, as a browser shows a page that sets no colours of its own. The
      page's own background replaces it once it is read: see html.js. */
   body { background: #ffffff; }
+  /* The sandboxed copy of the file, when its JavaScript is asked for: html.js */
+  #vw-js-frame { display: block; width: 100%; height: 100vh; border: 0; background: #ffffff; }
+  /* Row 32: Code / Preview / Browser tabs */
+  #vw-html-tabs { display: flex; gap: 4px; padding: 8px 12px; background: #f6f8fa;
+    border-bottom: 1px solid #d0d7de; position: sticky; top: 0; z-index: 30; }
+  #vw-html-tabs button { flex: 1; padding: 9px 0; border-radius: 8px; border: 1px solid #d0d7de;
+    background: transparent; color: #24292f; font: 500 14px Roboto, sans-serif; }
+  #vw-html-tabs button[aria-selected="true"] { background: #185abd; color: #ffffff;
+    border-color: #185abd; }
+  #vw-html-code { margin: 0; padding: 14px; font: 13px/1.5 "Roboto Mono", Menlo, monospace;
+    white-space: pre-wrap; word-wrap: break-word; color: #212121; background: #ffffff; }
+  body.vw-nowrap #vw-html-code { white-space: pre; overflow-x: auto; }
+  @media screen and (prefers-color-scheme: dark) {
+    #vw-html-tabs { background: #161b22; border-color: #30363d; }
+    #vw-html-tabs button { color: #e6edf3; border-color: #30363d; }
+    #vw-html-code { background: var(--vw-ground); color: #e0e0e0; }
+  }
 </style>
 <script src="lib/purify.min.js"></script>
 </head>
 <body>
 <div id="vw-status" class="vw-status vw-wait">Rendering…</div>
-<div id="content"></div>
+<div id="vw-html-tabs" role="tablist" aria-label="HTML view">
+  <button type="button" role="tab" id="vw-tab-code" data-tab="code" aria-selected="false" aria-controls="vw-html-code" tabindex="-1">Code</button>
+  <button type="button" role="tab" id="vw-tab-preview" data-tab="preview" aria-selected="true" aria-controls="content" tabindex="0">Preview</button>
+  <button type="button" role="tab" id="vw-tab-browser" data-tab="browser" aria-selected="false" tabindex="-1">Browser</button>
+</div>
+<main><div id="content" role="tabpanel" aria-labelledby="vw-tab-preview"></div></main>
+<pre id="vw-html-code" role="tabpanel" aria-labelledby="vw-tab-code" hidden></pre>
 <script src="app.js"></script>
 <script src="find.js"></script>
 <script src="spot.js"></script>
+<script src="lib/highlight.min.js"></script>
 <script src="html.js"></script>
 </body>
 </html>

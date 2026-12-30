@@ -99,6 +99,10 @@ internal class DocumentChrome(
     var phoneBarsAway = false
         private set
 
+    /** Whether a slide or page is being presented over the whole screen. */
+    var presenting = false
+        private set
+
     /** Whether the navigation bar holds buttons, rather than a gesture handle that takes no taps. */
     var buttons = false
         private set
@@ -209,6 +213,7 @@ internal class DocumentChrome(
 
     /** Back above the document, for the card that stands in for a document whose renderer has gone. */
     fun land() {
+        presenting = false
         top.removeOnLayoutChangeListener(heightChanged)
         top.animate().cancel()
         main.removeCallbacks(stopSteering)
@@ -374,7 +379,26 @@ internal class DocumentChrome(
     // ---------------------------------------------------------------
 
     private var searching = false
+    private var selecting = false
     private var focused = true
+
+    /** Whether the title bar is all on screen. */
+    val barShowing: Boolean get() = top.translationY > -top.height / 2f
+
+    /**
+     * A tap on the page, as PDF Viewer has it: the title bar and the phone's
+     * status bar go together, or come back together.
+     */
+    fun toggle() {
+        if (presenting || held()) return
+        show(!barShowing)
+    }
+
+    /** Text is selected: the bar stays, as it does while searching. */
+    fun selecting(on: Boolean) {
+        selecting = on
+        if (on) show(true)
+    }
 
     /** The search bar opened or closed: the title bar stays for as long as it is open. */
     fun searching(open: Boolean) {
@@ -385,15 +409,21 @@ internal class DocumentChrome(
     /** A menu or a box opened from the bar takes the window's focus; the bar stays under it. */
     fun focusChanged(hasFocus: Boolean) {
         focused = hasFocus
+        if (presenting) {
+            // Some phones bring hidden bars back with the focus
+            if (hasFocus) bars.hide(WindowInsetsCompat.Type.systemBars())
+            return
+        }
         if (!hasFocus) show(true)
         // Some phones bring hidden bars back with the focus, so they are told again
         else if (phoneBarsAway) hidePhoneBars()
     }
 
-    private fun held() = searching || !focused || screenReader()
+    private fun held() = presenting || searching || selecting || !focused || screenReader()
 
     /** All of the bar on screen, or none of it, in the time the rest of the way takes. */
     private fun show(visible: Boolean) {
+        if (presenting) return
         val height = top.height.toFloat()
         val y = if (visible || held()) 0f else -height
         top.animate().cancel()
@@ -423,8 +453,30 @@ internal class DocumentChrome(
         phoneBars()
     }
 
+    /**
+     * Presenting, as Decks and PDF Viewer have it: the title bar and both of
+     * the phone's bars go, and nothing the reader scrolls brings them back.
+     * Leaving puts the title bar and the phone's bars back.
+     */
+    fun presenting(on: Boolean) {
+        if (on == presenting) return
+        presenting = on
+        top.animate().cancel()
+        if (on) {
+            top.visibility = View.INVISIBLE
+            bars.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            top.visibility = View.VISIBLE
+            show(true)
+            bars.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
     /** The phone's bars gone while all of the title bar is, and back the moment any of it is. */
     private fun phoneBars() {
+        if (presenting) return
         val away = top.height > 0 && top.translationY <= -top.height
         if (away == phoneBarsAway) return
         phoneBarsAway = away

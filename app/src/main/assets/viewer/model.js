@@ -244,6 +244,54 @@ function vwModelRead(run) {
     }
 
     var mesh = vwModelBuilder(gl, most);
+    if (vwExt === "glb") {
+      // A GLB is read whole: its scene points into its binary chunk by
+      // offset, so there is no streaming it a slice at a time as an STL
+      // streams. The cap keeps a huge file from being held entire; the
+      // triangle cap in the builder still applies on top of it.
+      if (total > 256 * 1024 * 1024) {
+        throw vwModelProblem("This model is too large to show",
+          "Reader opens GLB models up to 256 MB.");
+      }
+      var parts = [];
+      var held = 0;
+      return vwModelStream(r, function (bytes) {
+        if (run !== vwModelRun) throw new Error("superseded");
+        parts.push(bytes.slice());
+        held += bytes.length;
+        if (held > 256 * 1024 * 1024) {
+          throw vwModelProblem("This model is too large to show",
+            "Reader opens GLB models up to 256 MB.");
+        }
+        if (showing) {
+          card.textContent = "Opening model\u2026 " +
+            Math.floor(100 * held / total) + "%";
+        }
+      }).then(function () {
+        var bytes = new Uint8Array(held);
+        var at = 0;
+        parts.forEach(function (part) { bytes.set(part, at); at += part.length; });
+        parts = null;
+        // glTF counts in metres; the size line under the model counts in
+        // millimetres, as an STL's numbers are taken to, so scale on the
+        // way in. The builder takes no colour, so a material's base
+        // colour is not drawn: every face takes the one model colour.
+        vwGlbRead(bytes, function (ax, ay, az, bx, by, bz, cx, cy, cz) {
+          mesh.add(ax * 1000, ay * 1000, az * 1000,
+            bx * 1000, by * 1000, bz * 1000,
+            cx * 1000, cy * 1000, cz * 1000);
+        });
+        mesh.finish();
+        if (!mesh.triangles) {
+          throw vwModelProblem("This model is empty", "There are no triangles in it to draw.");
+        }
+        return mesh;
+      }).then(null, function (e) {
+        mesh.free();
+        if (e && e.tooMany) throw vwModelTooLarge(0, most);
+        throw e;
+      });
+    }
     var stl = vwStlReader(
       total,
       function (start) {

@@ -1,33 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Short by design: version, one description line, the Show app icon switch
-     and who made it. Nothing here needs scrolling on a phone. -->
+<!-- Version, one description line, the supported-formats icon grid, the
+     Show app icon switch, language and the settings rows MainActivity adds.
+     No licence, portfolio or author rows: licences live in the repository.
+     The whole dialog scrolls, so nothing is clipped on a small phone. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
     <LinearLayout
+        android:id="@+id/aboutRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingTop="4dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="16dp">
 
-    <TextView
-        android:id="@+id/aboutVersion"
-        style="@style/Widget.Reader.About.Body"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        tools:text="Version 1.0.2" />
+    <!-- Brand row: the Universal Docs logo on its white tile, light and
+         dark alike, beside the name and version. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_brand" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/aboutVersion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                tools:text="Version 1.0.2" />
+        </LinearLayout>
+    </LinearLayout>
 
     <TextView
         style="@style/Widget.Reader.About.Body"
         android:layout_marginTop="10dp"
         android:text="@string/main_subtitle" />
 
+    <!-- Supported formats: filled by MainActivity from SUPPORTED_FORMATS.
+         Four equal columns, twenty-four tiles, six full rows, so there is
+         no empty cell. One spoken sentence stands in for the whole grid. -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="18dp"
+        android:layout_marginEnd="24dp"
+        android:text="@string/supported_formats"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="?attr/colorOnSurface" />
+
+    <GridLayout
+        android:id="@+id/aboutFormatGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:columnCount="4"
+        android:focusable="true" />
+
     <View
         style="@style/Widget.Reader.About.Divider"
-        android:layout_marginTop="16dp" />
+        android:layout_marginTop="10dp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -63,15 +123,79 @@
             android:contentDescription="@string/show_app_icon" />
     </LinearLayout>
 
-    <!-- Clickable, but no link text is shown: the row itself is the link. -->
+    <!-- The app language: System, English or Bangla. Tapping opens the choice. -->
     <LinearLayout
-        android:id="@+id/aboutAuthor"
+        android:id="@+id/languageRow"
         style="@style/Widget.Reader.About.Row"
-        android:contentDescription="@string/about_made_by_spoken">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:contentDescription="@string/language">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Widget.Reader.About.Row.Title"
+                android:text="@string/language" />
+
+            <TextView
+                android:id="@+id/languageValue"
+                style="@style/Widget.Reader.About.Row.Subtitle"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Check for updates: the one network call, only on tap. Compact: title,
+         one status line, Check, and Download APK when a release is newer. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="4dp">
 
         <TextView
             style="@style/Widget.Reader.About.Row.Title"
-            android:text="@string/about_made_by" />
+            android:text="@string/check_updates" />
+
+        <TextView
+            android:id="@+id/updateStatus"
+            style="@style/Widget.Reader.About.Row.Subtitle"
+            android:layout_marginTop="2dp" />
+
+        <TextView
+            android:id="@+id/updateNotes"
+            style="@style/Widget.Reader.About.Row.Subtitle"
+            android:layout_marginTop="6dp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/updateCheckButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/update_check" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/updateDownloadButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="@string/update_download"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
+
     </LinearLayout>
 </ScrollView>

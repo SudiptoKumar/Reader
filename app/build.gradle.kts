@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.sudiptokumar.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.1.0"
+        versionCode = 10
+        versionName = "1.4.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // A device test that hangs blocks the whole nightly run behind it, and
@@ -116,7 +116,10 @@ android {
         // ./gradlew lintDebug (it fails once, on purpose, having written a new
         // baseline), and read the diff before committing it.
         disable += setOf(
-            "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi"
+            "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi",
+            // values-bn translates the main screens; the rest falls back to English
+            // on purpose until it is translated, which is not a build failure.
+            "MissingTranslation"
         )
         baseline = file("lint-baseline.xml")
         warningsAsErrors = true
@@ -224,12 +227,15 @@ androidComponents.onVariants { variant ->
             }
             val requested = elements("uses-permission", "uses-permission-sdk-23")
                 .map { it.getAttributeNS(android, "name") }
-            val allowed = allowedSuffixes.map { applicationId.get() + it }.toSet()
+            // INTERNET is the one signed-off permission: the tap-only GitHub
+            // update check. Everything else still fails the build.
+            val allowed = allowedSuffixes.map { applicationId.get() + it }.toSet() +
+                "android.permission.INTERNET"
             val unexpected = requested.filterNot { it in allowed }
             if (unexpected.isNotEmpty()) {
                 throw GradleException(
                     buildString {
-                        appendLine("Gander ships with no permissions, but $suffix requests:")
+                        appendLine("Reader ships with INTERNET only, but $suffix requests:")
                         unexpected.forEach { appendLine("    $it") }
                         appendLine()
                         appendLine("A dependency added these. Either strip each one with")

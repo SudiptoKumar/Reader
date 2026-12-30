@@ -54,6 +54,17 @@
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
+        <TextView
+            android:id="@+id/searchCase"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/match_case"
+            android:gravity="center"
+            android:text="Aa"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:visibility="gone" />
+
         <ImageButton
             android:id="@+id/searchPrev"
             android:layout_width="48dp"
@@ -136,6 +147,57 @@
             android:importantForAccessibility="no"
             android:visibility="invisible" />
 
+        <!-- While text is selected in a PDF, PDF Viewer's selection bar over the
+             top of the page: close, Select text, Copy all and Copy. The system
+             selection handles stay as they are. -->
+        <LinearLayout
+            android:id="@+id/selectionBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:background="?attr/colorPrimaryContainer"
+            android:elevation="6dp"
+            android:gravity="center_vertical"
+            android:minHeight="?attr/actionBarSize"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/selectionClose"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/selection_close"
+                android:src="@drawable/ic_back" />
+
+            <TextView
+                android:id="@+id/selectionTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="@string/selection_title"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorOnPrimaryContainer" />
+
+            <Button
+                android:id="@+id/selectionCopyAll"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/copy_all" />
+
+            <Button
+                android:id="@+id/selectionCopy"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/selection_copy" />
+        </LinearLayout>
+
         <!-- Which page of a PDF is on screen. One readout, in one place, whether the
              document is being scrolled or the thumb dragged.
 
@@ -161,4 +223,82 @@
             android:textColor="#FFFFFF"
             android:visibility="gone" />
     </FrameLayout>
+
+    <!-- Decks' viewer controls for a deck: previous and next slide with the
+         count between them, then zoom out, the percent and zoom in. Gone
+         for every other document; ViewerActivity stands it up for a deck
+         and keeps the ends and the percent true. -->
+    <LinearLayout
+        android:id="@+id/deckControls"
+        android:layout_width="match_parent"
+        android:layout_height="59dp"
+        android:background="?attr/colorSurface"
+        android:elevation="4dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/deckPrev"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/prev_slide"
+            android:minWidth="48dp"
+            android:text="‹"
+            android:textSize="24sp" />
+
+        <TextView
+            android:id="@+id/deckIndicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="56dp"
+            android:text="1 / 1"
+            android:textAppearance="?attr/textAppearanceLabelLarge" />
+
+        <Button
+            android:id="@+id/deckNext"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/next_slide"
+            android:minWidth="48dp"
+            android:text="›"
+            android:textSize="24sp" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="25dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="?attr/colorOutlineVariant" />
+
+        <Button
+            android:id="@+id/deckZoomOut"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/zoom_out"
+            android:minWidth="48dp"
+            android:text="−"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/deckZoomLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="48dp"
+            android:text="100%"
+            android:textAppearance="?attr/textAppearanceLabelMedium" />
+
+        <Button
+            android:id="@+id/deckZoomIn"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/zoom_in"
+            android:minWidth="48dp"
+            android:text="＋"
+            android:textSize="18sp" />
+    </LinearLayout>
 </LinearLayout>

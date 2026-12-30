@@ -16,11 +16,16 @@
  */
 var vwFind = (function () {
   /*
-   * More than this many matches are not counted. A single letter in a large text file matches
-   * hundreds of thousands of times, every one of them an object, and past a few thousand the
-   * number stops being information anyway.
+   * Every match is counted, however many there are: read.me counts them all, and a
+   * ceiling made the count a lie on a large file. Matches are kept packed, one
+   * number each (part in the high bits, offset in the low 32), so a single letter
+   * matching half a million times costs a few megabytes of numbers, not objects.
+   * Only painting is limited, below.
    */
-  var MAX_MATCHES = 10000;
+  var PACK = 4294967296;
+  function mPart(m) { return Math.floor(m / PACK); }
+  function mAt(m) { return m % PACK; }
+  var matchLen = 0;
 
   /* Highlighted at once, around the current one: each is a Range the browser has to track. */
   var MAX_PAINTED = 2000;
@@ -30,10 +35,10 @@ var vwFind = (function () {
 
   var port = null;
   var query = "";
-  /* Each is { part, at, len }, at and len in that part's flattened text as fold() gives it. */
+  var matchCase = false;
+  /* Each is one packed number: see PACK. matchLen is every match's length. */
   var matches = [];
   var active = -1;
-  var capped = false;
   /* Flattened text per part, until the part changes. */
   var cache = [];
   var rerunTimer = 0;
@@ -102,7 +107,7 @@ var vwFind = (function () {
         return one;
       });
     }
-    return { text: lower(s), ends: ends, lost: lost };
+    return { text: matchCase ? s : lower(s), ends: ends, lost: lost };
   }
 
   /* Where in the text fold() was given the place [k] of its result came from. */
@@ -232,8 +237,8 @@ var vwFind = (function () {
 
   /* A Range over a match in the part on the page, or null where the page has moved on. */
   function rangeFor(flat, match) {
-    var from = unfolded(flat.folded, match.at);
-    var to = unfolded(flat.folded, match.at + match.len);
+    var from = unfolded(flat.folded, mAt(match));
+    var to = unfolded(flat.folded, mAt(match) + matchLen);
     var first = lastUpTo(flat.starts, from);
     var last = lastUpTo(flat.starts, to - 1);
     if (first < 0 || last < 0) return null;
@@ -250,16 +255,17 @@ var vwFind = (function () {
 
   function search() {
     matches = [];
-    capped = false;
-    var q = fold(query.replace(/\s+/g, " ")).text;
+    matchLen = 0;
+    var spaced = query.replace(/\s+/g, " ");
+    var q = matchCase ? spaced : fold(spaced).text;
     if (!q) return;
     var p = parts();
-    for (var i = 0; i < p.count() && !capped; i++) {
+    matchLen = q.length;
+    for (var i = 0; i < p.count(); i++) {
       var text = flattened(i).folded.text;
       var at = text.indexOf(q);
       while (at !== -1) {
-        if (matches.length >= MAX_MATCHES) { capped = true; break; }
-        matches.push({ part: i, at: at, len: q.length });
+        matches.push(i * PACK + at);
         at = text.indexOf(q, at + q.length);
       }
     }
@@ -289,7 +295,7 @@ var vwFind = (function () {
     var current = [];
     var from = Math.max(0, active - MAX_PAINTED / 2);
     for (var i = from; i < matches.length && hits.length < MAX_PAINTED; i++) {
-      var part = matches[i].part;
+      var part = mPart(matches[i]);
       if (p.drawn ? !p.drawn(part) : part !== shown) continue;
       var r = rangeFor(flattened(part), matches[i]);
       if (!r) continue;
@@ -333,15 +339,15 @@ var vwFind = (function () {
    */
   function reveal() {
     var match = matches[active];
-    if (!match) return;
+    if (match === undefined) return;
     var p = parts();
-    if (p.shown() !== match.part) {
+    if (p.shown() !== mPart(match)) {
       moving = true;
-      p.show(match.part);
-      cache[match.part] = null;
+      p.show(mPart(match));
+      cache[mPart(match)] = null;
       setTimeout(function () { moving = false; }, 0);
     }
-    var range = rangeFor(flattened(match.part), match);
+    var range = rangeFor(flattened(mPart(match)), match);
     if (!range) return;
     var holder = range.startContainer.parentElement;
     if (holder) vwIntoView(holder, { block: "center", inline: "nearest" });
@@ -391,8 +397,8 @@ var vwFind = (function () {
     var shown = p.shown();
     var top = p.top();
     for (var i = 0; i < matches.length; i++) {
-      if (matches[i].part < shown) continue;
-      if (matches[i].part > shown) return i;
+      if (mPart(matches[i]) < shown) continue;
+      if (mPart(matches[i]) > shown) return i;
       var range = rangeFor(flattened(shown), matches[i]);
       if (range && range.getBoundingClientRect().bottom > top) return i;
     }
@@ -431,9 +437,9 @@ var vwFind = (function () {
       var was = matches[active];
       search();
       var keep = -1;
-      if (was) {
+      if (was !== undefined) {
         for (var i = 0; i < matches.length; i++) {
-          if (matches[i].part === was.part && matches[i].at === was.at) { keep = i; break; }
+          if (matches[i] === was) { keep = i; break; }
         }
       }
       active = keep >= 0 ? keep : Math.min(Math.max(active, 0), matches.length - 1);
@@ -466,10 +472,19 @@ var vwFind = (function () {
       if (!q) { clear(); return; }
       search();
       begin();
+      /* A page holding part of its file out of the DOM (large text) draws
+         the rest for the search, then the search runs over all of it. */
+      if (window.vwSearchWhole) {
+        window.vwSearchWhole().then(function () { reread(); });
+      }
     } else if (verb === "n") {
       if (matches.length) stepTo(active + 1);
     } else if (verb === "p") {
       if (matches.length) stepTo(active - 1);
+    } else if (verb === "A") {
+      matchCase = msg.charAt(1) === "1";
+      cache = [];
+      if (query) { search(); begin(); }
     } else if (verb === "c") {
       clear();
     } else if (window.vwPageCommand) {
