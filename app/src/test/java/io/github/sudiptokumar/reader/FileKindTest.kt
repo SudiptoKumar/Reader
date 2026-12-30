@@ -8,11 +8,13 @@ import io.github.sudiptokumar.reader.FileKind.HTML
 import io.github.sudiptokumar.reader.FileKind.IMAGE
 import io.github.sudiptokumar.reader.FileKind.IMAGE_WEB
 import io.github.sudiptokumar.reader.FileKind.MD
+import io.github.sudiptokumar.reader.FileKind.MOBI
 import io.github.sudiptokumar.reader.FileKind.MODEL
 import io.github.sudiptokumar.reader.FileKind.PDF
 import io.github.sudiptokumar.reader.FileKind.PDF_SIMPLE
 import io.github.sudiptokumar.reader.FileKind.PLAYER
 import io.github.sudiptokumar.reader.FileKind.PPTX
+import io.github.sudiptokumar.reader.FileKind.RASTER
 import io.github.sudiptokumar.reader.FileKind.PROSE
 import io.github.sudiptokumar.reader.FileKind.TEXT
 import io.github.sudiptokumar.reader.FileKind.UNSUPPORTED
@@ -100,12 +102,16 @@ class FileKindTest {
 
             // Listed rather than drawn, issue #30
             "zip" to ARCHIVE,
+            "rar" to ARCHIVE, "cbr" to ARCHIVE, "7z" to ARCHIVE, "cb7" to ARCHIVE,
+            "tar" to ARCHIVE, "tgz" to ARCHIVE, "tbz" to ARCHIVE, "tbz2" to ARCHIVE,
+            "txz" to ARCHIVE, "tar.gz" to ARCHIVE, "tar.bz2" to ARCHIVE,
+            "tar.xz" to ARCHIVE, "gz" to ARCHIVE, "bz2" to ARCHIVE, "xz" to ARCHIVE,
 
             // A 3D model, the file a 3D printer's slicer takes
-            "stl" to MODEL,
+            "stl" to MODEL, "glb" to MODEL,
 
             // A CAD drawing, the file CAD programs, laser cutters and CNC machines exchange
-            "dxf" to DRAWING,
+            "dxf" to DRAWING, "dwg" to DRAWING,
 
             // A book, issue #50
             "epub" to EPUB,
@@ -115,8 +121,10 @@ class FileKindTest {
             "apng" to IMAGE,
             "cur" to UNSUPPORTED,
             "jxl" to UNSUPPORTED,
-            "tif" to UNSUPPORTED,
-            "tiff" to UNSUPPORTED,
+            "tif" to RASTER,
+            "tiff" to RASTER,
+            "psd" to RASTER,
+            "mobi" to MOBI, "azw" to MOBI, "azw3" to MOBI, "prc" to MOBI,
             "wmv" to UNSUPPORTED,
             "mpg" to UNSUPPORTED,
             "mpeg" to UNSUPPORTED,
@@ -325,6 +333,20 @@ class FileKindTest {
             "image/x-dxf" to DRAWING,
             "application/dxf" to DRAWING,
             "application/x-dxf" to DRAWING,
+            "image/vnd.dwg" to DRAWING,
+            "application/acad" to DRAWING,
+            "model/gltf-binary" to MODEL,
+            "application/x-mobipocket-ebook" to MOBI,
+            "application/vnd.amazon.ebook" to MOBI,
+            "image/vnd.adobe.photoshop" to RASTER,
+            "image/tiff" to RASTER,
+            "application/vnd.rar" to ARCHIVE,
+            "application/x-rar-compressed" to ARCHIVE,
+            "application/x-7z-compressed" to ARCHIVE,
+            "application/x-tar" to ARCHIVE,
+            "application/gzip" to ARCHIVE,
+            "application/x-bzip2" to ARCHIVE,
+            "application/x-xz" to ARCHIVE,
         )
         byMime.forEach { (mime, kind) ->
             assertThat(FileKind.detect("", mime)).isEqualTo(kind)
@@ -334,15 +356,16 @@ class FileKindTest {
     /**
      * A DXF is a drawing whatever it is labelled. Its registered type is an image's, which the
      * picture branch would take for a picture it cannot draw, and a file manager sends one as
-     * binary, since Android names no type for a .dxf. A DWG, AutoCAD's own format, is not one.
+     * binary, since Android names no type for a .dxf. A DWG, AutoCAD's own format, goes to the
+     * same page, which shows its header and preview picture.
      */
     @Test
     fun aDxfIsADrawingWhateverItIsLabelled() {
         assertThat(FileKind.detect("dxf", "application/octet-stream")).isEqualTo(DRAWING)
         assertThat(FileKind.detect("DXF".lowercase(), "text/plain")).isEqualTo(DRAWING)
         assertThat(FileKind.detect("", "Image/VND.DXF")).isEqualTo(DRAWING)
-        assertThat(FileKind.detect("dwg", null)).isEqualTo(UNSUPPORTED)
-        assertThat(FileKind.detect("", "image/vnd.dwg")).isEqualTo(IMAGE_WEB)
+        assertThat(FileKind.detect("dwg", null)).isEqualTo(DRAWING)
+        assertThat(FileKind.detect("", "image/vnd.dwg")).isEqualTo(DRAWING)
     }
 
     /**
@@ -355,7 +378,7 @@ class FileKindTest {
         assertThat(FileKind.detect("stl", "application/octet-stream")).isEqualTo(MODEL)
         assertThat(FileKind.detect("", "Model/STL")).isEqualTo(MODEL)
         assertThat(FileKind.detect("", "model/obj")).isEqualTo(UNSUPPORTED)
-        assertThat(FileKind.detect("obj", null)).isEqualTo(UNSUPPORTED)
+        assertThat(FileKind.detect("obj", null)).isEqualTo(TEXT)
         assertThat(FileKind.detect("3mf", null)).isEqualTo(UNSUPPORTED)
     }
 
@@ -431,7 +454,7 @@ class FileKindTest {
     fun anythingElseIsUnsupported() {
         assertThat(FileKind.detect("", null)).isEqualTo(UNSUPPORTED)
         assertThat(FileKind.detect("xyz", null)).isEqualTo(UNSUPPORTED)
-        assertThat(FileKind.detect("odp", null)).isEqualTo(UNSUPPORTED)
+        assertThat(FileKind.detect("xyzpdq", null)).isEqualTo(UNSUPPORTED)
         assertThat(FileKind.detect("", "application/octet-stream")).isEqualTo(UNSUPPORTED)
     }
 
@@ -500,7 +523,7 @@ class FileKindTest {
     @Test
     fun pagesAndPicturesInTheWebViewHaveTheAppsDoubleTap() {
         assertThat(FileKind.entries.filter { it.zoomedOnDoubleTap })
-            .containsExactly(PDF, PDF_SIMPLE, DOCX, PROSE, PPTX, IMAGE_WEB)
+            .containsExactly(PDF, PDF_SIMPLE, DOCX, PROSE, PPTX, IMAGE_WEB, RASTER)
     }
 
     /**

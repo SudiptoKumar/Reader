@@ -72,6 +72,29 @@ internal object PortCommand {
      * reopened at stops being held then. See spot.js.
      */
     fun moved() = "u"
+
+    /** One page at a time in a PDF, or the continuous column. */
+    fun pdfOnePage(on: Boolean) = if (on) "m1" else "m0"
+
+    /** Rotate a PDF's pages by [degrees] in all: 0, 90, 180 or 270. */
+    fun pdfRotation(degrees: Int) = "r${PdfFeatures.normaliseRotation(degrees)}"
+
+    /** Zoom a PDF to [percent] of its fitted width, which is 100%. */
+    fun pdfZoom(percent: Int) = "z${PdfFeatures.clampZoom(percent)}"
+
+    /** Send the PDF's document properties: see [PortMessage.Properties]. */
+    fun pdfProperties() = "d"
+
+    /** Clear the text selection in the page: the selection bar's close button. */
+    fun clearSelection() = "k"
+
+    /** Match case in find-in-page (read.me row 35), on or off. */
+    fun matchCase(on: Boolean) = if (on) "A1" else "A0"
+    /** Send the whole document's text, page by page: see [PortMessage.CopyAll]. */
+    fun pdfCopyAll() = "a"
+
+    /** Show or hide the text layer in red: PDF Viewer's debug toggle. */
+    fun pdfTextLayer() = "y"
 }
 
 /** What a page sends back, once it has been read and found sound. */
@@ -130,6 +153,9 @@ internal sealed interface PortMessage {
      */
     data object OpenElsewhere : PortMessage
 
+    /** The reader tapped Choose another file on that card, as Decks' error panel offers. */
+    data object ChooseAnother : PortMessage
+
     /** The prose page drew a PowerPoint 97-2003 file as an outline, under a note that offers [OpenElsewhere]. */
     data object Outline : PortMessage
 
@@ -146,6 +172,56 @@ internal sealed interface PortMessage {
      * words, as plain text that is only ever shown.
      */
     data class Contents(val entries: List<ContentsEntry>) : PortMessage
+
+    /**
+     * How large a PDF's pages are shown, as a percentage of the fitted width, which is
+     * 100. For the zoom item's readout; the page measures it, since the WebView's zoom
+     * is not visible from here.
+     */
+    data class Zoom(val percent: Int) : PortMessage
+
+    /**
+     * The WebView part of a zoom the page was asked for, as a factor in thousandths:
+     * the page shrinks its column itself below the fitted width and asks here for the
+     * magnification above it, which only the WebView can do. See pdfZoom in pdf.mjs.
+     */
+    data class ZoomBy(val permille: Int) : PortMessage
+
+    /**
+     * The text selected in a PDF, for the selection copy bar, or empty when the
+     * selection has gone. [truncated] when it was longer than the message carries;
+     * the system copy still takes the whole of it.
+     */
+    data class Selection(val text: String, val truncated: Boolean) : PortMessage
+
+    /**
+     * A PDF's document properties, key to value in the order sent, as pdf.js read them
+     * from the file. Plain text, only ever shown. See parseProperties.
+     */
+    data class Properties(val fields: List<Pair<String, String>>) : PortMessage
+
+    /**
+     * The whole PDF's text for Copy all, pages separated by a blank line, as
+     * PDF Viewer copies it. [truncated] when longer than the message carries.
+     */
+    data class CopyAll(val text: String, val truncated: Boolean) : PortMessage
+
+    /** The reader cancelled the PDF password prompt: the viewer leaves. */
+    data object PasswordCancelled : PortMessage
+
+    /** Whether the PDF has an outline, said before its entries are resolved. */
+    data class PdfOutline(val has: Boolean) : PortMessage
+
+    /**
+     * The reader tapped a link in a Markdown file to another Markdown file beside it,
+     * as the relative path the file wrote, percent-encoded by md.js so it is one word
+     * on the wire. The app checks it again before opening anything: see
+     * ViewerActivity.openMdLink.
+     */
+    data class MdLink(val encodedPath: String) : PortMessage
+
+    /** The Browser tab of an HTML file (row 32): open this file in a browser. */
+    data object BrowserTab : PortMessage
 }
 
 /**
@@ -202,6 +278,69 @@ private fun parseContents(data: String): PortMessage? {
     return PortMessage.Contents(entries)
 }
 
+/** The most selected text the copy bar carries, and the longest property value. */
+internal const val SELECTION_MOST = 50_000
+internal const val COPY_ALL_MOST = 10_000_000
+internal const val PROPERTY_VALUE_MOST = 500
+internal const val PROPERTIES_MOST = 24
+
+private val PROPERTY_KEY = Regex("[A-Za-z][A-Za-z0-9]{0,39}")
+
+/**
+ * "sel <truncated>", then the selected text as it stands, newlines and all. The text is
+ * the document's words and is only ever put on the clipboard or counted, never shown as
+ * markup. Empty text after the header is the selection going away.
+ */
+private fun parseCopyAll(data: String): PortMessage? {
+    val nl = data.indexOf('\n')
+    if (nl < 0) return null
+    val truncated = when (data.substring(0, nl)) {
+        "copyall 0" -> false
+        "copyall 1" -> true
+        else -> return null
+    }
+    val text = data.substring(nl + 1)
+    if (text.length > COPY_ALL_MOST) return null
+    if (text.isEmpty() && truncated) return null
+    return PortMessage.CopyAll(text, truncated)
+}
+
+private fun parseSelection(data: String): PortMessage? {
+    val nl = data.indexOf('\n')
+    if (nl < 0) return null
+    val truncated = when (data.substring(0, nl)) {
+        "sel 0" -> false
+        "sel 1" -> true
+        else -> return null
+    }
+    val text = data.substring(nl + 1)
+    if (text.length > SELECTION_MOST) return null
+    if (text.isEmpty() && truncated) return null
+    return PortMessage.Selection(text, truncated)
+}
+
+/**
+ * "props", then a line per field of "<key>\t<value>", the keys pdf.js names its
+ * metadata with. A value with a tab or newline in it was flattened by the page before
+ * sending, so a line that does not split in two is not one of ours.
+ */
+private fun parseProperties(data: String): PortMessage? {
+    val lines = data.split('\n')
+    if (lines.size - 1 > PROPERTIES_MOST) return null
+    val fields = ArrayList<Pair<String, String>>(lines.size - 1)
+    for (line in lines.subList(1, lines.size)) {
+        val tab = line.indexOf('\t')
+        if (tab <= 0) return null
+        val key = line.substring(0, tab)
+        val value = line.substring(tab + 1)
+        if (!PROPERTY_KEY.matches(key)) return null
+        if (value.isBlank() || value.length > PROPERTY_VALUE_MOST) return null
+        if (fields.any { it.first == key }) return null
+        fields += key to value
+    }
+    return PortMessage.Properties(fields)
+}
+
 /**
  * Reads one message off the port, or null for anything that is not one.
  *
@@ -221,11 +360,44 @@ internal fun parsePortMessage(data: String?): PortMessage? {
         "simple" -> return PortMessage.SimpleView
         "failed" -> return PortMessage.Failed
         "elsewhere" -> return PortMessage.OpenElsewhere
+        "choose" -> return PortMessage.ChooseAnother
         "outline" -> return PortMessage.Outline
+        "browser" -> return PortMessage.BrowserTab
         "shrunk 1" -> return PortMessage.Shrunk(true)
         "shrunk 0" -> return PortMessage.Shrunk(false)
+        "pwcancel" -> return PortMessage.PasswordCancelled
+        "pdfoutline 1" -> return PortMessage.PdfOutline(true)
+        "pdfoutline 0" -> return PortMessage.PdfOutline(false)
     }
     if (data != null && data.startsWith("contents\n")) return parseContents(data)
+    if (data != null && data.startsWith("sel ")) return parseSelection(data)
+    if (data != null && data.startsWith("copyall ")) return parseCopyAll(data)
+    if (data != null && (data == "props" || data.startsWith("props\n"))) {
+        return parseProperties(data)
+    }
+    if (data != null && data.startsWith("mdlink ")) {
+        val path = data.substring(7)
+        // One percent-encoded relative path, nothing else: no spaces, no controls,
+        // and no longer than a path a file would write.
+        if (path.isEmpty() || path.length > 2048 ||
+            path.any { it <= ' ' || it == '\u007f' }
+        ) return null
+        return PortMessage.MdLink(path)
+    }
+    if (data != null && data.startsWith("zoom ")) {
+        val percent = data.substring(5).toIntOrNull() ?: return null
+        // A pinch can pass the presets either way; the readout still has to say so
+        if (percent !in 10..2000) return null
+        return PortMessage.Zoom(percent)
+    }
+    if (data != null && data.startsWith("zoomby ")) {
+        val permille = data.substring(7).toIntOrNull() ?: return null
+        // From a hundredth of the size to thirty times it: reaching 1000% on
+        // the point scale from a fitted A4 page on a narrow phone is over
+        // twenty times the fitted width, and nothing beyond that is asked.
+        if (permille !in 10..30000) return null
+        return PortMessage.ZoomBy(permille)
+    }
     val said = data?.split(" ") ?: return null
     if (said.size != 3) return null
 

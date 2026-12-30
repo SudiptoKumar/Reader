@@ -33,6 +33,14 @@
      WebView zooming over them. One finger scrolls as ever. */
   html.vw-shrunk { touch-action: pan-x pan-y; }
 
+  /* One page at a time: a horizontal drag is the page turn in pdf.mjs, so the
+     browser keeps the vertical pan (a tall page still scrolls) and the pinch, and
+     hands the sideways drag to the script. The column clips sideways so a page
+     sliding in does not widen the document and zoom the WebView out to fit it, and
+     it is positioned so the incoming page can stand beside the one leaving. */
+  html.vw-onepage { touch-action: pan-y pinch-zoom; }
+  html.vw-onepage #pages { position: relative; overflow-x: clip; }
+
   /*
    * How wide a page is drawn, as a fraction of the layout width: 1 at the fitted width,
    * down to the floor pdf.mjs sets when the reader pinches in past it, issue #52.

@@ -35,6 +35,16 @@ class PortMessageTest {
         assertThat(PortCommand.contentsEntry(12)).isEqualTo("e12")
         assertThat(PortCommand.closeOver()).isEqualTo("x")
         assertThat(PortCommand.moved()).isEqualTo("u")
+        assertThat(PortCommand.pdfOnePage(true)).isEqualTo("m1")
+        assertThat(PortCommand.pdfOnePage(false)).isEqualTo("m0")
+        assertThat(PortCommand.pdfRotation(90)).isEqualTo("r90")
+        assertThat(PortCommand.pdfRotation(450)).isEqualTo("r90")
+        assertThat(PortCommand.pdfZoom(150)).isEqualTo("z150")
+        assertThat(PortCommand.pdfZoom(9999)).isEqualTo("z1000")
+        assertThat(PortCommand.pdfCopyAll()).isEqualTo("a")
+        assertThat(PortCommand.pdfTextLayer()).isEqualTo("y")
+        assertThat(PortCommand.pdfProperties()).isEqualTo("d")
+        assertThat(PortCommand.clearSelection()).isEqualTo("k")
     }
 
     /**
@@ -54,6 +64,15 @@ class PortMessageTest {
     // ---------------------------------------------------------------
     // Inbound: the page indicator
     // ---------------------------------------------------------------
+
+    @Test
+    fun aMarkdownLinkIsRead() {
+        assertThat(parsePortMessage("mdlink guide%2Fstart.md%23install"))
+            .isEqualTo(PortMessage.MdLink("guide%2Fstart.md%23install"))
+        assertThat(parsePortMessage("mdlink ")).isNull()
+        assertThat(parsePortMessage("mdlink a b.md")).isNull()
+        assertThat(parsePortMessage("mdlink " + "a".repeat(2049))).isNull()
+    }
 
     @Test
     fun aPageMessageIsRead() {
@@ -133,6 +152,7 @@ class PortMessageTest {
         assertThat(parsePortMessage("failed")).isEqualTo(PortMessage.Failed)
         assertThat(parsePortMessage("elsewhere")).isEqualTo(PortMessage.OpenElsewhere)
         assertThat(parsePortMessage("outline")).isEqualTo(PortMessage.Outline)
+        assertThat(parsePortMessage("choose")).isEqualTo(PortMessage.ChooseAnother)
     }
 
     @Test
@@ -348,5 +368,70 @@ class PortMessageTest {
         // Counted in letters, as pdf.mjs cuts them, so a title of emoji is not cut at half its length
         val emoji = "\uD83D\uDCD6".repeat(CONTENTS_TITLE_MOST)
         assertThat(parsePortMessage("contents\n0 1 auto - $emoji")).isInstanceOf(PortMessage.Contents::class.java)
+    }
+
+    // ---------------------------------------------------------------
+    // Inbound: a PDF's zoom, selection and properties
+    // ---------------------------------------------------------------
+
+    @Test
+    fun aZoomReadoutIsRead() {
+        assertThat(parsePortMessage("zoom 100")).isEqualTo(PortMessage.Zoom(100))
+        assertThat(parsePortMessage("zoom 25")).isEqualTo(PortMessage.Zoom(25))
+        assertThat(parsePortMessage("zoom 9")).isNull()
+        assertThat(parsePortMessage("zoom 2001")).isNull()
+        assertThat(parsePortMessage("zoom x")).isNull()
+        assertThat(parsePortMessage("zoom 100 1")).isNull()
+    }
+
+    @Test
+    fun aZoomByFactorIsReadWithinBounds() {
+        assertThat(parsePortMessage("zoomby 1500")).isEqualTo(PortMessage.ZoomBy(1500))
+        assertThat(parsePortMessage("zoomby 10")).isEqualTo(PortMessage.ZoomBy(10))
+        assertThat(parsePortMessage("zoomby 9")).isNull()
+        assertThat(parsePortMessage("zoomby 10000")).isEqualTo(PortMessage.ZoomBy(10000))
+        assertThat(parsePortMessage("zoomby 30000")).isEqualTo(PortMessage.ZoomBy(30000))
+        assertThat(parsePortMessage("zoomby 30001")).isNull()
+        assertThat(parsePortMessage("copyall 0\npage one\n\npage two"))
+            .isEqualTo(PortMessage.CopyAll("page one\n\npage two", false))
+        assertThat(parsePortMessage("copyall 1\n")).isNull()
+        assertThat(parsePortMessage("pwcancel"))
+            .isEqualTo(PortMessage.PasswordCancelled)
+        assertThat(parsePortMessage("zoomby 1.5")).isNull()
+    }
+
+    @Test
+    fun aSelectionIsReadAsItStands() {
+        assertThat(parsePortMessage("sel 0\nhello world"))
+            .isEqualTo(PortMessage.Selection("hello world", false))
+        assertThat(parsePortMessage("sel 0\nline one\nline two"))
+            .isEqualTo(PortMessage.Selection("line one\nline two", false))
+        assertThat(parsePortMessage("sel 1\ncut off"))
+            .isEqualTo(PortMessage.Selection("cut off", true))
+        assertThat(parsePortMessage("sel 0\n"))
+            .isEqualTo(PortMessage.Selection("", false))
+        assertThat(parsePortMessage("sel 1\n")).isNull()
+        assertThat(parsePortMessage("sel 2\nhello")).isNull()
+        assertThat(parsePortMessage("sel 0 hello")).isNull()
+        assertThat(parsePortMessage("sel 0\n" + "x".repeat(SELECTION_MOST + 1))).isNull()
+    }
+
+    @Test
+    fun propertiesAreReadFieldByField() {
+        assertThat(
+            parsePortMessage("props\nPages\t6\nTitle\tA report\nAuthor\tKarn")
+        ).isEqualTo(
+            PortMessage.Properties(
+                listOf("Pages" to "6", "Title" to "A report", "Author" to "Karn")
+            )
+        )
+        assertThat(parsePortMessage("props")).isEqualTo(PortMessage.Properties(emptyList()))
+        assertThat(parsePortMessage("props\nTitle A report")).isNull()
+        assertThat(parsePortMessage("props\n1Title\tA")).isNull()
+        assertThat(parsePortMessage("props\nTitle\t")).isNull()
+        assertThat(parsePortMessage("props\nTitle\tA\nTitle\tB")).isNull()
+        assertThat(
+            parsePortMessage("props\nTitle\t" + "x".repeat(PROPERTY_VALUE_MOST + 1))
+        ).isNull()
     }
 }

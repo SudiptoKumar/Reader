@@ -115,8 +115,12 @@ class DocumentChromeTest {
         // First, so a screen reader comes to it before the document, and drawn over everything
         // else in the frame all the same
         assertThat(viewer.stage.indexOfChild(viewer.top)).isEqualTo(0)
-        val others = (viewer.stage as ViewGroup).children.filter { it !== viewer.top }
+        // The selection bar alone stands over it, as PDF Viewer's does
+        val selection = viewer.findViewById<View>(R.id.selectionBar)
+        val others = (viewer.stage as ViewGroup).children
+            .filter { it !== viewer.top && it !== selection }
         others.forEach { assertThat(viewer.top.z).isGreaterThan(it.z) }
+        assertThat(selection.z).isGreaterThan(viewer.top.z)
         assertThat(viewer.barUp).isTrue()
     }
 
@@ -233,13 +237,20 @@ class DocumentChromeTest {
         assertThat(viewer.barAway).isTrue()
     }
 
-    /** A link to a heading, say: the finger never moved, so the reader did not scroll. */
+    /**
+     * A tap on a PDF page toggles the bar, as PDF Viewer's does, and the jump
+     * that tap makes does not bring it back; the next tap does.
+     */
     @Test
     fun aJumpATapMakesLeavesTheBar() {
         val viewer = pdf()
         viewer.touch(MotionEvent.ACTION_DOWN)
         viewer.touch(MotionEvent.ACTION_UP)
         viewer.web.scrollTo(0, 600)
+        settle()
+        assertThat(viewer.barAway).isTrue()
+        viewer.touch(MotionEvent.ACTION_DOWN)
+        viewer.touch(MotionEvent.ACTION_UP)
         settle()
         assertThat(viewer.barUp).isTrue()
     }
@@ -658,6 +669,32 @@ class DocumentChromeTest {
         // Not with the bar as it slides: one place, wherever the bar is
         viewer.swipeTo(600)
         assertThat(track.marginTop()).isEqualTo(viewer.top.height)
+    }
+
+    // ---------------------------------------------------------------
+    // Presenting
+    // ---------------------------------------------------------------
+
+    /** Present, as Decks and PDF Viewer have it: no title bar over the slide. */
+    @Test
+    fun presentingTakesTheTitleBarAwayAndLeavingPutsItBack() {
+        val viewer = pdf()
+        val chrome = viewer.documentChrome!!
+
+        chrome.presenting(true)
+        assertThat(chrome.presenting).isTrue()
+        assertThat(viewer.top.visibility).isEqualTo(View.INVISIBLE)
+
+        // Scrolling under it does not bring it back
+        viewer.swipeTo(600)
+        assertThat(viewer.top.visibility).isEqualTo(View.INVISIBLE)
+        viewer.swipeTo(0)
+        assertThat(viewer.top.visibility).isEqualTo(View.INVISIBLE)
+
+        chrome.presenting(false)
+        settle()
+        assertThat(chrome.presenting).isFalse()
+        assertThat(viewer.barUp).isTrue()
     }
 
     // ---------------------------------------------------------------

@@ -3880,6 +3880,70 @@ def odt() -> None:
     written(OUT / "letter.odt")
 
 
+
+def odp() -> None:
+    """deck.odp: an OpenDocument presentation, three slides, a picture and notes."""
+    png = (OUT / "tiny.png").read_bytes()
+    manifest = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">\n'
+        ' <manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.presentation"/>\n'
+        ' <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>\n'
+        ' <manifest:file-entry manifest:full-path="Pictures/tiny.png" manifest:media-type="image/png"/>\n'
+        '</manifest:manifest>\n'
+    )
+    ns = (
+        'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+        'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" '
+        'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
+        'xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" '
+        'xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0" '
+        'xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" '
+        'xmlns:xlink="http://www.w3.org/1999/xlink" '
+        'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" '
+        'office:version="1.3"'
+    )
+    content = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<office:document-content {ns}>\n'
+        ' <office:body>\n'
+        '  <office:presentation>\n'
+        '   <draw:page draw:name="page1">\n'
+        '    <draw:frame presentation:class="title" svg:width="20cm" svg:height="2cm">'
+        '<draw:text-box><text:p>Riverside Footbridge Survey</text:p></draw:text-box></draw:frame>\n'
+        '    <draw:frame presentation:class="outline" svg:width="20cm" svg:height="8cm">'
+        '<draw:text-box><text:list>'
+        '<text:list-item><text:p>Deck boards and railings</text:p></text:list-item>'
+        '<text:list-item><text:p>Drainage outlets</text:p></text:list-item>'
+        '</text:list></draw:text-box></draw:frame>\n'
+        '    <draw:frame svg:width="2cm" svg:height="2cm">'
+        '<draw:image xlink:href="Pictures/tiny.png" xlink:type="simple"/></draw:frame>\n'
+        '    <presentation:notes><draw:frame svg:width="15cm" svg:height="4cm">'
+        '<draw:text-box><text:p>Bring the moisture meter.</text:p></draw:text-box>'
+        '</draw:frame></presentation:notes>\n'
+        '   </draw:page>\n'
+        '   <draw:page draw:name="Timeline">\n'
+        '    <draw:frame presentation:class="title" svg:width="20cm" svg:height="2cm">'
+        '<draw:text-box><text:p>Timeline</text:p></draw:text-box></draw:frame>\n'
+        '    <draw:frame svg:width="20cm" svg:height="8cm">'
+        '<draw:text-box><text:p>Week one: north span</text:p>'
+        '<text:p>Week two: south span</text:p></draw:text-box></draw:frame>\n'
+        '   </draw:page>\n'
+        '   <draw:page draw:name="page3"/>\n'
+        '  </office:presentation>\n'
+        ' </office:body>\n'
+        '</office:document-content>\n'
+    )
+    members = [
+        Member(b"mimetype", b"application/vnd.oasis.opendocument.presentation", method=STORED),
+        Member(b"META-INF/manifest.xml", manifest.encode()),
+        Member(b"content.xml", content.encode()),
+        Member(b"Pictures/tiny.png", png, method=STORED),
+    ]
+    (OUT / "deck.odp").write_bytes(zip_bytes(members))
+    written(OUT / "deck.odp")
+
+
 def rtf() -> None:
     """memo.rtf: what Word writes, with a code page, Unicode escapes and a picture."""
     png = (OUT / "tiny.png").read_bytes()
@@ -4131,6 +4195,7 @@ def legacy_ppt() -> None:
 
 def prose() -> None:
     odt()
+    odp()
     rtf()
     doc()
     word_package()

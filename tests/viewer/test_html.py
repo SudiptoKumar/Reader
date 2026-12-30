@@ -188,3 +188,46 @@ def test_a_style_for_print_is_not_used_on_screen(viewer, page, made):
     opened(viewer, page, made("printed.htm", source))
     p = shadow(page, "const s = getComputedStyle(root.querySelector('p')); return [s.display, s.color]")
     assert p == ["block", "rgb(1, 2, 3)"]
+
+
+def test_page_javascript_runs_only_when_asked_and_only_in_its_frame(viewer, page, made):
+    source = ("<!doctype html><html><head><title>T</title></head><body>"
+              "<h1 id='h'>before</h1>"
+              "<script>document.getElementById('h').textContent = 'ran';"
+              "try { parent.document.title = 'pwned'; } catch (e) {}</script>"
+              "</body></html>")
+    # Off by default: nothing runs, as before
+    opened(viewer, page, made("scripted.html", source))
+    assert shadow(page, "return root.querySelector('h1').textContent") == "before"
+    assert page.query_selector("#vw-js-frame") is None
+
+    # Asked for: it runs, in a sandboxed frame that cannot reach this page
+    viewer("html.html", made("scripted.html", source), js="1")
+    frame = page.wait_for_selector("#vw-js-frame", timeout=20000)
+    assert frame.get_attribute("sandbox") == "allow-scripts"
+    inner = page.frame_locator("#vw-js-frame")
+    inner.locator("h1").wait_for(timeout=20000)
+    assert inner.locator("h1").text_content() == "ran"
+    assert page.title() == "Web page"
+
+
+def test_sibling_resources_are_pointed_beside_the_file_and_links_are_not(viewer, page, made):
+    source = ("<!doctype html><html><head>"
+              "<link rel='stylesheet' href='style.css'>"
+              "<style>@import 'more.css'; body { background: url(bg.png); }</style>"
+              "</head><body><h1>Hi</h1>"
+              "<img src=pic.png srcset='small.png 1x, big.png 2x'>"
+              "<video poster='cover.jpg' src='clip.mp4'></video>"
+              "<a href='other.html'>other page</a>"
+              "<script src='app.js'></script>"
+              "</body></html>")
+    viewer("html.html", made("siblings.html", source), js="1")
+    frame = page.wait_for_selector("#vw-js-frame", timeout=20000)
+    srcdoc = frame.get_attribute("srcdoc")
+    beside = "https://appassets.androidplatform.net/beside?resource=1&path="
+    for name in ("style.css", "more.css", "bg.png", "pic.png", "small.png",
+                 "big.png", "cover.jpg", "clip.mp4", "app.js"):
+        assert beside + name in srcdoc, name
+    # A link to another page keeps its address; it is not a resource.
+    assert "href='other.html'" in srcdoc
+    assert beside + "other.html" not in srcdoc

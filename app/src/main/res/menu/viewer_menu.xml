@@ -12,6 +12,7 @@
          Then Text size, a book's and a text file's. -->
     <item
         android:id="@+id/action_contents"
+        android:orderInCategory="110"
         android:title="@string/contents"
         android:visible="false"
         app:showAsAction="never" />
@@ -25,6 +26,7 @@
          this, since the pill it sits beside can be faded out. -->
     <item
         android:id="@+id/action_go_to_page"
+        android:orderInCategory="40"
         android:title="@string/go_to_page"
         android:visible="false"
         app:showAsAction="never" />
@@ -36,11 +38,66 @@
         android:title="@string/night_mode"
         android:visible="false"
         app:showAsAction="never" />
+    <!-- A PDF's own: one page at a time (turned by a horizontal drag), quarter turns,
+         zoom presets with the current percentage in the title, and document properties.
+         Hidden for every other format, and in the simple view, whose page is pictures. -->
+    <item
+        android:id="@+id/action_pdf_open"
+        android:orderInCategory="10"
+        android:title="@string/pdf_open_document"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_continuous"
+        android:orderInCategory="50"
+        android:checkable="true"
+        android:title="@string/pdf_continuous"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_one_page"
+        android:orderInCategory="60"
+        android:checkable="true"
+        android:title="@string/pdf_one_page"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_rotate_cw"
+        android:orderInCategory="80"
+        android:title="@string/pdf_rotate_cw"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_rotate_ccw"
+        android:orderInCategory="90"
+        android:title="@string/pdf_rotate_ccw"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_zoom"
+        android:orderInCategory="100"
+        android:title="@string/pdf_zoom"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_properties"
+        android:orderInCategory="150"
+        android:title="@string/pdf_properties"
+        android:visible="false"
+        app:showAsAction="never" />
     <!-- A Markdown file or a web page, shown as the text it is written in, and back. -->
     <item
         android:id="@+id/action_show_as_text"
         android:checkable="true"
         android:title="@string/show_as_text"
+        android:visible="false"
+        app:showAsAction="never" />
+    <!-- A web page file's own JavaScript, off unless asked, for this open only.
+         It runs in a sandboxed frame in html.js, with no network. -->
+    <item
+        android:id="@+id/action_html_js"
+        android:checkable="true"
+        android:title="@string/html_js"
         android:visible="false"
         app:showAsAction="never" />
     <!-- The files either side of this one in its folder, for a document opened from a folder
@@ -58,6 +115,7 @@
         app:showAsAction="never" />
     <item
         android:id="@+id/action_share"
+        android:orderInCategory="120"
         android:icon="@drawable/ic_share"
         android:title="@string/share_file"
         app:showAsAction="ifRoom" />
@@ -65,6 +123,7 @@
          here, and Delete after it then asks about all of them. Issue #75. -->
     <item
         android:id="@+id/action_pick"
+        android:orderInCategory="121"
         android:icon="@drawable/ic_pick_off"
         android:title="@string/select_photo"
         android:visible="false"
@@ -74,6 +133,7 @@
          the share icon is. Issue #75. -->
     <item
         android:id="@+id/action_delete"
+        android:orderInCategory="122"
         android:icon="@drawable/ic_delete"
         android:title="@string/delete_photo"
         android:visible="false"
@@ -85,6 +145,7 @@
          photos, where Delete is there too. -->
     <item
         android:id="@+id/action_rotate"
+        android:orderInCategory="123"
         android:icon="@drawable/ic_rotate"
         android:title="@string/rotate_photo"
         android:visible="false"
@@ -98,11 +159,13 @@
         app:showAsAction="never" />
     <item
         android:id="@+id/action_save_copy"
+        android:orderInCategory="130"
         android:title="@string/save_copy"
         app:showAsAction="never" />
     <!-- A PDF and the paper documents, on a phone that can print: see printRoute -->
     <item
         android:id="@+id/action_print"
+        android:orderInCategory="140"
         android:title="@string/print"
         android:visible="false"
         app:showAsAction="never" />
@@ -132,16 +195,19 @@
         app:showAsAction="never" />
     <item
         android:id="@+id/action_present"
+        android:orderInCategory="70"
         android:title="@string/present"
         android:visible="false"
-        app:showAsAction="never" />
+        app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_first_page"
+        android:orderInCategory="20"
         android:title="@string/first_page"
         android:visible="false"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_last_page"
+        android:orderInCategory="30"
         android:title="@string/last_page"
         android:visible="false"
         app:showAsAction="never" />
@@ -158,6 +224,61 @@
     <item
         android:id="@+id/action_export_image"
         android:title="@string/export_slide_image"
+        android:visible="false"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_prev_slide"
+        android:title="@string/prev_slide"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_next_slide"
+        android:title="@string/next_slide"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_open_another"
+        android:title="@string/open_another"
+        android:visible="false"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_pdf_debug_text_layer"
+        android:orderInCategory="160"
+        android:title="@string/pdf_debug_text_layer"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_pdf_debug_crash"
+        android:orderInCategory="170"
+        android:title="@string/pdf_debug_crash"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_zoom_percent"
+        android:title="@string/zoom_percent"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_wrap_code"
+        android:checkable="true"
+        android:title="@string/wrap_code_lines"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_code_lines"
+        android:checkable="true"
+        android:title="@string/code_line_numbers"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_full_screen"
+        android:checkable="true"
+        android:title="@string/full_screen_reading"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_html_tabs"
+        android:title="@string/html_tabs"
         android:visible="false"
         app:showAsAction="never" />
 </menu>

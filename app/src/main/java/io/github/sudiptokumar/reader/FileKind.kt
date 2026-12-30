@@ -37,11 +37,21 @@ enum class FileKind(val page: String) {
     HTML("html.html"),
     TEXT("text.html"),
 
-    /** A 3D model, drawn with WebGL by a page of Gander's own. STL for now. */
+    /** A 3D model, drawn with WebGL by a page of Reader's own: STL and GLB. */
     MODEL("model.html"),
 
-    /** A 2D CAD drawing, a DXF, drawn on a canvas by a page of Gander's own. */
+    /**
+     * A 2D CAD drawing, drawn on a canvas by a page of Reader's own. A DXF in
+     * full; a DWG by its header and the preview picture it carries, since the
+     * drawing itself is in a format only AutoCAD's own library reads.
+     */
     DRAWING("drawing.html"),
+
+    /** A Kindle/Mobipocket book, read by a page of Reader's own. */
+    MOBI("mobi.html"),
+
+    /** A PSD or TIFF picture, decoded to a canvas by a page of Reader's own. */
+    RASTER("raster.html"),
 
     /**
      * A book: a zip of web pages, read a chapter at a time by a page of Gander's own over
@@ -49,7 +59,7 @@ enum class FileKind(val page: String) {
      */
     EPUB("epub.html"),
 
-    /** A .zip, which is listed rather than drawn: see ArchiveBrowser. Issue #30. */
+    /** An archive, which is listed rather than drawn: see ArchiveBrowser. Issue #30. */
     ARCHIVE(""),
     UNSUPPORTED("unsupported.html");
 
@@ -67,7 +77,8 @@ enum class FileKind(val page: String) {
      * Issue #92. A PDF and a Word document reopen at their page, and a book at its place, instead.
      */
     val keepsSpot: Boolean get() =
-        this == PROSE || this == MD || this == TEXT || this == HTML || this == PPTX || this == XLSX
+        this == PROSE || this == MD || this == TEXT || this == HTML || this == PPTX ||
+            this == XLSX || this == MOBI
 
     /**
      * Turns its pages over for night mode, a PDF in either view: the simple view turns the whole
@@ -85,7 +96,7 @@ enum class FileKind(val page: String) {
      * offered Text size from the start. A book is too, once its page says the chapter on screen
      * reflows: see [PageReadout.applyTextSize]. Text covers code and subtitles as well.
      */
-    val sizesText: Boolean get() = this == TEXT || this == MD || this == HTML
+    val sizesText: Boolean get() = this == TEXT || this == MD || this == HTML || this == MOBI
 
     /**
      * Drawn from text the reader may want to see as it is written: Show as text opens it in the
@@ -101,7 +112,7 @@ enum class FileKind(val page: String) {
      */
     val zoomedOnDoubleTap: Boolean
         get() = this == PDF || this == PDF_SIMPLE || this == DOCX || this == PROSE || this == PPTX ||
-            this == IMAGE_WEB
+            this == IMAGE_WEB || this == RASTER
 
     companion object {
         private val imageExt = setOf("jpg", "jpeg", "png", "webp", "bmp", "heic", "heif", "jfif", "pjpeg", "pjp", "apng")
@@ -115,16 +126,26 @@ enum class FileKind(val page: String) {
 
         // A PowerPoint 97-2003 deck, slide show and template, which the prose page draws as an outline
         private val deckExt = setOf("ppt", "pps", "pot")
-        private val proseExt = setOf("odt", "ott", "fodt", "rtf", "doc", "dot") + deckExt
+        // An OpenDocument presentation and its template and flat forms, which the prose
+        // page draws as an outline of its slides, as it does a legacy PowerPoint deck
+        private val odpExt = setOf("odp", "otp", "fodp")
+        private val proseExt = setOf("odt", "ott", "fodt", "rtf", "doc", "dot") + deckExt + odpExt
         private val sheetExt = setOf("xlsx", "xls", "xlsm", "xlsb", "xltx", "xlt", "csv", "tsv", "ods", "fods")
         private val slideExt = setOf("pptx", "ppsx", "pptm", "potx")
         private val mdExt = setOf("md", "markdown", "mdx", "mkd")
         private val mdMimes = setOf("text/markdown", "text/x-markdown")
         private val htmlExt = setOf("html", "htm", "xhtml")
-        private val modelExt = setOf("stl")
-        private val drawingExt = setOf("dxf")
+        private val modelExt = setOf("stl", "glb")
+        private val drawingExt = setOf("dxf", "dwg")
         private val bookExt = setOf("epub")
-        private val archiveExt = setOf("zip", "cbz", "jar", "apk", "epubx")
+        private val mobiExt = setOf("mobi", "azw", "azw3", "prc")
+        private val rasterExt = setOf("psd", "tif", "tiff")
+        private val archiveExt = setOf(
+            "zip", "cbz", "jar", "apk", "epubx",
+            "rar", "cbr", "7z", "cb7",
+            "tar", "tgz", "tbz", "tbz2", "txz", "tar.gz", "tar.bz2", "tar.xz",
+            "gz", "bz2", "xz",
+        )
         private val videoExt = setOf(
             "mp4", "m4v", "mov", "mkv", "webm", "3gp", "3g2", "m2ts", "mts", "avi", "flv", "ogv"
         )
@@ -153,7 +174,7 @@ enum class FileKind(val page: String) {
             "erl", "hrl", "ex", "exs", "jl", "asm", "s", "ps1", "bat", "cmd", "fish",
             "jsonc", "json5", "geojson", "xsd", "plist", "rss", "atom", "opml", "env",
             "gitignore", "gitattributes", "dockerfile", "makefile", "cmake", "ass", "ssa",
-            "eml", "mbox", "ics", "vcf", "url", "webloc", "reg", "inf", "diff", "patch"
+            "obj", "gltf", "eml", "mbox", "ics", "vcf", "url", "webloc", "reg", "inf", "diff", "patch"
         )
 
         private const val MIME_DOCX =
@@ -165,9 +186,15 @@ enum class FileKind(val page: String) {
         private const val MIME_ODS = "application/vnd.oasis.opendocument.spreadsheet"
         private const val MIME_ODT = "application/vnd.oasis.opendocument.text"
         private const val MIME_OTT = "application/vnd.oasis.opendocument.text-template"
+        private const val MIME_ODP = "application/vnd.oasis.opendocument.presentation"
+        private const val MIME_OTP =
+            "application/vnd.oasis.opendocument.presentation-template"
         private const val MIME_DOC = "application/msword"
         private const val MIME_PPT = "application/vnd.ms-powerpoint"
-        private val proseMimes = setOf(MIME_ODT, MIME_OTT, MIME_DOC, MIME_PPT, "application/rtf", "text/rtf")
+        private val proseMimes = setOf(
+            MIME_ODT, MIME_OTT, MIME_ODP, MIME_OTP, MIME_DOC, MIME_PPT,
+            "application/rtf", "text/rtf"
+        )
         private const val MIME_ZIP = "application/zip"
         private const val MIME_EPUB = "application/epub+zip"
 
@@ -205,6 +232,7 @@ enum class FileKind(val page: String) {
          * manager sends, so without it Gander would never be offered one.
          */
         private val modelMimes = setOf(
+            "model/gltf-binary",
             "model/stl",
             "model/x.stl-binary",
             "model/x.stl-ascii",
@@ -220,6 +248,12 @@ enum class FileKind(val page: String) {
          * goes by its name: see the manifest.
          */
         private val drawingMimes = setOf(
+            "image/vnd.dwg",
+            "image/x-dwg",
+            "application/acad",
+            "application/x-acad",
+            "application/autocad_dwg",
+            "application/dwg",
             "image/vnd.dxf",
             "image/x-dxf",
             "application/dxf",
@@ -230,6 +264,34 @@ enum class FileKind(val page: String) {
          * Text whose type is not text/. SubRip's is the one Android 10 and later give a .srt,
          * and the last three are what they give a .js, a .rb and a .sql.
          */
+        private val mobiMimes = setOf(
+            "application/x-mobipocket-ebook",
+            "application/vnd.amazon.ebook",
+            "application/x-mobi8-ebook",
+        )
+
+        private val rasterMimes = setOf(
+            "image/vnd.adobe.photoshop",
+            "image/x-photoshop",
+            "application/photoshop",
+            "image/tiff",
+            "image/x-tiff",
+        )
+
+        private val archiveMimes = setOf(
+            "application/vnd.rar",
+            "application/x-rar-compressed",
+            "application/x-rar",
+            "application/x-7z-compressed",
+            "application/x-tar",
+            "application/gzip",
+            "application/x-gzip",
+            "application/x-bzip2",
+            "application/x-bzip",
+            "application/x-xz",
+            "application/x-compressed-tar",
+        )
+
         private val textMimes = setOf(
             "application/json", "application/xml", "application/x-subrip",
             "application/javascript", "application/x-ruby", "application/x-sql",
@@ -259,6 +321,16 @@ enum class FileKind(val page: String) {
             ext in deckExt || (ext !in proseExt && mime?.lowercase() == MIME_PPT)
 
         /**
+         * Whether a file bound for the prose page is a deck it draws as a slide
+         * outline: PowerPoint 97-2003 or an OpenDocument presentation. Such a
+         * deck gets Present, slide stepping and Export slides, as a .pptx does,
+         * over the outline's slide sections.
+         */
+        fun isDeckOutline(ext: String, mime: String?): Boolean =
+            isLegacyDeck(ext, mime) || ext in odpExt ||
+                (ext !in proseExt && mime?.lowercase() in setOf(MIME_ODP, MIME_OTP))
+
+        /**
          * Where a file goes: by its extension, and failing that by the type its provider gave.
          *
          * The type is lowercased first. MIME types are case-insensitive, and the spellings
@@ -273,6 +345,11 @@ enum class FileKind(val page: String) {
         /** Extension of a file name, with whole-name text files named by themselves. */
         fun extOf(name: String): String {
             val lower = name.lowercase()
+            // A tar's wrapping is part of its name: file.tar.gz is one format,
+            // not a gzip that happens to hold a tar.
+            for (compound in listOf("tar.gz", "tar.bz2", "tar.xz")) {
+                if (lower.endsWith(".$compound")) return compound
+            }
             if (lower in setOf(
                     "dockerfile", "makefile", "cmakelists.txt", "gitignore",
                     ".gitignore", "license", "licence", "readme", "changelog"
@@ -304,6 +381,8 @@ enum class FileKind(val page: String) {
             ext in textExt -> TEXT
             ext in modelExt -> MODEL
             ext in drawingExt -> DRAWING
+            ext in mobiExt -> MOBI
+            ext in rasterExt -> RASTER
             ext in bookExt -> EPUB
             ext in archiveExt -> ARCHIVE
             mime == "application/pdf" -> PDF
@@ -317,8 +396,11 @@ enum class FileKind(val page: String) {
             mime in modelMimes -> MODEL
             // Ahead of the picture branch, since a DXF's registered type is an image's
             mime in drawingMimes -> DRAWING
+            mime in mobiMimes -> MOBI
+            // Ahead of the picture branch, as a DXF is: a TIFF's type is an image's
+            mime in rasterMimes -> RASTER
             mime == MIME_EPUB -> EPUB
-            mime == MIME_ZIP || mime == MIME_ZIP_WINDOWS -> ARCHIVE
+            mime == MIME_ZIP || mime == MIME_ZIP_WINDOWS || mime in archiveMimes -> ARCHIVE
             mime?.startsWith("image/") == true -> IMAGE_WEB
             // Both ahead of the text branch, which would otherwise take them
             mime == "text/html" -> HTML

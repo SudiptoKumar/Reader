@@ -1,0 +1,36 @@
+Reader
+Copyright (C) 2026 Sudipto Kumar
+
+Reader is free and open source software, licensed under the GNU General
+Public License, version 3 or (at your option) any later version
+(GPL-3.0-or-later). The full licence text is in LICENSE.
+
+Reader stands on the shoulders of other open source work:
+
+1. Gander, by Arjun Maniyani
+   Source: https://github.com/mokshablr/gander
+   Copyright (c) 2026 Arjun Maniyani
+   Used under the MIT licence. The original copyright and licence notice
+   is reproduced in full in docs/licences.md, as the MIT licence requires.
+   Reader began as Gander's code and still carries its offline document
+   engine, its zero-permission promise and much of its careful engineering.
+
+2. PilcrowMD, by pleree, through read.me
+   Copyright (C) 2026 pleree
+   Used under GPL-3.0-or-later. read.me is Sudipto Kumar's rebranded fork
+   of PilcrowMD; Reader carries read.me's Markdown, text, code, CSV and
+   HTML reading and editing features. Because PilcrowMD is GPL, Reader is
+   GPL too: the same freedom passes on to everyone who receives it.
+
+3. Decks and PDF Viewer, by Sudipto Kumar
+   Reader's slide presenting and PDF reading follow Karn's own Decks and
+   PDF Viewer apps, united here with Gander and read.me in one viewer.
+   PDF Viewer is built on GrapheneOS's PdfViewer, Copyright (c) 2017-2025
+   GrapheneOS, used under the MIT licence; its notice is reproduced in
+   full in docs/licences.md, as the MIT licence requires.
+
+4. Bundled viewer libraries
+   pdf.js, docx-preview, SheetJS, marked, KaTeX, Mermaid, PPTXjs, JSZip,
+   DOMPurify, highlight.js, AndroidSVG and others are bundled unmodified
+   (or with the small changes recorded in docs/VENDORED.md) under their
+   own licences. Every notice is reproduced in docs/licences.md.

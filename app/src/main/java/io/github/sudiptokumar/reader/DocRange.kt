@@ -51,6 +51,19 @@ internal fun parseRange(header: String, total: Long): Pair<Long, Long>? {
 /** Content type for the document, from the extension rather than the provider. */
 internal fun documentMime(ext: String): String = when (ext) {
     "svg" -> "image/svg+xml"
+    "mobi", "prc" -> "application/x-mobipocket-ebook"
+    "azw", "azw3" -> "application/vnd.amazon.ebook"
+    "psd" -> "image/vnd.adobe.photoshop"
+    "tif", "tiff" -> "image/tiff"
+    "dwg" -> "image/vnd.dwg"
+    "dxf" -> "image/vnd.dxf"
+    "glb" -> "model/gltf-binary"
+    "rar", "cbr" -> "application/vnd.rar"
+    "7z", "cb7" -> "application/x-7z-compressed"
+    "tar" -> "application/x-tar"
+    "tar.gz", "tgz", "gz" -> "application/gzip"
+    "tar.bz2", "tbz", "tbz2", "bz2" -> "application/x-bzip2"
+    "tar.xz", "txz", "xz" -> "application/x-xz"
     else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
         ?: "application/octet-stream"
 }

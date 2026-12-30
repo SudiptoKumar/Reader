@@ -178,6 +178,60 @@ class ViewerActivityTest {
         assertThat(url).contains("ext=pdf")
     }
 
+    /** One page, rotation, zoom and properties are a PDF's, kept and restored. */
+    @Test
+    fun aPdfOffersItsOwnActionsAndRestoresModeAndRotation() {
+        Settings.setPdfOnePage(context, true)
+        Settings.setPdfRotation(context, 90)
+        try {
+            val viewer = open("six-pages.pdf")
+            assertThat(viewer.loadedUrl()).contains("&pdfmode=one")
+            assertThat(viewer.loadedUrl()).contains("&pdfrot=90")
+            val menu = viewer.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+            for (id in listOf(
+                R.id.action_pdf_open, R.id.action_pdf_continuous,
+                R.id.action_pdf_one_page, R.id.action_pdf_rotate_cw,
+                R.id.action_pdf_rotate_ccw, R.id.action_pdf_zoom, R.id.action_pdf_properties
+            )) {
+                assertThat(menu.findItem(id).isVisible).isTrue()
+            }
+            assertThat(menu.findItem(R.id.action_pdf_one_page).isChecked).isTrue()
+            assertThat(menu.findItem(R.id.action_pdf_continuous).isChecked).isFalse()
+            // No rubber-band overscroll on a PDF, as PDF Viewer has it
+            val web = viewer.get().findViewById<android.view.ViewGroup>(R.id.container)
+                .getChildAt(0)
+            assertThat(web.overScrollMode)
+                .isEqualTo(android.view.View.OVER_SCROLL_NEVER)
+            assertThat(menu.findItem(R.id.action_pdf_zoom).title.toString())
+                .isEqualTo(context.getString(R.string.pdf_zoom_at, 100))
+
+            // The page reports its zoom and a selection; the bar and readout follow
+            viewer.pageSays("zoom 150")
+            assertThat(menu.findItem(R.id.action_pdf_zoom).title.toString())
+                .isEqualTo(context.getString(R.string.pdf_zoom_at, 150))
+            viewer.pageSays("sel 0\nselected words")
+            val bar = viewer.get().findViewById<android.view.View>(R.id.selectionBar)
+            assertThat(bar.visibility).isEqualTo(android.view.View.VISIBLE)
+            viewer.pageSays("sel 0\n")
+            assertThat(bar.visibility).isEqualTo(android.view.View.GONE)
+
+            // Turning clockwise from 90 is kept for the next document
+            menu.performIdentifierAction(R.id.action_pdf_rotate_cw, 0)
+            assertThat(Settings.pdfRotation(context)).isEqualTo(180)
+            menu.performIdentifierAction(R.id.action_pdf_continuous, 0)
+            assertThat(Settings.pdfOnePage(context)).isFalse()
+            assertThat(menu.findItem(R.id.action_pdf_continuous).isChecked).isTrue()
+        } finally {
+            Settings.setPdfOnePage(context, false)
+            Settings.setPdfRotation(context, 0)
+        }
+        // And none of it is offered for another format
+        val text = open("plain.txt")
+        val textMenu = text.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+        assertThat(textMenu.findItem(R.id.action_pdf_one_page).isVisible).isFalse()
+        assertThat(textMenu.findItem(R.id.action_pdf_zoom).isVisible).isFalse()
+    }
+
     @Test
     fun eachWebFormatGetsItsOwnPage() {
         mapOf(
@@ -885,6 +939,51 @@ class ViewerActivityTest {
             assertThat(back.pageName()).isEqualTo(drawn)
             assertThat(back.item().isChecked).isFalse()
         }
+    }
+
+    /** A CSV sheet offers its raw text, and comes back to the sheet. */
+    @Test
+    fun showRawTextOpensACsvInTheTextPageAndBack() {
+        val uri = FixtureProvider.uriFor("budget.csv")
+        fun ActivityController<ViewerActivity>.item() =
+            get().findViewById<MaterialToolbar>(R.id.toolbar).menu.findItem(R.id.action_show_as_text)
+
+        val first = view(uri)
+        assertThat(first.pageName()).isEqualTo("xlsx.html")
+        assertThat(first.item().isVisible).isTrue()
+        assertThat(first.item().title.toString())
+            .isEqualTo(context.getString(R.string.show_raw_text))
+
+        first.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+            .performIdentifierAction(R.id.action_show_as_text, 0)
+        val raw = first.madeAgain()
+        assertThat(raw.pageName()).isEqualTo("text.html")
+        assertThat(raw.item().isChecked).isTrue()
+        assertThat(raw.underTheName()).isEqualTo(context.getString(R.string.shown_raw_text))
+
+        raw.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+            .performIdentifierAction(R.id.action_show_as_text, 0)
+        assertThat(raw.madeAgain().pageName()).isEqualTo("xlsx.html")
+    }
+
+    /** A web page offers its JavaScript, off until asked, and the page is told. */
+    @Test
+    fun htmlJavaScriptIsOffUntilAsked() {
+        val uri = FixtureProvider.uriFor("page.htm")
+        fun ActivityController<ViewerActivity>.item() =
+            get().findViewById<MaterialToolbar>(R.id.toolbar).menu.findItem(R.id.action_html_js)
+
+        val first = view(uri)
+        assertThat(first.item().isVisible).isTrue()
+        assertThat(first.item().isChecked).isFalse()
+        assertThat(first.loadedUrl()).doesNotContain("js=1")
+
+        first.get().findViewById<MaterialToolbar>(R.id.toolbar).menu
+            .performIdentifierAction(R.id.action_html_js, 0)
+        val on = first.madeAgain()
+        assertThat(on.item().isChecked).isTrue()
+        assertThat(on.loadedUrl()).contains("js=1")
+        assertThat(on.underTheName()).isEqualTo(context.getString(R.string.html_js_on))
     }
 
     /** Only those two: a text file already is its text, and a Word file's is not readable. */

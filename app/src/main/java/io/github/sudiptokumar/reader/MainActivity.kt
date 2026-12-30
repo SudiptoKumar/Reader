@@ -16,6 +16,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.GridLayout
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -129,6 +131,9 @@ class MainActivity : AppCompatActivity() {
         Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    /** The update check's fetch, swapped by tests so no test touches the network. */
+    internal var updateFetcher: () -> ReleaseInfo = { UpdateCheck.fetchLatest() }
+
     /**
      * Bumped by every render. A load that finishes after another has been asked for is
      * dropped rather than drawn, since only the last describes where the reader is.
@@ -165,6 +170,19 @@ class MainActivity : AppCompatActivity() {
                 closeSearch()
                 return render(reread = false)
             }
+            if (stack.isEmpty()) {
+                // Confirm before exit (row 60): first Back asks, second leaves.
+                val now = System.currentTimeMillis()
+                if (Settings.confirmExit(this@MainActivity) && now - lastBackAt > 2000) {
+                    lastBackAt = now
+                    Toast.makeText(
+                        this@MainActivity, R.string.confirm_exit_hint, Toast.LENGTH_SHORT
+                    ).show()
+                    return
+                }
+                finish()
+                return
+            }
             stack.removeLast()
             if (stack.isEmpty()) {
                 activeFilters.clear()
@@ -177,6 +195,42 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) openInViewer(uri)
         }
+
+    private var newFileName = "untitled.md"
+    private val createFile =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+            if (uri != null) {
+                runCatching {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                }
+                startActivity(EditorActivity.intent(this, uri, newFileName))
+            }
+        }
+
+    private val saveDraftCopy =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+            val draft = pendingOrphanDraft
+            pendingOrphanDraft = null
+            if (uri != null && draft != null) {
+                val (key, text) = draft
+                Thread {
+                    runCatching {
+                        contentResolver.openOutputStream(uri, "wt")?.use {
+                            it.write(text.toByteArray(Charsets.UTF_8))
+                        }
+                    }
+                }.start()
+                getSharedPreferences("editor", MODE_PRIVATE).edit()
+                    .remove(key).remove(key + "_meta").apply()
+            }
+        }
+    private var pendingOrphanDraft: Pair<String, String>? = null
+    private var lastBackAt = 0L
+    private var promptsShown = false
 
     private val openTree =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -199,6 +253,15 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        if (Settings.amoledActive(
+                this,
+                resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                    Configuration.UI_MODE_NIGHT_YES
+            )
+        ) {
+            window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
+            findViewById<View>(R.id.root).setBackgroundColor(android.graphics.Color.BLACK)
+        }
         padForSystemBars(findViewById(R.id.root))
 
         toolbar = findViewById(R.id.toolbar)
@@ -240,6 +303,8 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_play -> { openPlayListing(); true }
                 R.id.action_share_app -> { shareReader(); true }
                 R.id.action_about -> { showAbout(); true }
+                R.id.action_new_file -> { askNewFile(); true }
+                R.id.action_mark_all_seen -> { markAllSeenHere(); true }
                 else -> false
             }
         }
@@ -264,13 +329,11 @@ class MainActivity : AppCompatActivity() {
         welcome = findViewById(R.id.welcome)
         fillFormatGrid(findViewById(R.id.formatGrid))
 
-        // Three controls, two destinations. The FAB and the welcome block's filled button
-        // are the same action seen in two states of the screen, and the outlined button is
-        // what the "+ Add a folder" row does once there is a list to put it in.
+        // The FAB and the header bar are the same action; the welcome block's outlined
+        // button is what the "+ Add a folder" row does once there is a list to put it in.
         fab = findViewById(R.id.openFab)
         val openFile = View.OnClickListener { openDocument.launch(arrayOf("*/*")) }
         fab.setOnClickListener(openFile)
-        findViewById<View>(R.id.openFileButton).setOnClickListener(openFile)
         findViewById<View>(R.id.chooseFileBar).setOnClickListener(openFile)
         findViewById<View>(R.id.addFolderButton).setOnClickListener { openTree.launch(null) }
 
@@ -353,6 +416,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         render()
+        showStartPrompts()
     }
 
     /**
@@ -398,9 +462,36 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * The app's Settings and About surface, behind the gear: the version, one
-     * description line, the Show app icon switch, and who made it. The Made by
-     * row opens the author's page; no link text is shown.
+     * description line, the supported-formats icon grid, the Show app icon
+     * switch, the licence line, and who made it. The Made by row opens the
+     * author's page; no link text is shown.
      */
+    /**
+     * About's supported-formats grid: every tile is the real icon a file of
+     * that type gets in a list (the PDF tile is the red Acrobat page), over a
+     * short label. Four equal columns and a tile count that divides by four,
+     * so no cell is empty; each label is one centred line inside its cell,
+     * so nothing clips. TalkBack hears one sentence for the whole grid.
+     */
+    private fun fillAboutFormatGrid(grid: GridLayout) {
+        SUPPORTED_FORMATS.forEach { format ->
+            val tile = layoutInflater.inflate(R.layout.view_about_format_tile, grid, false)
+            tile.findViewById<ImageView>(R.id.formatIcon)
+                .setImageDrawable(FileIcons.iconFor(this, format.sample, null))
+            tile.findViewById<TextView>(R.id.formatLabel).text = format.label
+            tile.tag = format.label
+            // Column weight only: a row weight stretches the six rows to fill
+            // whatever height the dialog offers, opening huge gaps.
+            tile.layoutParams = GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED),
+                GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            ).apply { width = 0 }
+            grid.addView(tile)
+        }
+        grid.contentDescription = getString(R.string.what_it_opens)
+        ViewCompat.setScreenReaderFocusable(grid, true)
+    }
+
     private fun showAbout() {
         val view = layoutInflater.inflate(R.layout.dialog_about, null)
 
@@ -409,20 +500,339 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<TextView>(R.id.aboutVersion).text =
             getString(R.string.about_version, version)
 
+        fillAboutFormatGrid(view.findViewById(R.id.aboutFormatGrid))
+
         val iconSwitch = view.findViewById<MaterialSwitch>(R.id.showAppIconSwitch)
         iconSwitch.isChecked = Settings.appIconShown(this)
         iconSwitch.setOnCheckedChangeListener { _, show ->
             Settings.setShowAppIcon(this, show)
         }
 
-        view.findViewById<View>(R.id.aboutAuthor)
-            .setOnClickListener { openUrl(getString(R.string.url_author)) }
+        val languageNames = listOf(
+            "" to getString(R.string.language_system),
+            "en" to getString(R.string.language_english),
+            "bn" to getString(R.string.language_bangla),
+            "de" to getString(R.string.language_german),
+            "es" to getString(R.string.language_spanish),
+            "fr" to getString(R.string.language_french),
+            "hi" to getString(R.string.language_hindi),
+            "it" to getString(R.string.language_italian),
+            "uk" to getString(R.string.language_ukrainian),
+            "zh-CN" to getString(R.string.language_chinese),
+        )
+        view.findViewById<TextView>(R.id.languageValue).text =
+            languageNames.firstOrNull { it.first == Settings.language(this) }?.second
+        view.findViewById<View>(R.id.languageRow).setOnClickListener {
+            val current = languageNames.indexOfFirst { it.first == Settings.language(this) }
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.language)
+                .setSingleChoiceItems(
+                    languageNames.map { it.second }.toTypedArray(), current
+                ) { dialog, which ->
+                    dialog.dismiss()
+                    // Recreates the screens in the chosen language
+                    Settings.setLanguage(this, languageNames[which].first)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        wireUpdateCheck(view, version)
+        addReadMeSettings(view)
 
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.about_reader)
             .setView(view)
             .setPositiveButton(R.string.about_close, null)
             .show()
+    }
+
+    /**
+     * Check for updates: tap-only GitHub Releases check. Download opens the
+     * APK asset in the browser, so Android's installer asks before installing.
+     */
+    private fun wireUpdateCheck(view: View, currentVersion: String) {
+        val status = view.findViewById<TextView>(R.id.updateStatus)
+        val notes = view.findViewById<TextView>(R.id.updateNotes)
+        val check = view.findViewById<View>(R.id.updateCheckButton)
+        val download = view.findViewById<View>(R.id.updateDownloadButton)
+        status.text = getString(R.string.update_disclosure, currentVersion)
+        check.setOnClickListener {
+            check.isEnabled = false
+            download.visibility = View.GONE
+            notes.visibility = View.GONE
+            status.text = getString(R.string.update_checking)
+            loader.execute {
+                val result = runCatching { updateFetcher() }
+                main.post {
+                    check.isEnabled = true
+                    result.onSuccess { release ->
+                        if (UpdateCheck.isNewer(release.version, currentVersion)) {
+                            status.text =
+                                getString(R.string.update_available, release.version)
+                            if (release.notes.isNotEmpty()) {
+                                notes.text = release.notes
+                                notes.visibility = View.VISIBLE
+                            }
+                            val target = release.apkUrl ?: release.pageUrl
+                            download.visibility = View.VISIBLE
+                            download.setOnClickListener { openUrl(target) }
+                        } else {
+                            status.text =
+                                getString(R.string.update_current, currentVersion)
+                        }
+                    }.onFailure {
+                        status.text = getString(R.string.update_failed)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Row 4: create a Markdown or text file and edit it. */
+    private fun askNewFile() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.new_file)
+            .setItems(
+                arrayOf(
+                    getString(R.string.new_markdown_file),
+                    getString(R.string.new_text_file)
+                )
+            ) { _, which ->
+                newFileName = if (which == 0) "untitled.md" else "untitled.txt"
+                createFile.launch(newFileName)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** Row 3: every file in the folder on screen counts as seen as it stands. */
+    private fun markAllSeenHere() {
+        val here = stack.lastOrNull() ?: return
+        loader.execute {
+            val children = childrenOf(contentResolver, here.treeUri, here.docId).orEmpty()
+            val files = children.filter { it.mime != MIME_DIR }.map { child ->
+                DocumentsContract.buildDocumentUriUsingTree(here.treeUri, child.docId)
+                    .toString() to child.modified
+            }
+            NoteMarks.markAllSeen(this, files)
+            main.post { if (!isDestroyed) render() }
+        }
+    }
+
+    /**
+     * Rows 7 and 61, once per start: an orphan draft whose file is gone is
+     * offered as a copy, an old install gets the update-age note, and after
+     * a week the rating prompt shows once.
+     */
+    private fun showStartPrompts() {
+        if (promptsShown) return
+        promptsShown = true
+        val prefs = getSharedPreferences("editor", MODE_PRIVATE)
+        val orphan = prefs.all.entries.firstOrNull { (key, value) ->
+            key.startsWith("draft_") && !key.endsWith("_meta") && value is String &&
+                value.isNotBlank()
+        }
+        if (orphan != null) {
+            val meta = prefs.getString(orphan.key + "_meta", null)
+            val uriText = meta?.substringBefore("\n").orEmpty()
+            val name = meta?.substringAfter("\n", "draft.txt") ?: "draft.txt"
+            val reachable = uriText.isNotEmpty() && runCatching {
+                contentResolver.openInputStream(uriText.toUri())?.use { true } ?: false
+            }.getOrDefault(false)
+            if (!reachable && uriText.isNotEmpty()) {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.draft_orphan_title)
+                    .setMessage(getString(R.string.draft_orphan_message, name))
+                    .setPositiveButton("Save copy") { _, _ ->
+                        pendingOrphanDraft = orphan.key to (orphan.value as String)
+                        saveDraftCopy.launch(name)
+                    }
+                    .setNegativeButton("Discard") { _, _ ->
+                        prefs.edit().remove(orphan.key)
+                            .remove(orphan.key + "_meta").apply()
+                    }
+                    .setNeutralButton(android.R.string.cancel, null)
+                    .show()
+                return
+            }
+        }
+        val first = Settings.firstSeenMs(this)
+        val now = System.currentTimeMillis()
+        when {
+            ReadMeParity.ratingDue(first, now, Settings.ratingAsked(this)) -> {
+                Settings.setRatingAsked(this)
+                MaterialAlertDialogBuilder(this)
+                    .setMessage(R.string.rating_prompt)
+                    .setPositiveButton(R.string.rate_app) { _, _ -> openPlayListing() }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            ReadMeParity.updateAgeDue(first, now) ->
+                Toast.makeText(this, R.string.update_age_note, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** The read.me settings rows under About, then the Developer row. No licence rows, no shown URLs. */
+    private fun addReadMeSettings(view: View) {
+        val root = view.findViewById<android.widget.LinearLayout>(R.id.aboutRoot) ?: return
+        fun addRow(line: View) = root.addView(line)
+        val density = resources.displayMetrics.density
+        fun row(label: String, value: String?, action: () -> Unit) {
+            val line = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((24 * density).toInt(), (12 * density).toInt(),
+                    (24 * density).toInt(), (12 * density).toInt())
+                isClickable = true
+                setOnClickListener { action() }
+                contentDescription = label
+            }
+            line.addView(TextView(this).apply {
+                text = label
+                textSize = 16f
+            }, android.widget.LinearLayout.LayoutParams(0,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (value != null) line.addView(TextView(this).apply {
+                text = value
+                textSize = 14f
+            })
+            addRow(line)
+        }
+        fun switchRow(label: String, on: Boolean, set: (Boolean) -> Unit) {
+            val line = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((24 * density).toInt(), (8 * density).toInt(),
+                    (24 * density).toInt(), (8 * density).toInt())
+            }
+            line.addView(TextView(this).apply {
+                text = label
+                textSize = 16f
+            }, android.widget.LinearLayout.LayoutParams(0,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            line.addView(MaterialSwitch(this).apply {
+                isChecked = on
+                contentDescription = label
+                setOnCheckedChangeListener { _, checked -> set(checked) }
+            })
+            addRow(line)
+        }
+        switchRow(getString(R.string.wrap_code_lines), Settings.wrapCodeLines(this)) {
+            Settings.setWrapCodeLines(this, it)
+        }
+        switchRow(getString(R.string.code_line_numbers), Settings.codeLineNumbers(this)) {
+            Settings.setCodeLineNumbers(this, it)
+        }
+        switchRow(getString(R.string.open_in_edit_mode), Settings.openInEditMode(this)) {
+            Settings.setOpenInEditMode(this, it)
+        }
+        switchRow(getString(R.string.show_formatting_bar), Settings.showFormattingBar(this)) {
+            Settings.setShowFormattingBar(this, it)
+        }
+        switchRow(getString(R.string.confirm_exit), Settings.confirmExit(this)) {
+            Settings.setConfirmExit(this, it)
+            render(reread = false)
+        }
+        switchRow(
+            getString(R.string.folders_markdown_only),
+            Settings.foldersMarkdownOnly(this)
+        ) { Settings.setFoldersMarkdownOnly(this, it) }
+        row(getString(R.string.edit_text_size), "${Settings.editTextSize(this)}%") {
+            val sizes = Settings.TEXT_SIZES
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.edit_text_size)
+                .setSingleChoiceItems(
+                    sizes.map { "$it%" }.toTypedArray(),
+                    sizes.indexOf(Settings.editTextSize(this))
+                ) { dialog, which ->
+                    Settings.setEditTextSize(this, sizes[which])
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+        row(getString(R.string.font_set), Settings.fontSet(this)) {
+            val sets = Settings.FONT_SETS
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.font_set)
+                .setSingleChoiceItems(
+                    arrayOf("Classic", "Book", "Modern"),
+                    sets.indexOf(Settings.fontSet(this))
+                ) { dialog, which ->
+                    Settings.setFontSet(this, sets[which])
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+        row("Theme", listOf("System", "Light", "Dark", "AMOLED")[
+            listOf(-1, 1, 2, 3).indexOf(Settings.themeMode(this)).coerceAtLeast(0)
+        ]) {
+            val modes = listOf(-1, 1, 2, 3)
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Theme")
+                .setSingleChoiceItems(
+                    arrayOf("System", "Light", "Dark", "AMOLED"),
+                    modes.indexOf(Settings.themeMode(this))
+                ) { dialog, which ->
+                    Settings.setThemeMode(this, modes[which])
+                    AppCompatDelegate.setDefaultNightMode(
+                        when (modes[which]) {
+                            1 -> AppCompatDelegate.MODE_NIGHT_NO
+                            2, 3 -> AppCompatDelegate.MODE_NIGHT_YES
+                            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                        }
+                    )
+                    dialog.dismiss()
+                    recreate()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+        row(getString(R.string.theme_at_night),
+            Settings.themeAtNight(this).ifEmpty { "System" }) {
+            val choices = listOf("", "dark", "amoled")
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.theme_at_night)
+                .setSingleChoiceItems(
+                    arrayOf("System", "Dark", "AMOLED"),
+                    choices.indexOf(Settings.themeAtNight(this))
+                ) { dialog, which ->
+                    Settings.setThemeAtNight(this, choices[which])
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+        // Developer: the GitHub mark and the author's name. Tapping opens
+        // the author's GitHub page; no URL is shown.
+        addRow(TextView(this).apply {
+            text = getString(R.string.developer)
+            textSize = 14f
+            setPadding((24 * density).toInt(), (20 * density).toInt(),
+                (24 * density).toInt(), (4 * density).toInt())
+        })
+        val developerRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((24 * density).toInt(), (12 * density).toInt(),
+                (24 * density).toInt(), (12 * density).toInt())
+            isClickable = true
+            contentDescription = getString(R.string.developer_github)
+            setOnClickListener { openUrl("https://github.com/SudiptoKumar") }
+        }
+        developerRow.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_github)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, android.widget.LinearLayout.LayoutParams(
+            (24 * density).toInt(), (24 * density).toInt()))
+        developerRow.addView(TextView(this).apply {
+            text = getString(R.string.developer_name)
+            textSize = 16f
+            setPadding((14 * density).toInt(), 0, 0, 0)
+        })
+        addRow(developerRow)
     }
 
     /**
@@ -486,7 +896,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun render(reread: Boolean = true, fromTop: Boolean = false) {
         val here = stack.lastOrNull()
-        backCallback.isEnabled = here != null
+        backCallback.isEnabled = here != null || Settings.confirmExit(this)
         drawBar()
 
         val token = ++renderToken
@@ -589,6 +999,11 @@ class MainActivity : AppCompatActivity() {
             isEnabled = !picking.isNullOrEmpty()
             showDelete(this@MainActivity)
         }
+        // New file lives in a folder's overflow only: at home it was the one
+        // visible overflow item, its 3-dot peeking out behind the gear button.
+        toolbar.menu.findItem(R.id.action_new_file)?.isVisible = inFolder && picking == null
+        toolbar.menu.findItem(R.id.action_mark_all_seen)?.isVisible =
+            inFolder && picking == null
         toolbar.menu.findItem(R.id.action_play)?.isVisible = false
         toolbar.menu.findItem(R.id.action_share_app)?.isVisible = false
         toolbar.menu.findItem(R.id.action_about)?.isVisible = false
@@ -845,9 +1260,6 @@ class MainActivity : AppCompatActivity() {
         }
         rows += Row.Item(ADD_BADGE, ADD_COLOR, getString(R.string.add_folder), null,
             onClick = { openTree.launch(null) })
-        // The first run's tip, which goes with the welcome block: neither the button nor the
-        // Add row opens a file from another app.
-        rows += Row.Hint(getString(R.string.open_with_hint))
         return Screen(rows)
     }
 
@@ -862,8 +1274,11 @@ class MainActivity : AppCompatActivity() {
         val folded = foldForSearch(named)
         val dirs = allDirs.filter { nameMatches(it.name, folded) }
 
+        val mdOnly = Settings.foldersMarkdownOnly(this)
         val filteredFiles = files.filter { f ->
-            nameMatches(f.name, folded) && (filters.isEmpty() || badgeFor(f.name, f.mime).first in filters)
+            nameMatches(f.name, folded) &&
+                (filters.isEmpty() || badgeFor(f.name, f.mime).first in filters) &&
+                (!mdOnly || FileKind.extOf(f.name) in setOf("md", "markdown", "mdx", "mkd"))
         }
 
         val rows = mutableListOf<Row>()
@@ -877,14 +1292,21 @@ class MainActivity : AppCompatActivity() {
             val ext = f.name.substringAfterLast('.', "").lowercase()
             val kind = FileKind.detect(ext, f.mime)
             val fileUri = DocumentsContract.buildDocumentUriUsingTree(crumb.treeUri, f.docId)
+            val mark = NoteMarks.markFor(this, fileUri.toString(), f.modified)
             val subtitle = listOfNotNull(
+                mark?.let {
+                    it + " · " + ReadMeParity.ageWords(f.modified, System.currentTimeMillis())
+                },
                 Formatter.formatShortFileSize(this, f.size).takeIf { f.size > 0 },
                 DateUtils.getRelativeTimeSpanString(f.modified).toString()
                     .takeIf { f.modified > 0 }
             ).joinToString(" · ").ifEmpty { null }
             rows += Row.Item(
                 badge, color, f.name, subtitle,
-                onClick = { openInViewer(fileUri, crumb.docId) },
+                onClick = {
+                    NoteMarks.markSeen(this, fileUri.toString(), f.modified)
+                    openInViewer(fileUri, crumb.docId)
+                },
                 thumb = if (Thumbs.supported(kind, ext, f.mime)) Row.Thumb(fileUri, kind, f.modified) else null,
                 // A photo, video or audio file Android can move to its bin, which is what picking is for
                 pickKey = fileUri.toString().takeIf { binnedAs(f.name, f.mime) != null && mayTrash(fileUri) },
@@ -922,18 +1344,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Draws the nine tiles of the welcome grid: eight of the pairs [badgeFor] returns, and
-     * ETC for the kinds that have no tile.
+     * Draws the nine tiles of the welcome grid as real format icons: eight of
+     * the kinds [badgeFor] returns, and an archive icon for ETC.
      *
      * The grid is filled here rather than declared nine times in the layout so that the
      * first screen cannot end up naming a different set of things from the rows underneath
      * it. The tint is the same call the adapter makes on a real row.
      */
     private fun fillFormatGrid(grid: ViewGroup) {
-        WELCOME_BADGES.forEach { (label, color) ->
-            val tile = layoutInflater.inflate(R.layout.view_welcome_tile, grid, false) as TextView
-            tile.text = label
-            tile.background.mutate().setTint(color)
+        WELCOME_BADGES.forEach { (label, _) ->
+            val tile = layoutInflater.inflate(R.layout.view_welcome_tile, grid, false) as ImageView
+            tile.setImageDrawable(FileIcons.iconFor(this, welcomeSample(label), null))
+            tile.tag = label
             grid.addView(tile)
         }
         // One description for all nine, and screenReaderFocusable is what makes the grid a
@@ -1021,12 +1443,13 @@ class MainActivity : AppCompatActivity() {
 
         SUPPORTED_FILTER_TYPES.forEach { item ->
             val row = layoutInflater.inflate(R.layout.dialog_filter_item, container, false)
-            val badge = row.findViewById<TextView>(R.id.filterBadge)
+            val badge = row.findViewById<ImageView>(R.id.filterBadge)
             val title = row.findViewById<TextView>(R.id.filterTitle)
             val checkbox = row.findViewById<MaterialCheckBox>(R.id.filterCheckbox)
 
-            badge.text = item.badge
-            badge.background.mutate().setTint(item.color)
+            // The real format icon, as in a file list: PDF is the red Acrobat page
+            badge.setImageDrawable(FileIcons.iconFor(this, item.sample, null))
+            badge.tag = item.badge
             title.setText(item.labelRes)
             checkbox.isChecked = item.badge in tempSelected
             checkBoxes += checkbox

@@ -172,8 +172,156 @@
     return body;
   }
 
+  /*
+   * The page with its JavaScript, when the reader asked for it from the menu
+   * (js=1 on the URL, off unless asked, and only for this file). The file is
+   * framed whole in a sandboxed srcdoc copy: allow-scripts and nothing else,
+   * so it runs in an opaque origin that cannot reach this page, the app's
+   * channel or the document beside it, cannot navigate the viewer or open
+   * popups, and its own policy below refuses it the network, other frames
+   * and forms. Inline script and handlers run; a script the file names by
+   * address, beside it or on a website, does not load. Find in page does
+   * not search inside the frame.
+   */
+  /* Sibling resources only (row 33): the app's own host path /beside, which
+     DocumentServer answers solely beside this file and solely in JS mode.
+     No other host is named, so the network stays refused. */
+  var BESIDE = "https://appassets.androidplatform.net/beside";
+  var JS_CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob: " +
+    BESIDE + "; style-src 'unsafe-inline' data: " + BESIDE + "; img-src data: blob: " +
+    BESIDE + "; font-src data: blob: " + BESIDE + "; media-src data: blob: " + BESIDE +
+    "; connect-src 'none'; frame-src 'none'; object-src 'none'; " +
+    "form-action 'none'; base-uri 'none'; worker-src blob:";
+
+  function besideUrl(address) {
+    return BESIDE + "?resource=1&path=" + encodeURIComponent(address);
+  }
+
+  /* Point every sibling resource at /beside. Only resource-bearing tags and
+     attributes: a link to another page keeps its address (the frame cannot
+     navigate to it, as before), and text that merely looks like markup in a
+     script or a comment is left alone by matching whole tags. Quoted and
+     unquoted values, srcset candidates, poster, and url() in style elements
+     and style attributes are all covered; anything vwBesideTheFile refuses
+     (web, absolute, data:, fragment) is left as written for the policy. */
+  function pointSiblings(source) {
+    function attr(tag, name, rewrite) {
+      var re = new RegExp("(\\b" + name + "\\s*=\\s*)(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i");
+      return tag.replace(re, function (all, before, _q, dq, sq, bare) {
+        var value = dq !== undefined ? dq : sq !== undefined ? sq : bare;
+        var quote = dq !== undefined ? '"' : sq !== undefined ? "'" : "";
+        return before + quote + rewrite(value) + quote;
+      });
+    }
+    function one(value) {
+      var v = value.trim();
+      return vwBesideTheFile(v) ? besideUrl(v) : value;
+    }
+    function srcset(value) {
+      if (/data:/i.test(value)) return value;
+      return value.split(",").map(function (candidate) {
+        var parts = candidate.trim().split(/\s+/);
+        if (parts[0] && vwBesideTheFile(parts[0])) parts[0] = besideUrl(parts[0]);
+        return parts.join(" ");
+      }).join(", ");
+    }
+    function css(text) {
+      return text.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi,
+        function (all, dq, sq, bare) {
+          var v = (dq !== undefined ? dq : sq !== undefined ? sq : bare).trim();
+          return vwBesideTheFile(v) ? 'url("' + besideUrl(v) + '")' : all;
+        }).replace(/@import\s+(?:"([^"]*)"|'([^']*)')/gi, function (all, dq, sq) {
+          var v = dq !== undefined ? dq : sq;
+          return vwBesideTheFile(v) ? '@import "' + besideUrl(v) + '"' : all;
+        });
+    }
+    source = source.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi,
+      function (all, body) {
+        var open = all.indexOf(">") + 1;
+        return all.slice(0, open) + css(body) + "</style>";
+      });
+    return source.replace(
+      /<(script|link|img|source|video|audio|track|input|embed)\b[^>]*>/gi,
+      function (tag) {
+        tag = attr(tag, "src", one);
+        tag = attr(tag, "href", one);
+        tag = attr(tag, "poster", one);
+        tag = attr(tag, "srcset", srcset);
+        tag = attr(tag, "style", css);
+        return tag;
+      }
+    ).replace(/<[a-z][^>]*\bstyle\s*=[^>]*>/gi, function (tag) {
+      return attr(tag, "style", css);
+    });
+  }
+
+  function drawWithJs(source) {
+    source = pointSiblings(source);
+    var meta = '<meta http-equiv="Content-Security-Policy" content="' + JS_CSP + '">';
+    var framed = /<head[^>]*>/i.test(source)
+      ? source.replace(/<head[^>]*>/i, function (head) { return head + meta; })
+      : meta + source;
+    var host = document.getElementById("content");
+    var frame = document.createElement("iframe");
+    frame.id = "vw-js-frame";
+    frame.title = vwName;
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.srcdoc = framed;
+    host.appendChild(frame);
+    window.vwFindParts = {
+      count: function () { return 1; },
+      root: function () { return host; },
+      show: function () { return host; },
+      shown: function () { return 0; }
+    };
+    return host;
+  }
+
+  /* Row 32 tabs: Code is the coloured source, Preview the drawn page,
+     Browser hands the file to the app's Open in browser action. */
+  function setUpTabs(source) {
+    if (vwParams.get("wrap") === "0") document.body.classList.add("vw-nowrap");
+    var code = document.getElementById("vw-html-code");
+    var content = document.getElementById("content");
+    if (window.hljs && hljs.getLanguage("xml") && source.length <= 400000) {
+      try {
+        code.innerHTML = hljs.highlight(source, { language: "xml", ignoreIllegals: true }).value;
+      } catch (e) { code.textContent = source; }
+    } else {
+      code.textContent = source;
+    }
+    var tabButtons = Array.from(document.querySelectorAll("#vw-html-tabs button"));
+    tabButtons.forEach(function (button, index) {
+      button.addEventListener("keydown", function (event) {
+        var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        var next = tabButtons[(index + step + tabButtons.length) % tabButtons.length];
+        next.focus();
+        next.click();
+      });
+      button.addEventListener("click", function () {
+        var tab = button.getAttribute("data-tab");
+        if (tab === "browser") {
+          vwTellApp("browser");
+          return;
+        }
+        document.querySelectorAll("#vw-html-tabs button").forEach(function (other) {
+          other.setAttribute("aria-selected", other === button ? "true" : "false");
+          other.tabIndex = other === button ? 0 : -1;
+        });
+        code.hidden = tab !== "code";
+        content.hidden = tab !== "preview";
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+
   read()
-    .then(draw)
+    .then(function (source) {
+      setUpTabs(source);
+      return vwParams.get("js") === "1" ? drawWithJs(source) : draw(source);
+    })
     .then(function (body) {
       vwStatusDone();
       vwSpot.keep(function () { return body; });

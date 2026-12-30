@@ -34,6 +34,8 @@ internal class DocumentServer(
     private val mime: String,
     openedIn: String?,
     private val simplePdf: () -> SimplePdf?,
+    /** Whether the reader asked for a web page file's JavaScript: see ViewerPolicy.HTML_JS_CSP. */
+    private val htmlJs: Boolean = false,
 ) {
 
     /** The document's length as its provider gave it, or -1; set before the page loads. */
@@ -63,9 +65,20 @@ internal class DocumentServer(
         }
         // The pictures a Markdown file names beside it. See PicturesBeside.
         if (ours && picturesBeside != null && url.path == PicturesBeside.PATH) {
-            return picturesBeside.respond(url.getQueryParameter("path")) ?: notFound()
+            val path = url.getQueryParameter("path")
+            if (htmlJs && kind == FileKind.HTML &&
+                url.getQueryParameter("resource") == "1"
+            ) {
+                return picturesBeside.respondResource(path) ?: notFound()
+            }
+            return picturesBeside.respond(path) ?: notFound()
         }
-        return assets.shouldInterceptRequest(url)?.withViewerPolicy() ?: when (url.scheme) {
+        return assets.shouldInterceptRequest(url)?.withViewerPolicy(
+            // The header and html.html's meta tag are both enforced, so the
+            // tighter of the two wins: with JavaScript off the header is the
+            // ordinary policy and the frame html.js would make is refused.
+            if (htmlJs && kind == FileKind.HTML) ViewerPolicy.HTML_JS_CSP else ViewerPolicy.CSP
+        ) ?: when (url.scheme) {
             // Anything else a page asks the network for is answered here, with
             // nothing, instead of being handed on to the network stack. The missing
             // INTERNET permission would stop it there, but that would make one
@@ -155,8 +168,8 @@ internal class DocumentServer(
 }
 
 /** See [ViewerPolicy]: the header is what carries the policy into the pdf.js worker. */
-private fun WebResourceResponse.withViewerPolicy(): WebResourceResponse = apply {
-    responseHeaders = responseHeaders.orEmpty() + ("Content-Security-Policy" to ViewerPolicy.CSP)
+private fun WebResourceResponse.withViewerPolicy(csp: String): WebResourceResponse = apply {
+    responseHeaders = responseHeaders.orEmpty() + ("Content-Security-Policy" to csp)
 }
 
 private fun notFound(): WebResourceResponse = WebResourceResponse(

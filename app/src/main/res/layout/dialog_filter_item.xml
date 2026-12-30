@@ -16,17 +16,14 @@
     android:clickable="true"
     android:focusable="true">
 
-    <!-- The folder list's badge size, which keeps three letters on one line at the
-         largest font size -->
-    <TextView
+    <!-- The real format icon at the folder list's icon size, fit-centred so
+         it is never clipped: PDF is the red Acrobat page here too -->
+    <ImageView
         android:id="@+id/filterBadge"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:background="@drawable/badge_bg"
-        android:gravity="center"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp"
-        android:textStyle="bold"
+        android:padding="3dp"
+        android:scaleType="fitCenter"
         android:importantForAccessibility="no" />
 
     <TextView

@@ -24,6 +24,7 @@ upgrading a library here means editing that file in the same commit.
 | `highlight.min.js` | highlight.js | 11.11.1 | BSD-3-Clause | https://github.com/highlightjs/highlight.js |
 | `marked.umd.js` | marked | 18.1.1 | MIT | https://github.com/markedjs/marked |
 | `purify.min.js` | DOMPurify | 3.4.17 | Apache-2.0 or MPL-2.0 dual | https://github.com/cure53/DOMPurify |
+| `mermaid.min.js` | Mermaid | 11.12.0 | MIT | https://github.com/mermaid-js/mermaid |
 | `katex/katex.min.js`, `katex/katex.min.css` | KaTeX | 0.19.1 | MIT | https://github.com/KaTeX/KaTeX |
 | `katex/fonts/` (12 of 20 files) | KaTeX fonts | 0.19.1 | SIL OFL 1.1 | https://github.com/KaTeX/katex-fonts |
 | `pptx/pptxjs.js` | PPTXjs | 1.21.1, with twelve changes (below) | MIT | https://github.com/meshesha/PPTXjs |
@@ -536,3 +537,15 @@ Notes for packagers (F-Droid and friends): the minified files are unmodified
 upstream distribution artifacts. If unminified sources are required, every
 project above publishes them at the linked repository, and the fetch script can
 be pointed at the unminified dist files where upstream provides them.
+
+## Mermaid
+
+`mermaid.min.js` draws the diagrams in a Markdown file's ```mermaid blocks
+(flowcharts, sequence diagrams and the rest of Mermaid's kinds), in
+`md-mermaid.js`, with `securityLevel: "strict"` and a source view behind a
+button on every diagram. It is 2.7 MB as shipped, about 0.79 MB compressed
+in the APK, which makes it the largest single library here; that is the
+price of the full renderer rather than a flowchart-only subset. It is
+loaded only for a Markdown file that has a diagram, as KaTeX is for a file
+that has a formula, so opening anything else never parses it. A diagram
+Mermaid cannot read keeps its source on show.
